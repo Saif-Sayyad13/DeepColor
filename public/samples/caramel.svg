@@ -1,0 +1,8 @@
+<svg width="400" height="300" xmlns="http://www.w3.org/2000/svg">
+  <rect width="400" height="300" fill="#C68958"/>
+  <ellipse cx="200" cy="130" rx="80" ry="100" fill="#B07648" stroke="#B07648" stroke-width="2"/>
+  <ellipse cx="170" cy="110" rx="15" ry="15" fill="#312E81"/>
+  <ellipse cx="230" cy="110" rx="15" ry="15" fill="#312E81"/>
+  <path d="M170 160 Q200 190 230 160" stroke="#312E81" stroke-width="3" fill="none"/>
+  <text x="200" y="260" text-anchor="middle" font-family="Inter, system-ui" font-size="14" fill="#71717A">Caramel Sample</text>
+</svg>

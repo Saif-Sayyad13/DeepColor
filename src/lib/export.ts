@@ -1,0 +1,280 @@
+import type { AnalysisResult, ExportOptions, SkinTone } from '@/types';
+import { SKIN_TONES } from '@/types';
+import { formatDate, generateId, hexToRgb, getTextColorForBackground } from '@/lib/utils';
+
+export function exportToJSON(analyses: AnalysisResult[], options: ExportOptions): string {
+  const data = analyses.map(analysis => ({
+    id: analysis.id,
+    timestamp: analysis.timestamp,
+    date: formatDate(analysis.timestamp),
+    skinTone: analysis.skinTone,
+    confidence: analysis.confidence,
+    allScores: analysis.allScores,
+    palette: options.includeMetadata ? analysis.palette : analysis.palette.all,
+    metadata: options.includeMetadata ? analysis.metadata : undefined,
+    tags: analysis.tags,
+    notes: analysis.notes,
+  }));
+  return JSON.stringify(data, null, 2);
+}
+
+export function exportToCSV(analyses: AnalysisResult[]): string {
+  const headers = [
+    'ID',
+    'Date',
+    'Skin Tone',
+    'Confidence',
+    'Primary Colors',
+    'Secondary Colors',
+    'Neutral Colors',
+    'All Colors',
+    'Processing Time (ms)',
+    'Compute Backend',
+    'Face Detected',
+    'Tags',
+    'Notes',
+  ];
+
+  const rows = analyses.map(analysis => [
+    analysis.id,
+    formatDate(analysis.timestamp),
+    SKIN_TONES[analysis.skinTone].name,
+    (analysis.confidence * 100).toFixed(1) + '%',
+    analysis.palette.primary.join('; '),
+    analysis.palette.secondary.join('; '),
+    analysis.palette.neutrals.join('; '),
+    analysis.palette.all.join('; '),
+    analysis.metadata.processingTime.toFixed(0),
+    analysis.metadata.computeBackend,
+    analysis.metadata.faceDetected ? 'Yes' : 'No',
+    analysis.tags?.join('; ') || '',
+    analysis.notes?.replace(/"/g, '""') || '',
+  ]);
+
+  return [headers.join(','), ...rows.map(r => r.map(v => `"${v}"`).join(','))].join('\n');
+}
+
+export async function exportToPNG(
+  analysis: AnalysisResult,
+  options: ExportOptions
+): Promise<Blob> {
+  const canvas = document.createElement('canvas');
+  const width = 1200;
+  const height = 800;
+  canvas.width = width;
+  canvas.height = height;
+  const ctx = canvas.getContext('2d')!;
+
+  // Background
+  ctx.fillStyle = '#FAFAFA';
+  ctx.fillRect(0, 0, width, height);
+
+  // Title
+  ctx.fillStyle = '#0A0A0A';
+  ctx.font = 'bold 32px Inter, system-ui';
+  ctx.textAlign = 'center';
+  ctx.fillText('DeepColor Analysis Report', width / 2, 60);
+
+  // Skin tone badge
+  const toneInfo = SKIN_TONES[analysis.skinTone];
+  ctx.fillStyle = toneInfo.hex;
+  ctx.fillRect(width / 2 - 150, 90, 300, 80);
+  ctx.fillStyle = getTextColorForBackground(toneInfo.hex);
+  ctx.font = 'bold 24px Inter, system-ui';
+  ctx.fillText(toneInfo.name, width / 2, 145);
+
+  // Confidence
+  ctx.fillStyle = '#71717A';
+  ctx.font = '16px Inter, system-ui';
+  ctx.fillText(`Confidence: ${(analysis.confidence * 100).toFixed(1)}%`, width / 2, 185);
+
+  // Date
+  ctx.fillStyle = '#A1A1AA';
+  ctx.font = '14px Inter, system-ui';
+  ctx.fillText(formatDate(analysis.timestamp), width / 2, 210);
+
+  // Palette
+  const palette = analysis.palette.all;
+  const swatchSize = 100;
+  const gap = 20;
+  const totalWidth = palette.length * swatchSize + (palette.length - 1) * gap;
+  const startX = (width - totalWidth) / 2;
+  const startY = 260;
+
+  palette.forEach((color, i) => {
+    const x = startX + i * (swatchSize + gap);
+    const y = startY;
+
+    // Swatch
+    ctx.fillStyle = color;
+    ctx.fillRect(x, y, swatchSize, swatchSize);
+
+    // Border
+    ctx.strokeStyle = 'rgba(0,0,0,0.1)';
+    ctx.lineWidth = 1;
+    ctx.strokeRect(x, y, swatchSize, swatchSize);
+
+    // Hex label
+    ctx.fillStyle = getTextColorForBackground(color);
+    ctx.font = 'bold 14px JetBrains Mono, monospace';
+    ctx.textAlign = 'center';
+    ctx.fillText(color.toUpperCase(), x + swatchSize / 2, y + swatchSize + 25);
+
+    // Category label
+    let category = '';
+    if (i < 3) category = 'Primary';
+    else if (i < 6) category = 'Secondary';
+    else category = 'Neutral';
+
+    ctx.fillStyle = '#A1A1AA';
+    ctx.font = '11px Inter, system-ui';
+    ctx.fillText(category, x + swatchSize / 2, y + swatchSize + 42);
+  });
+
+  // Image if included
+  if (options.includeImage && analysis.imageDataUrl) {
+    const img = new Image();
+    await new Promise<void>((resolve, reject) => {
+      img.onload = () => resolve();
+      img.onerror = reject;
+      img.src = analysis.imageDataUrl!;
+    });
+
+    const imgSize = 200;
+    const imgX = width - imgSize - 40;
+    const imgY = height - imgSize - 40;
+
+    ctx.save();
+    ctx.beginPath();
+    ctx.roundRect(imgX, imgY, imgSize, imgSize, 12);
+    ctx.clip();
+    ctx.drawImage(img, imgX, imgY, imgSize, imgSize);
+    ctx.restore();
+
+    ctx.strokeStyle = 'rgba(0,0,0,0.1)';
+    ctx.lineWidth = 1;
+    ctx.strokeRect(imgX, imgY, imgSize, imgSize);
+  }
+
+  // Footer
+  ctx.fillStyle = '#A1A1AA';
+  ctx.font = '12px Inter, system-ui';
+  ctx.textAlign = 'center';
+  ctx.fillText('Generated by DeepColor • CNN-Based Skin Tone Detection', width / 2, height - 30);
+  ctx.fillText(`Model v${analysis.metadata.modelVersion} • ${analysis.metadata.computeBackend.toUpperCase()}`, width / 2, height - 15);
+
+  return new Promise(resolve => canvas.toBlob(blob => resolve(blob!), 'image/png', 1.0));
+}
+
+export async function exportToPDF(
+  analysis: AnalysisResult,
+  options: ExportOptions
+): Promise<Blob> {
+  // Dynamic import to avoid SSR issues
+  const { jsPDF } = await import('jspdf');
+
+  const pdf = new jsPDF({
+    orientation: 'portrait',
+    unit: 'px',
+    format: [1200, 800],
+  });
+
+  const width = 1200;
+  const height = 800;
+
+  // Background
+  pdf.setFillColor('#FAFAFA');
+  pdf.rect(0, 0, width, height, 'F');
+
+  // Title
+  pdf.setTextColor('#0A0A0A');
+  pdf.setFont('helvetica', 'bold');
+  pdf.setFontSize(32);
+  pdf.text('DeepColor Analysis Report', width / 2, 60, { align: 'center' });
+
+  // Skin tone badge
+  const toneInfo = SKIN_TONES[analysis.skinTone];
+  pdf.setFillColor(toneInfo.hex);
+  pdf.roundedRect(width / 2 - 150, 90, 300, 80, 12, 12, 'F');
+  pdf.setTextColor(getTextColorForBackground(toneInfo.hex));
+  pdf.setFontSize(24);
+  pdf.text(toneInfo.name, width / 2, 145, { align: 'center' });
+
+  // Confidence
+  pdf.setTextColor('#71717A');
+  pdf.setFont('helvetica', 'normal');
+  pdf.setFontSize(16);
+  pdf.text(`Confidence: ${(analysis.confidence * 100).toFixed(1)}%`, width / 2, 185, { align: 'center' });
+
+  // Date
+  pdf.setTextColor('#A1A1AA');
+  pdf.setFontSize(14);
+  pdf.text(formatDate(analysis.timestamp), width / 2, 210, { align: 'center' });
+
+  // Palette
+  const palette = analysis.palette.all;
+  const swatchSize = 100;
+  const gap = 20;
+  const totalWidth = palette.length * swatchSize + (palette.length - 1) * gap;
+  const startX = (width - totalWidth) / 2;
+  const startY = 260;
+
+  palette.forEach((color, i) => {
+    const x = startX + i * (swatchSize + gap);
+    const y = startY;
+
+    pdf.setFillColor(color);
+    pdf.roundedRect(x, y, swatchSize, swatchSize, 8, 8, 'F');
+    pdf.setDrawColor('rgba(0,0,0,0.1)');
+    pdf.setLineWidth(1);
+    pdf.roundedRect(x, y, swatchSize, swatchSize, 8, 8, 'S');
+
+    // Hex label
+    pdf.setTextColor(getTextColorForBackground(color));
+    pdf.setFont('courier', 'bold');
+    pdf.setFontSize(14);
+    pdf.text(color.toUpperCase(), x + swatchSize / 2, y + swatchSize + 25, { align: 'center' });
+
+    // Category label
+    let category = '';
+    if (i < 3) category = 'Primary';
+    else if (i < 6) category = 'Secondary';
+    else category = 'Neutral';
+
+    pdf.setTextColor('#A1A1AA');
+    pdf.setFont('helvetica', 'normal');
+    pdf.setFontSize(11);
+    pdf.text(category, x + swatchSize / 2, y + swatchSize + 42, { align: 'center' });
+  });
+
+  // Image if included
+  if (options.includeImage && analysis.imageDataUrl) {
+    pdf.addImage(analysis.imageDataUrl, 'JPEG', width - 240, height - 240, 200, 200);
+  }
+
+  // Footer
+  pdf.setTextColor('#A1A1AA');
+  pdf.setFont('helvetica', 'normal');
+  pdf.setFontSize(12);
+  pdf.text('Generated by DeepColor • CNN-Based Skin Tone Detection', width / 2, height - 30, { align: 'center' });
+  pdf.text(`Model v${analysis.metadata.modelVersion} • ${analysis.metadata.computeBackend.toUpperCase()}`, width / 2, height - 15, { align: 'center' });
+
+  return pdf.output('blob');
+}
+
+export async function downloadBlob(blob: Blob, filename: string): Promise<void> {
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a');
+  a.href = url;
+  a.download = filename;
+  document.body.appendChild(a);
+  a.click();
+  document.body.removeChild(a);
+  URL.revokeObjectURL(url);
+}
+
+export function generateFilename(analysis: AnalysisResult, format: ExportOptions['format']): string {
+  const date = new Date(analysis.timestamp).toISOString().split('T')[0];
+  const tone = analysis.skinTone;
+  return `deepcolor-${tone}-${date}-${generateId().slice(0, 8)}.${format}`;
+}
