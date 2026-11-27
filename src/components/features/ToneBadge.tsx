@@ -2,11 +2,11 @@
 
 import * as React from 'react';
 import { cn, getTextColorForBackground } from '@/lib/utils';
-import { SKIN_TONES } from '@/types';
-import type { SkinTone } from '@/types';
+import { SKIN_DEPTHS } from '@/types';
+import type { SkinDepth } from '@/types';
 
 interface ToneBadgeProps {
-  skinTone: SkinTone;
+  skinTone: SkinDepth;
   size?: 'sm' | 'md' | 'lg' | 'xl';
   variant?: 'filled' | 'outline' | 'subtle';
   showConfidence?: number;
@@ -34,16 +34,10 @@ export function ToneBadge({
   showConfidence,
   className,
 }: ToneBadgeProps) {
-  const toneInfo = SKIN_TONES[skinTone];
+  const toneInfo = SKIN_DEPTHS[skinTone];
   const textColor = getTextColorForBackground(toneInfo.hex);
   const SizeClass = sizeClasses[size];
   const IconSize = iconSizes[size];
-
-  const variants = {
-    filled: `text-${textColor === '#0A0A0A' ? 'brand-fg' : 'brand-fg'}`,
-    outline: `border-2 text-fg`,
-    subtle: `bg-brand/10 text-brand`,
-  };
 
   const getVariantClass = () => {
     switch (variant) {
@@ -88,11 +82,11 @@ export function ToneBadgeGroup({
   confidence,
   className,
 }: {
-  skinTone: SkinTone;
+  skinTone: SkinDepth;
   confidence?: number;
   className?: string;
 }) {
-  const toneInfo = SKIN_TONES[skinTone];
+  const toneInfo = SKIN_DEPTHS[skinTone];
   const textColor = getTextColorForBackground(toneInfo.hex);
 
   return (

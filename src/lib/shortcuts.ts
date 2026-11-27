@@ -156,7 +156,7 @@ export function getDefaultShortcuts(): ShortcutAction[] {
     id: label.toLowerCase().replace(/\s+/g, '-'),
     label,
     description,
-    keys,
+    keys: [...keys] as string[],
     action: () => {},
     global: true,
   }));

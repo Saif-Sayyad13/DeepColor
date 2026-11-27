@@ -31,7 +31,7 @@ export async function loadFaceDetector(): Promise<any> {
         },
         runningMode: 'IMAGE',
         minDetectionConfidence: 0.5,
-      });
+      } as Parameters<typeof FaceDetector.createFromOptions>[0]);
 
       faceDetector = vision;
       return vision;

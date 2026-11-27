@@ -1,7 +1,7 @@
 'use client';
 
 import * as React from 'react';
-import { Upload, Image, X, Camera, MousePointerClick } from 'lucide-react';
+import { Upload, Image as ImageIcon, X, Camera, MousePointerClick } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Card } from '@/components/ui/card';
 import { cn } from '@/lib/utils';
@@ -164,7 +164,7 @@ export function ImageUploader({
 
           <div className="flex items-center gap-4">
             <Button variant="secondary" size="lg" onClick={(e) => { e.stopPropagation(); triggerFileInput(); }} disabled={disabled}>
-              <Image className="h-4 w-4 mr-2" alt="" />
+              <ImageIcon className="h-4 w-4 mr-2" />
               Choose File
             </Button>
             <Button variant="outline" size="lg" onClick={(e) => { e.stopPropagation(); onCameraClick(); }} disabled={disabled}>

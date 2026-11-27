@@ -7,7 +7,7 @@ export function useTelemetry() {
     totalAnalyses: number;
     avgInferenceTime: number;
     avgConfidence: number;
-    bySkinTone: Record<string, number>;
+    bySkinDepth: Record<string, number>;
     byBackend: Record<string, number>;
   } | null>(null);
   const [loading, setLoading] = useState(true);

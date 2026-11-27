@@ -7,7 +7,7 @@ import { Card } from '@/components/ui/card';
 import { ColorSwatch, ColorSwatchGrid } from '@/components/features/ColorSwatch';
 import { cn, getTextColorForBackground } from '@/lib/utils';
 import type { AnalysisResult } from '@/types';
-import { SKIN_TONES } from '@/types';
+import { SKIN_DEPTHS } from '@/types';
 import * as DropdownMenu from '@radix-ui/react-dropdown-menu';
 
 interface PaletteDisplayProps {
@@ -27,7 +27,7 @@ export function PaletteDisplay({
   compact = false,
   className,
 }: PaletteDisplayProps) {
-  const toneInfo = SKIN_TONES[analysis.skinTone];
+  const toneInfo = SKIN_DEPTHS[analysis.skinDepth];
   const allColors = analysis.palette.all;
 
   if (compact) {

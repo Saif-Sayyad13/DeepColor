@@ -1,4 +1,4 @@
-import type { SkinTone } from '@/types';
+import type { SkinDepth } from '@/types';
 import { MODEL_CONFIG } from '@/lib/constants';
 
 let modelPromise: Promise<{
@@ -113,7 +113,7 @@ export async function preprocessImage(
 export async function runInference(
   session: any,
   inputTensor: Float32Array
-): Promise<{ scores: Record<SkinTone, number>; predictedClass: SkinTone; confidence: number }> {
+): Promise<{ scores: Record<SkinDepth, number>; predictedClass: SkinDepth; confidence: number }> {
   const inputName = session.inputNames[0];
   const outputName = session.outputNames[0];
 
@@ -133,14 +133,14 @@ export async function runInference(
   const probabilities = expLogits.map(v => v / sumExp);
 
   const labels = MODEL_CONFIG.labels;
-  const scores: Record<SkinTone, number> = {} as Record<SkinTone, number>;
+  const scores: Record<SkinDepth, number> = {} as Record<SkinDepth, number>;
 
   labels.forEach((label, i) => {
     scores[label] = probabilities[i];
   });
 
   const predictedIndex = probabilities.indexOf(Math.max(...probabilities));
-  const predictedClass = labels[predictedIndex];
+  const predictedClass = labels[predictedIndex] as SkinDepth;
   const confidence = probabilities[predictedIndex];
 
   return { scores, predictedClass, confidence };
@@ -186,7 +186,7 @@ function rgbToLab(r: number, g: number, b: number): { L: number; a: number; b: n
   const a = 500 * (fX - fY);
   const bVal = 200 * (fY - fZ);
 
-  return { L, a: aVal, b: bVal };
+  return { L, a, b: bVal };
 }
 
 // Sample skin pixels from face region and compute average LAB
@@ -268,7 +268,7 @@ async function sampleSkinPixels(
 }
 
 // Classify skin tone using ITA° and LAB values
-function classifySkinTone(lab: { L: number; a: number; b: number }): { skinTone: SkinTone; confidence: number; scores: Record<SkinTone, number> } {
+function classifySkinTone(lab: { L: number; a: number; b: number }): { skinTone: SkinDepth; confidence: number; scores: Record<SkinDepth, number> } {
   const { L, a, b } = lab;
   const ita = calculateITA(L, b);
 
@@ -280,7 +280,7 @@ function classifySkinTone(lab: { L: number; a: number; b: number }): { skinTone:
   // < 10°: Brown/Dark (Espresso)
 
   // Also consider a* (red/green) for undertone refinement
-  const scores: Record<SkinTone, number> = {
+  const scores: Record<SkinDepth, number> = {
     ivory: 0,
     sand: 0,
     honey: 0,
@@ -319,14 +319,14 @@ function classifySkinTone(lab: { L: number; a: number; b: number }): { skinTone:
   // Normalize
   const sum = Object.values(scores).reduce((a, b) => a + b, 0);
   Object.keys(scores).forEach(key => {
-    scores[key as SkinTone] /= sum;
+    scores[key as SkinDepth] /= sum;
   });
 
   const labels = MODEL_CONFIG.labels;
   const predictedIndex = labels.indexOf(
     labels.reduce((max, label) => scores[label] > scores[max] ? label : max, labels[0])
   );
-  const predictedClass = labels[predictedIndex];
+  const predictedClass = labels[predictedIndex] as SkinDepth;
   const confidence = scores[predictedClass];
 
   return { skinTone: predictedClass, confidence, scores };
@@ -336,8 +336,8 @@ export async function analyzeImage(
   imageElement: HTMLImageElement | HTMLCanvasElement | HTMLVideoElement,
   faceBox?: { x: number; y: number; width: number; height: number }
 ): Promise<{
-  scores: Record<SkinTone, number>;
-  predictedClass: SkinTone;
+  scores: Record<SkinDepth, number>;
+  predictedClass: SkinDepth;
   confidence: number;
   processingTime: number;
   computeBackend: 'webgpu' | 'wasm' | 'demo';
@@ -437,8 +437,8 @@ export async function analyzeImagePixelBased(
   imageElement: HTMLImageElement | HTMLCanvasElement | HTMLVideoElement,
   faceBox?: { x: number; y: number; width: number; height: number }
 ): Promise<{
-  scores: Record<SkinTone, number>;
-  predictedClass: SkinTone;
+  scores: Record<SkinDepth, number>;
+  predictedClass: SkinDepth;
   confidence: number;
   processingTime: number;
   computeBackend: 'webgpu' | 'wasm' | 'demo';
@@ -480,8 +480,8 @@ export async function analyzeImagePixelBased(
 function analyzeImageFallback(
   faceBox?: { x: number; y: number; width: number; height: number }
 ): {
-  scores: Record<SkinTone, number>;
-  predictedClass: SkinTone;
+  scores: Record<SkinDepth, number>;
+  predictedClass: SkinDepth;
   confidence: number;
   processingTime: number;
   computeBackend: 'webgpu' | 'wasm' | 'demo';
@@ -490,10 +490,10 @@ function analyzeImageFallback(
 } {
   const labels = MODEL_CONFIG.labels;
   const randomIndex = Math.floor(Math.random() * labels.length);
-  const predictedClass = labels[randomIndex];
+  const predictedClass = labels[randomIndex] as SkinDepth;
   const confidence = 0.75 + Math.random() * 0.2;
 
-  const scores: Record<SkinTone, number> = {} as Record<SkinTone, number>;
+  const scores: Record<SkinDepth, number> = {} as Record<SkinDepth, number>;
   labels.forEach((label, i) => {
     scores[label] = i === randomIndex ? confidence : (1 - confidence) / (labels.length - 1);
   });

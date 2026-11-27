@@ -74,7 +74,6 @@ export function useModel() {
     retry,
     isReady: state.status === 'ready' || state.status === 'demo',
     isLoading: state.status === 'loading',
-    hasError: state.status === 'error',
     isDemoMode: state.status === 'demo',
   };
 }

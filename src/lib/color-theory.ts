@@ -1,8 +1,8 @@
-import type { SkinTone, SkinToneInfo, AnalysisResult } from '@/types';
-import { SKIN_TONES } from '@/types';
+import type { SkinDepth, SkinToneInfo, AnalysisResult } from '@/types';
+import { SKIN_DEPTHS } from '@/types';
 
-export function generatePalette(skinTone: SkinTone): AnalysisResult['palette'] {
-  const toneInfo = SKIN_TONES[skinTone];
+export function generatePalette(skinTone: SkinDepth): AnalysisResult['palette'] {
+  const toneInfo = SKIN_DEPTHS[skinTone];
   const all = [
     ...toneInfo.palette.primary,
     ...toneInfo.palette.secondary,
@@ -13,6 +13,8 @@ export function generatePalette(skinTone: SkinTone): AnalysisResult['palette'] {
     primary: toneInfo.palette.primary,
     secondary: toneInfo.palette.secondary,
     neutrals: toneInfo.palette.neutrals,
+    glow: toneInfo.palette.glow,
+    avoid: toneInfo.palette.avoid,
     all,
   };
 }
@@ -126,8 +128,8 @@ export function generateCSSVariables(palette: AnalysisResult['palette']): Record
   return vars;
 }
 
-export function getSkinToneInfo(skinTone: SkinTone): SkinToneInfo {
-  return SKIN_TONES[skinTone];
+export function getSkinToneInfo(skinTone: SkinDepth): SkinToneInfo {
+  return SKIN_DEPTHS[skinTone];
 }
 
 export function sortPalettesByHarmony(palettes: string[], baseColor: string): string[] {

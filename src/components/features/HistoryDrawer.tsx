@@ -10,8 +10,8 @@ import { Separator } from '@/components/ui/separator';
 import { cn, formatRelativeTime, getTextColorForBackground } from '@/lib/utils';
 import { ColorSwatch } from '@/components/features/ColorSwatch';
 import { ToneBadge } from '@/components/features/ToneBadge';
-import type { AnalysisResult, SkinTone, HistoryFilters } from '@/types';
-import { SKIN_TONES, SKIN_TONE_ORDER } from '@/types';
+import type { AnalysisResult, SkinDepth, HistoryFilters } from '@/types';
+import { SKIN_DEPTHS, SKIN_DEPTH_ORDER } from '@/types';
 import * as DropdownMenu from '@radix-ui/react-dropdown-menu';
 
 interface HistoryDrawerProps {
@@ -41,7 +41,7 @@ export function HistoryDrawer({
 }: HistoryDrawerProps) {
   const [expandedId, setExpandedId] = React.useState<string | null>(null);
 
-  const skinToneOptions = ['all', ...SKIN_TONE_ORDER] as const;
+  const skinDepthOptions = ['all', ...SKIN_DEPTH_ORDER] as const;
   const dateRangeOptions = ['all', 'today', 'week', 'month'] as const;
   const sortOptions = ['newest', 'oldest', 'confidence'] as const;
 
@@ -101,23 +101,23 @@ export function HistoryDrawer({
               />
             </div>
 
-            {/* Skin Tone Filter */}
+            {/* Skin Depth Filter */}
             <DropdownMenu.Root>
               <DropdownMenu.Trigger asChild>
                 <Button variant="outline" size="sm" className="gap-1 min-w-[140px] justify-between">
                   <Filter className="h-4 w-4" />
-                  <span>{filters.skinTone === 'all' ? 'All Tones' : SKIN_TONES[filters.skinTone].name}</span>
+                  <span>{filters.skinDepth === 'all' ? 'All Depths' : SKIN_DEPTHS[filters.skinDepth].name}</span>
                   <ChevronDown className="h-4 w-4" />
                 </Button>
               </DropdownMenu.Trigger>
               <DropdownMenu.Content className="min-w-[160px]">
-                {skinToneOptions.map(tone => (
+                {skinDepthOptions.map(depth => (
                   <DropdownMenu.Item
-                    key={tone}
-                    onSelect={() => onFiltersChange({ skinTone: tone })}
-                    className={filters.skinTone === tone ? 'bg-brand/10 text-brand' : ''}
+                    key={depth}
+                    onSelect={() => onFiltersChange({ skinDepth: depth })}
+                    className={filters.skinDepth === depth ? 'bg-brand/10 text-brand' : ''}
                   >
-                    {tone === 'all' ? 'All Tones' : SKIN_TONES[tone].name}
+                    {depth === 'all' ? 'All Depths' : SKIN_DEPTHS[depth].name}
                   </DropdownMenu.Item>
                 ))}
               </DropdownMenu.Content>
@@ -200,7 +200,7 @@ export function HistoryDrawer({
                     </div>
                     <div className="space-y-2">
                       {items.map(analysis => {
-                        const toneInfo = SKIN_TONES[analysis.skinTone];
+                        const toneInfo = SKIN_DEPTHS[analysis.skinDepth];
                         const isExpanded = expandedId === analysis.id;
 
                         return (
@@ -225,7 +225,7 @@ export function HistoryDrawer({
                               />
                               <div className="flex-1 min-w-0">
                                 <div className="flex items-center gap-2">
-                                  <ToneBadge skinTone={analysis.skinTone} size="sm" showConfidence={analysis.confidence} />
+                                  <ToneBadge skinTone={analysis.skinDepth} size="sm" showConfidence={analysis.confidence} />
                                   <span className="text-sm text-fg-muted">
                                     {formatRelativeTime(analysis.timestamp)}
                                   </span>

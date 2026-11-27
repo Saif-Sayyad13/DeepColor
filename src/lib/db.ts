@@ -1,33 +1,38 @@
 import { openDB, type DBSchema, type IDBPDatabase } from 'idb';
-import type { AnalysisResult, SkinTone } from '@/types';
+import type { AnalysisResult, SkinDepth, Undertone, ContrastLevel } from '@/types';
 
 interface DeepColorDB extends DBSchema {
   analyses: {
     key: string;
     value: AnalysisResult;
-    indexes: { 'by-timestamp': number; 'by-skinTone': SkinTone; 'by-favorite': boolean };
+    indexes: { 'by-timestamp': number; 'by-skinDepth': SkinDepth; 'by-favorite': boolean };
   };
   preferences: {
     key: string;
     value: {
+      id: string;
       theme: 'light' | 'dark' | 'system';
       autoSave: boolean;
       cameraEnabled: boolean;
       reduceMotion: boolean;
       language: string;
     };
+    indexes: { 'by-id': string };
   };
   telemetry: {
     key: string;
     value: {
       modelLoadTime: number;
       inferenceTime: number;
-      computeBackend: 'webgpu' | 'wasm';
+      computeBackend: 'webgpu' | 'wasm' | 'demo';
       modelCached: boolean;
       timestamp: number;
-      skinTone: SkinTone;
+      skinDepth: SkinDepth;
+      undertone: Undertone;
+      contrastLevel: ContrastLevel;
       confidence: number;
     };
+    indexes: { 'by-timestamp': number };
   };
 }
 
@@ -39,10 +44,11 @@ export function getDB(): Promise<IDBPDatabase<DeepColorDB>> {
       upgrade(db) {
         const analysisStore = db.createObjectStore('analyses', { keyPath: 'id' });
         analysisStore.createIndex('by-timestamp', 'timestamp');
-        analysisStore.createIndex('by-skinTone', 'skinTone');
+        analysisStore.createIndex('by-skinDepth', 'skinDepth');
         analysisStore.createIndex('by-favorite', 'favorite');
 
-        db.createObjectStore('preferences', { keyPath: 'id' });
+        const prefsStore = db.createObjectStore('preferences', { keyPath: 'id' });
+        prefsStore.createIndex('by-id', 'id');
 
         const telemetryStore = db.createObjectStore('telemetry', { keyPath: 'id', autoIncrement: true });
         telemetryStore.createIndex('by-timestamp', 'timestamp');
@@ -67,9 +73,9 @@ export async function getAllAnalyses(): Promise<AnalysisResult[]> {
   return db.getAllFromIndex('analyses', 'by-timestamp');
 }
 
-export async function getAnalysesBySkinTone(skinTone: SkinTone): Promise<AnalysisResult[]> {
+export async function getAnalysesBySkinDepth(skinDepth: SkinDepth): Promise<AnalysisResult[]> {
   const db = await getDB();
-  return db.getAllFromIndex('analyses', 'by-skinTone', skinTone);
+  return db.getAllFromIndex('analyses', 'by-skinDepth', skinDepth);
 }
 
 export async function getRecentAnalyses(limit = 20): Promise<AnalysisResult[]> {
@@ -89,6 +95,7 @@ export async function clearAllAnalyses(): Promise<void> {
 }
 
 export async function getPreferences(): Promise<{
+  id: string;
   theme: 'light' | 'dark' | 'system';
   autoSave: boolean;
   cameraEnabled: boolean;
@@ -98,6 +105,7 @@ export async function getPreferences(): Promise<{
   const db = await getDB();
   const prefs = await db.get('preferences', 'user-prefs');
   return prefs || {
+    id: 'user-prefs',
     theme: 'system',
     autoSave: true,
     cameraEnabled: true,
@@ -115,15 +123,17 @@ export async function savePreferences(prefs: Partial<{
 }>): Promise<void> {
   const db = await getDB();
   const current = await getPreferences();
-  await db.put('preferences', { id: 'user-prefs', ...current, ...prefs });
+  await db.put('preferences', { ...current, ...prefs });
 }
 
 export async function saveTelemetry(data: {
   modelLoadTime: number;
   inferenceTime: number;
-  computeBackend: 'webgpu' | 'wasm';
+  computeBackend: 'webgpu' | 'wasm' | 'demo';
   modelCached: boolean;
-  skinTone: SkinTone;
+  skinDepth: SkinDepth;
+  undertone: Undertone;
+  contrastLevel: ContrastLevel;
   confidence: number;
 }): Promise<void> {
   const db = await getDB();
@@ -137,22 +147,22 @@ export async function getTelemetryStats(): Promise<{
   totalAnalyses: number;
   avgInferenceTime: number;
   avgConfidence: number;
-  bySkinTone: Record<SkinTone, number>;
-  byBackend: Record<'webgpu' | 'wasm', number>;
+  bySkinDepth: Record<SkinDepth, number>;
+  byBackend: Record<'webgpu' | 'wasm' | 'demo', number>;
 }> {
   const db = await getDB();
   const all = await db.getAll('telemetry');
 
-  const bySkinTone: Record<SkinTone, number> = {
+  const bySkinDepth: Record<SkinDepth, number> = {
     ivory: 0, sand: 0, honey: 0, caramel: 0, espresso: 0,
   };
-  const byBackend: Record<'webgpu' | 'wasm', number> = { webgpu: 0, wasm: 0 };
+  const byBackend: Record<'webgpu' | 'wasm' | 'demo', number> = { webgpu: 0, wasm: 0, demo: 0 };
 
   let totalInferenceTime = 0;
   let totalConfidence = 0;
 
   for (const entry of all) {
-    bySkinTone[entry.skinTone]++;
+    bySkinDepth[entry.skinDepth]++;
     byBackend[entry.computeBackend]++;
     totalInferenceTime += entry.inferenceTime;
     totalConfidence += entry.confidence;
@@ -162,7 +172,7 @@ export async function getTelemetryStats(): Promise<{
     totalAnalyses: all.length,
     avgInferenceTime: all.length ? totalInferenceTime / all.length : 0,
     avgConfidence: all.length ? totalConfidence / all.length : 0,
-    bySkinTone,
+    bySkinDepth,
     byBackend,
   };
 }

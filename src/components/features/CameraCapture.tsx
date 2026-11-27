@@ -67,15 +67,16 @@ export function CameraCapture({
     };
   }, [isOpen, facingMode]);
 
-  // Attach stream to video element and start playback - FIX: directly assign srcObject and ensure dimensions
+  // Attach stream to video element and start playback
   React.useEffect(() => {
     const video = videoRef.current;
     if (!video || !stream) return;
 
-    // CRITICAL FIX: Assign srcObject directly and wait for metadata
+    // Assign srcObject directly and wait for metadata
     video.srcObject = stream;
     video.muted = true;
     video.playsInline = true;
+    // @ts-ignore - autoplay property for HTMLVideoElement
     video.autoPlay = true;
 
     const handleLoadedMetadata = async () => {
@@ -209,7 +210,7 @@ export function CameraCapture({
 
         {/* Camera View / Captured Image */}
         <div className="relative aspect-video bg-black overflow-hidden min-h-[320px]">
-          {/* Video element - FIX: explicit dimensions, no opacity-0 hiding */}
+          {/* Video element */}
           <video
             ref={videoRef}
             autoPlay

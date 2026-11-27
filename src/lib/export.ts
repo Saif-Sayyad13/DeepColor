@@ -1,5 +1,5 @@
-import type { AnalysisResult, ExportOptions, SkinTone } from '@/types';
-import { SKIN_TONES } from '@/types';
+import type { AnalysisResult, ExportOptions, SkinDepth } from '@/types';
+import { SKIN_DEPTHS } from '@/types';
 import { formatDate, generateId, hexToRgb, getTextColorForBackground } from '@/lib/utils';
 
 export function exportToJSON(analyses: AnalysisResult[], options: ExportOptions): string {
@@ -7,7 +7,7 @@ export function exportToJSON(analyses: AnalysisResult[], options: ExportOptions)
     id: analysis.id,
     timestamp: analysis.timestamp,
     date: formatDate(analysis.timestamp),
-    skinTone: analysis.skinTone,
+    skinDepth: analysis.skinDepth,
     confidence: analysis.confidence,
     allScores: analysis.allScores,
     palette: options.includeMetadata ? analysis.palette : analysis.palette.all,
@@ -22,7 +22,7 @@ export function exportToCSV(analyses: AnalysisResult[]): string {
   const headers = [
     'ID',
     'Date',
-    'Skin Tone',
+    'Skin Depth',
     'Confidence',
     'Primary Colors',
     'Secondary Colors',
@@ -38,7 +38,7 @@ export function exportToCSV(analyses: AnalysisResult[]): string {
   const rows = analyses.map(analysis => [
     analysis.id,
     formatDate(analysis.timestamp),
-    SKIN_TONES[analysis.skinTone].name,
+    SKIN_DEPTHS[analysis.skinDepth].name,
     (analysis.confidence * 100).toFixed(1) + '%',
     analysis.palette.primary.join('; '),
     analysis.palette.secondary.join('; '),
@@ -76,7 +76,7 @@ export async function exportToPNG(
   ctx.fillText('DeepColor Analysis Report', width / 2, 60);
 
   // Skin tone badge
-  const toneInfo = SKIN_TONES[analysis.skinTone];
+  const toneInfo = SKIN_DEPTHS[analysis.skinDepth];
   ctx.fillStyle = toneInfo.hex;
   ctx.fillRect(width / 2 - 150, 90, 300, 80);
   ctx.fillStyle = getTextColorForBackground(toneInfo.hex);
@@ -193,7 +193,7 @@ export async function exportToPDF(
   pdf.text('DeepColor Analysis Report', width / 2, 60, { align: 'center' });
 
   // Skin tone badge
-  const toneInfo = SKIN_TONES[analysis.skinTone];
+  const toneInfo = SKIN_DEPTHS[analysis.skinDepth];
   pdf.setFillColor(toneInfo.hex);
   pdf.roundedRect(width / 2 - 150, 90, 300, 80, 12, 12, 'F');
   pdf.setTextColor(getTextColorForBackground(toneInfo.hex));
@@ -275,6 +275,6 @@ export async function downloadBlob(blob: Blob, filename: string): Promise<void> 
 
 export function generateFilename(analysis: AnalysisResult, format: ExportOptions['format']): string {
   const date = new Date(analysis.timestamp).toISOString().split('T')[0];
-  const tone = analysis.skinTone;
+  const tone = analysis.skinDepth;
   return `deepcolor-${tone}-${date}-${generateId().slice(0, 8)}.${format}`;
 }

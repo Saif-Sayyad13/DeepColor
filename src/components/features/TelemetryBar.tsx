@@ -7,7 +7,7 @@ import { Badge } from '@/components/ui/badge';
 
 interface TelemetryBarProps {
   modelLoaded: boolean;
-  computeBackend: 'webgpu' | 'wasm' | null;
+  computeBackend: 'webgpu' | 'wasm' | 'demo' | null;
   modelLoadTime: number;
   lastInferenceTime: number;
   modelCached: boolean;
@@ -54,7 +54,7 @@ export function TelemetryBar({
         {/* Compute Backend */}
         {computeBackend && (
           <Badge
-            variant={computeBackend === 'webgpu' ? 'success' : 'secondary'}
+            variant={computeBackend === 'webgpu' ? 'success' : computeBackend === 'demo' ? 'secondary' : 'default'}
             className="gap-1 px-2 py-0.5 text-xs"
           >
             <Zap className="h-3 w-3" />

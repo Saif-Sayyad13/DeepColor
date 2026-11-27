@@ -1,5 +1,5 @@
 import { useState, useCallback, useEffect } from 'react';
-import type { AnalysisResult, HistoryFilters, SkinTone } from '@/types';
+import type { AnalysisResult, HistoryFilters, SkinDepth } from '@/types';
 import { getAllAnalyses, getRecentAnalyses, deleteAnalysis, clearAllAnalyses, saveAnalysis } from '@/lib/db';
 import { generateId } from '@/lib/utils';
 
@@ -8,7 +8,9 @@ export function useHistory() {
   const [loading, setLoading] = useState(true);
   const [filters, setFilters] = useState<HistoryFilters>({
     search: '',
-    skinTone: 'all',
+    skinDepth: 'all',
+    undertone: 'all',
+    contrastLevel: 'all',
     dateRange: 'all',
     sortBy: 'newest',
   });
@@ -34,13 +36,13 @@ export function useHistory() {
   const filteredAnalyses = analyses.filter(analysis => {
     if (filters.search) {
       const search = filters.search.toLowerCase();
-      const matchesSkinTone = analysis.skinTone.toLowerCase().includes(search);
+      const matchesSkinDepth = analysis.skinDepth.toLowerCase().includes(search);
       const matchesId = analysis.id.toLowerCase().includes(search);
       const matchesTags = analysis.tags?.some(t => t.toLowerCase().includes(search));
-      if (!matchesSkinTone && !matchesId && !matchesTags) return false;
+      if (!matchesSkinDepth && !matchesId && !matchesTags) return false;
     }
 
-    if (filters.skinTone !== 'all' && analysis.skinTone !== filters.skinTone) {
+    if (filters.skinDepth !== 'all' && analysis.skinDepth !== filters.skinDepth) {
       return false;
     }
 
@@ -108,20 +110,20 @@ export function useHistory() {
 
   // Get stats
   const getStats = useCallback(() => {
-    const bySkinTone: Record<SkinTone, number> = {
+    const bySkinDepth: Record<SkinDepth, number> = {
       ivory: 0, sand: 0, honey: 0, caramel: 0, espresso: 0,
     };
 
     let totalConfidence = 0;
 
     for (const analysis of analyses) {
-      bySkinTone[analysis.skinTone]++;
+      bySkinDepth[analysis.skinDepth]++;
       totalConfidence += analysis.confidence;
     }
 
     return {
       total: analyses.length,
-      bySkinTone,
+      bySkinDepth,
       avgConfidence: analyses.length ? totalConfidence / analyses.length : 0,
     };
   }, [analyses]);

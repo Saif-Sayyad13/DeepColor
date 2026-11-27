@@ -19,8 +19,8 @@ import { useModel } from '@/hooks/use-model';
 import { useTelemetry } from '@/hooks/use-telemetry';
 import { registerDefaultShortcuts, initKeyboardShortcuts } from '@/lib/shortcuts';
 import { SAMPLE_IMAGES } from '@/lib/constants';
-import type { AnalysisResult, AnalysisStage } from '@/types';
-import { SKIN_TONES, SKIN_TONE_ORDER } from '@/types';
+import type { AnalysisResult, AnalysisStage, SampleImage } from '@/types';
+import { SKIN_DEPTHS, SKIN_DEPTH_ORDER } from '@/types';
 
 export function AnalyzerWorkspace() {
   const {
@@ -63,8 +63,13 @@ export function AnalyzerWorkspace() {
   const [historyOpen, setHistoryOpen] = React.useState(false);
   const [cameraOpen, setCameraOpen] = React.useState(false);
   const [commandPaletteOpen, setCommandPaletteOpen] = React.useState(false);
-  const [samples, setSamples] = React.useState(SAMPLE_IMAGES);
-  const [lastInferenceTime] = React.useState(0);
+  const [samples, setSamples] = React.useState<SampleImage[]>([...SAMPLE_IMAGES] as SampleImage[]);
+  const [lastInferenceTime, setLastInferenceTime] = React.useState(0);
+
+  // Wrap setFilters to accept Partial<HistoryFilters>
+  const handleFiltersChange = React.useCallback((partialFilters: Partial<typeof filters>) => {
+    setFilters(prev => ({ ...prev, ...partialFilters }));
+  }, [setFilters]);
 
   // Initialize keyboard shortcuts
   React.useEffect(() => {
@@ -218,7 +223,7 @@ export function AnalyzerWorkspace() {
                       Stage: {stage}
                     </Badge>
                   </div>
-                  <LoadingAnalyzer stage={stage as AnalysisStage} progress={progress} />
+                  <LoadingAnalyzer stage={stage} progress={progress} />
                 </div>
               </Card>
             )}
@@ -232,7 +237,7 @@ export function AnalyzerWorkspace() {
                       <div>
                         <h2 className="text-xl font-semibold text-fg">Your Color Palette</h2>
                         <p className="text-fg-muted text-sm mt-0.5">
-                          Based on <ToneBadge skinTone={result.skinTone} size="sm" showConfidence={result.confidence} />
+                          Based on <ToneBadge skinTone={result.skinDepth} size="sm" showConfidence={result.confidence} />
                         </p>
                       </div>
                       <div className="flex items-center gap-2">
@@ -336,10 +341,10 @@ export function AnalyzerWorkspace() {
               <div className="p-4">
                 <h3 className="font-semibold text-fg mb-4">Tone Distribution</h3>
                 <div className="space-y-2">
-                  {SKIN_TONE_ORDER.map(tone => {
-                    const count = stats.bySkinTone[tone] || 0;
+                  {SKIN_DEPTH_ORDER.map(tone => {
+                    const count = stats.bySkinDepth[tone] || 0;
                     const percentage = stats.total ? (count / stats.total) * 100 : 0;
-                    const toneInfo = SKIN_TONES[tone];
+                    const toneInfo = SKIN_DEPTHS[tone];
 
                     return (
                       <div key={tone} className="flex items-center gap-3">
@@ -386,7 +391,7 @@ export function AnalyzerWorkspace() {
         analyses={analyses}
         loading={historyLoading}
         filters={filters}
-        onFiltersChange={setFilters}
+        onFiltersChange={handleFiltersChange}
         onDelete={handleDelete}
         onExport={handleExport}
         onView={handleView}

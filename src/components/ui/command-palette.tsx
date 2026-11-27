@@ -168,6 +168,7 @@ export function CommandPalette({
                 {items.map((item, index) => {
                   const isSelected = selectedIndex === index;
                   const globalIndex = filteredItems.indexOf(item);
+                  const keys = item.keys ?? [];
 
                   return (
                     <button
@@ -194,12 +195,12 @@ export function CommandPalette({
                         <div className="font-medium truncate">{item.label}</div>
                         <div className="text-xs truncate">{item.description}</div>
                       </div>
-                      {item.keys && (
+                      {keys.length > 0 && (
                         <kbd className="flex items-center gap-1 px-2 py-0.5 text-xs font-mono text-fg-subtle bg-canvas-sunken border border-border rounded">
-                          {item.keys.map((k, i) => (
+                          {keys.map((k, i) => (
                             <span key={i} className={cn(
                               'px-1.5 py-0.5 rounded',
-                              i === item.keys.length - 1 ? 'bg-brand/10 text-brand' : ''
+                              i === keys.length - 1 ? 'bg-brand/10 text-brand' : ''
                             )}>
                               {k === 'meta' ? '⌘' : k === 'ctrl' ? 'Ctrl' : k === 'shift' ? '⇧' : k === 'alt' ? '⌥' : k.toUpperCase()}
                             </span>

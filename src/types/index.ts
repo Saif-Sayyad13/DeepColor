@@ -335,6 +335,8 @@ export interface HarmonyMatch {
   reasoning: string;
 }
 
+export type AnalysisStage = 'load' | 'detect' | 'preprocess' | 'infer' | 'palette' | 'complete';
+
 export interface OutfitRecommendation {
   id: string;
   top: GarmentItem | null;
@@ -440,3 +442,6 @@ export interface SampleImage {
   src: string;
   alt: string;
 }
+export const SKIN_TONES = SKIN_DEPTHS;
+export const SKIN_TONE_ORDER = SKIN_DEPTH_ORDER;
+export type SkinTone = SkinDepth;

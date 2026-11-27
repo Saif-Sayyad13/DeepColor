@@ -1,6 +1,6 @@
 import { useState, useCallback, useRef, useEffect } from 'react';
-import type { AnalysisResult, SkinTone, SampleImage } from '@/types';
-import { ANALYSIS_STAGES } from '@/lib/constants';
+import type { AnalysisResult, SkinDepth, SampleImage } from '@/types';
+import { ANALYSIS_STAGES, SAMPLE_IMAGES } from '@/lib/constants';
 import { generateId } from '@/lib/utils';
 import { analyzeImage } from '@/lib/model';
 import { detectFace } from '@/lib/face-detection';
@@ -51,13 +51,15 @@ export function useAnalyzer() {
       return sampleImagesRef.current;
     }
 
-    const samples: SampleImage[] = [
-      { id: 'sample-ivory', name: 'Ivory Sample', skinTone: 'ivory', src: '/samples/ivory.svg', alt: 'Person with ivory skin tone' },
-      { id: 'sample-sand', name: 'Sand Sample', skinTone: 'sand', src: '/samples/sand.svg', alt: 'Person with sand skin tone' },
-      { id: 'sample-honey', name: 'Honey Sample', skinTone: 'honey', src: '/samples/honey.svg', alt: 'Person with honey skin tone' },
-      { id: 'sample-caramel', name: 'Caramel Sample', skinTone: 'caramel', src: '/samples/caramel.svg', alt: 'Person with caramel skin tone' },
-      { id: 'sample-espresso', name: 'Espresso Sample', skinTone: 'espresso', src: '/samples/espresso.svg', alt: 'Person with espresso skin tone' },
-    ];
+    const samples: SampleImage[] = SAMPLE_IMAGES.map(s => ({
+      id: s.id,
+      name: s.name,
+      skinDepth: s.skinDepth,
+      undertone: s.undertone,
+      contrastLevel: s.contrastLevel,
+      src: s.src,
+      alt: s.alt,
+    }));
 
     sampleImagesRef.current = samples;
     return samples;
@@ -132,22 +134,39 @@ export function useAnalyzer() {
       // Stage 5: Complete
       setStage('complete', 100);
 
+      // Get image dimensions properly
+      let imageWidth: number, imageHeight: number;
+      if (imageElement instanceof HTMLVideoElement) {
+        imageWidth = imageElement.videoWidth;
+        imageHeight = imageElement.videoHeight;
+      } else if (imageElement instanceof HTMLImageElement) {
+        imageWidth = imageElement.naturalWidth;
+        imageHeight = imageElement.naturalHeight;
+      } else {
+        imageWidth = imageElement.width;
+        imageHeight = imageElement.height;
+      }
+
       const result: AnalysisResult = {
         id: generateId(),
         timestamp: Date.now(),
-        skinTone: inferenceResult.predictedClass,
+        skinDepth: inferenceResult.predictedClass,
+        undertone: 'neutral', // Will be enhanced later
+        contrastLevel: 'medium', // Will be enhanced later
         confidence: inferenceResult.confidence,
-        allScores: inferenceResult.scores,
+        allScores: {
+          depth: inferenceResult.scores,
+          undertone: { cool: 0, warm: 0, neutral: 1, olive: 0 },
+          contrast: { low: 0, medium: 1, high: 0 },
+        },
         palette,
         metadata: {
           processingTime: inferenceResult.processingTime,
           modelVersion: '1.0.0-int8',
           faceDetected: inferenceResult.faceDetected,
           boundingBox: inferenceResult.boundingBox,
-          imageWidth: imageElement instanceof HTMLVideoElement ? imageElement.videoWidth :
-                      imageElement instanceof HTMLImageElement ? imageElement.naturalWidth : imageElement.width,
-          imageHeight: imageElement instanceof HTMLVideoElement ? imageElement.videoHeight :
-                       imageElement instanceof HTMLImageElement ? imageElement.naturalHeight : imageElement.height,
+          imageWidth,
+          imageHeight,
           computeBackend: inferenceResult.computeBackend,
         },
         imageDataUrl,
