@@ -144,16 +144,17 @@ Test timeout of 180000ms exceeded.
                 - generic [ref=e218]: Export 9:16 story card for Instagram/WhatsApp
               - generic [ref=e219]: S
         - paragraph [ref=e224]: ⌘K or Esc to close
+    - button "Ask Stylist AI" [ref=e225]
   - region "Notifications alt+T"
   - region "Notifications alt+T"
-  - generic [ref=e229] [cursor=pointer]:
-    - button "Open Next.js Dev Tools" [ref=e230]
-    - generic [ref=e234]:
-      - button "Open issues overlay" [ref=e235]:
-        - generic [ref=e236]:
-          - generic [aria-hidden] [ref=e237]: "0"
-          - generic [ref=e238]: "1"
-        - generic [ref=e239]: Issue
-      - button "Collapse issues badge" [ref=e240]
-  - alert [ref=e243]
+  - generic [ref=e233] [cursor=pointer]:
+    - button "Open Next.js Dev Tools" [ref=e234]
+    - generic [ref=e238]:
+      - button "Open issues overlay" [ref=e239]:
+        - generic [ref=e240]:
+          - generic [aria-hidden] [ref=e241]: "0"
+          - generic [ref=e242]: "1"
+        - generic [ref=e243]: Issue
+      - button "Collapse issues badge" [ref=e244]
+  - alert [ref=e247]
 ```
