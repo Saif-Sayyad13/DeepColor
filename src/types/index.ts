@@ -2,7 +2,9 @@ export type SkinDepth = 'ivory' | 'sand' | 'honey' | 'caramel' | 'espresso';
 export type Undertone = 'cool' | 'warm' | 'neutral' | 'olive';
 export type ContrastLevel = 'low' | 'medium' | 'high';
 export type GarmentCategory = 'top' | 'bottom' | 'layer' | 'footwear';
-export type Occasion = 'college-fit' | 'placement-interview' | 'date-night' | 'shaadi-festive' | 'party-night-out';
+export type Occasion = 'college-fit' | 'placement-interview' | 'date-night' | 'shaadi-festive' | 'party-night-out' | 'navratri' | 'diwali' | 'holi' | 'eid' | 'karwa-chauth' | 'pongal' | 'onam';
+export type Gender = 'male' | 'female' | 'unisex';
+export type Language = 'en' | 'hi' | 'hinglish';
 
 export interface SkinAnalysisResult {
   skinDepth: SkinDepth;
@@ -26,8 +28,8 @@ export interface SkinToneInfo {
     primary: string[];
     secondary: string[];
     neutrals: string[];
-    glow: string[];      // Colors that make you glow (wear these)
-    avoid: string[];    // Colors that wash you out (avoid these)
+    glow: string[];
+    avoid: string[];
   };
 }
 
@@ -202,6 +204,9 @@ export interface GarmentItem {
   tags: string[];
   favorite: boolean;
   uploadedAt: number;
+  lab?: { L: number; a: number; b: number };
+  secondaryColor?: string;
+  secondaryColorName?: string;
   metadata: {
     width: number;
     height: number;
@@ -227,12 +232,13 @@ export interface OccasionConfig {
   name: string;
   description: string;
   icon: string;
-  formality: number; // 1-5
+  formality: number;
   preferredContrast: ContrastLevel[];
   colorTemperature: 'cool' | 'warm' | 'neutral' | 'any';
   bannedColors: string[];
   requiredItems: GarmentCategory[];
   styleGuidelines: string[];
+  gender?: Gender[];
 }
 
 export const OCCASIONS: Record<Occasion, OccasionConfig> = {
@@ -301,7 +307,7 @@ export const OCCASIONS: Record<Occasion, OccasionConfig> = {
     formality: 5,
     preferredContrast: ['high'],
     colorTemperature: 'any',
-    bannedColors: ['#FFFFFF'], // Avoid bridal white
+    bannedColors: ['#FFFFFF'],
     requiredItems: ['top', 'bottom', 'layer', 'footwear'],
     styleGuidelines: [
       'Respect the dress code - sherwani, kurta-pajama, bandhgala, or Indo-western',
@@ -331,16 +337,153 @@ export const OCCASIONS: Record<Occasion, OccasionConfig> = {
       'Confidence is the best accessory - wear what makes you feel unstoppable',
     ],
   },
+  'navratri': {
+    id: 'navratri',
+    name: 'Navratri (9 Nights)',
+    description: 'Traditional Garba/Dandiya colors for each night',
+    icon: 'sparkles',
+    formality: 3,
+    preferredContrast: ['high'],
+    colorTemperature: 'warm',
+    bannedColors: [],
+    requiredItems: ['top', 'bottom'],
+    styleGuidelines: [
+      'Day 1 (Pratipada): Yellow - wear yellow kurta/chaniya choli',
+      'Day 2 (Dwitiya): Green - emerald or olive tones',
+      'Day 3 (Tritiya): Grey - silver/grey ethnic wear',
+      'Day 4 (Chaturthi): Orange - bright orange or saffron',
+      'Day 5 (Panchami): White - ivory/cream traditional outfit',
+      'Day 6 (Shashti): Red - deep red or maroon',
+      'Day 7 (Saptami): Royal Blue - navy/indigo ethnic',
+      'Day 8 (Ashtami): Pink - magenta/rose traditional',
+      'Day 9 (Navami): Purple - violet/deep purple outfit',
+    ],
+  },
+  'diwali': {
+    id: 'diwali',
+    name: 'Diwali',
+    description: 'Festival of lights - gold, red, maroon, emerald',
+    icon: 'sparkles',
+    formality: 4,
+    preferredContrast: ['high'],
+    colorTemperature: 'warm',
+    bannedColors: ['#000000'],
+    requiredItems: ['top', 'bottom', 'layer'],
+    styleGuidelines: [
+      'Gold, deep red, maroon, emerald green, royal blue',
+      'Silk, brocade, velvet textures work beautifully',
+      'Traditional jewelry - jhumkas, kadas, necklaces',
+      'Avoid black - opt for deep navy or charcoal instead',
+    ],
+  },
+  'holi': {
+    id: 'holi',
+    name: 'Holi',
+    description: 'Festival of colors - white base with bright accents',
+    icon: 'droplet',
+    formality: 1,
+    preferredContrast: ['high'],
+    colorTemperature: 'any',
+    bannedColors: [],
+    requiredItems: ['top', 'bottom'],
+    styleGuidelines: [
+      'White kurta/tee as base - colors pop beautifully',
+      'Bright pink, yellow, blue, green accents',
+      'Wear clothes you do not mind getting stained',
+      'Old sneakers or waterproof footwear',
+    ],
+  },
+  'eid': {
+    id: 'eid',
+    name: 'Eid',
+    description: 'Elegant celebration - whites, pastels, gold accents',
+    icon: 'moon',
+    formality: 4,
+    preferredContrast: ['medium', 'high'],
+    colorTemperature: 'cool',
+    bannedColors: [],
+    requiredItems: ['top', 'bottom', 'layer'],
+    styleGuidelines: [
+      'White, ivory, cream, pastel blue, mint green',
+      'Gold embroidery or accents elevate the look',
+      'Crisp tailoring - sherwani, kurta-pajama, anarkali',
+      'Polished footwear - mojaris, juttis, loafers',
+    ],
+  },
+  'karwa-chauth': {
+    id: 'karwa-chauth',
+    name: 'Karwa Chauth',
+    description: 'Traditional reds, maroons, golds for married women',
+    icon: 'heart',
+    formality: 4,
+    preferredContrast: ['high'],
+    colorTemperature: 'warm',
+    bannedColors: [],
+    requiredItems: ['top', 'bottom', 'layer'],
+    styleGuidelines: [
+      'Red, maroon, deep pink, gold, orange',
+      'Heavy embroidery, zari, gota work',
+      'Traditional jewelry set - maang tikka, jhumkas, bangles',
+      'Red bindi and sindoor complete the look',
+    ],
+  },
+  'pongal': {
+    id: 'pongal',
+    name: 'Pongal',
+    description: 'Harvest festival - yellow, green, earth tones',
+    icon: 'sun',
+    formality: 2,
+    preferredContrast: ['medium'],
+    colorTemperature: 'warm',
+    bannedColors: [],
+    requiredItems: ['top', 'bottom'],
+    styleGuidelines: [
+      'Yellow (turmeric), green (sugarcane), brown (earth)',
+      'Cotton, silk cotton, khadi fabrics',
+      'Simple gold jewelry',
+      'Traditional veshti/dhoti or saree',
+    ],
+  },
+  'onam': {
+    id: 'onam',
+    name: 'Onam',
+    description: 'Kerala harvest festival - white/cream with gold border',
+    icon: 'leaf',
+    formality: 3,
+    preferredContrast: ['low', 'medium'],
+    colorTemperature: 'neutral',
+    bannedColors: [],
+    requiredItems: ['top', 'bottom'],
+    styleGuidelines: [
+      'White/cream kasavu saree or mundu with gold border',
+      'Green, red, yellow flower accessories (pookalam colors)',
+      'Simple gold jewelry',
+      'Fresh jasmine flowers in hair',
+    ],
+  },
 };
 
-export const OCCASION_ORDER: Occasion[] = ['college-fit', 'placement-interview', 'date-night', 'shaadi-festive', 'party-night-out'];
+export const OCCASION_ORDER: Occasion[] = [
+  'college-fit',
+  'placement-interview',
+  'date-night',
+  'shaadi-festive',
+  'party-night-out',
+  'navratri',
+  'diwali',
+  'holi',
+  'eid',
+  'karwa-chauth',
+  'pongal',
+  'onam',
+];
 
 export interface HarmonyMatch {
   garmentColor: string;
   garmentName: string;
   matchedColor: string;
   matchedName: string;
-  harmonyScore: number; // 0-100
+  harmonyScore: number;
   harmonyType: 'complementary' | 'analogous' | 'triadic' | 'monochrome' | 'earth-tone' | 'neutral';
   reasoning: string;
 }
@@ -354,7 +497,7 @@ export interface OutfitRecommendation {
   layer: GarmentItem | null;
   footwear: GarmentItem | null;
   occasion: Occasion;
-  overallScore: number; // 0-100
+  overallScore: number;
   skinHarmonyScore: number;
   colorTheoryScore: number;
   occasionFitScore: number;
@@ -366,6 +509,7 @@ export interface OutfitRecommendation {
 export interface AnalysisResult {
   id: string;
   timestamp: number;
+  profileId: string;
   skinDepth: SkinDepth;
   undertone: Undertone;
   contrastLevel: ContrastLevel;
@@ -391,6 +535,13 @@ export interface AnalysisResult {
     imageWidth: number;
     imageHeight: number;
     computeBackend: 'webgpu' | 'wasm' | 'demo';
+    wbGains?: { r: number; g: number; b: number };
+    skinPixelCount?: number;
+    ita?: number;
+    hueAngle?: number;
+    featureL?: number;
+    medianSkinL?: number;
+    override?: { skinDepth?: SkinDepth; undertone?: Undertone; contrastLevel?: ContrastLevel };
   };
   imageDataUrl?: string;
   tags?: string[];
@@ -422,6 +573,7 @@ export interface TelemetryData {
   undertone: Undertone;
   contrastLevel: ContrastLevel;
   confidence: number;
+  profileId: string;
 }
 
 export interface ShortcutAction {
@@ -452,6 +604,64 @@ export interface SampleImage {
   src: string;
   alt: string;
 }
+
 export const SKIN_TONES = SKIN_DEPTHS;
 export const SKIN_TONE_ORDER = SKIN_DEPTH_ORDER;
 export type SkinTone = SkinDepth;
+
+// Profile & Auth Types
+export interface UserProfile {
+  id: string;
+  name: string;
+  email: string;
+  phone?: string;
+  phoneVerified: boolean;
+  gender: Gender;
+  isDemo: boolean;
+  imageDataUrl?: string;
+  createdAt: number;
+  lastActiveAt: number;
+  preferences: {
+    theme: 'light' | 'dark' | 'system';
+    language: 'en' | 'hi' | 'hinglish';
+    reduceMotion: boolean;
+    autoSave: boolean;
+    cameraEnabled: boolean;
+  };
+}
+
+export interface ProfileStorage {
+  profiles: UserProfile[];
+  activeProfileId: string | null;
+  schemaVersion: number;
+}
+
+export interface OtpProvider {
+  send(phone: string): Promise<void>;
+  verify(phone: string, code: string): Promise<boolean>;
+}
+
+export interface OtpState {
+  code: string;
+  expiresAt: number;
+  attempts: number;
+  resendCooldown: number;
+  lockedUntil?: number;
+}
+
+export interface CatalogItem {
+  id: string;
+  name: string;
+  category: GarmentCategory;
+  gender: Gender[];
+  hex: string;
+  priceRangeINR: { min: number; max: number };
+  tags: string[];
+  buyUrl?: string;
+}
+
+export interface OccasionTemplate {
+  occasion: Occasion;
+  gender: Gender;
+  slots: Partial<Record<GarmentCategory, { color: string; name: string; tags: string[] }>>;
+}

@@ -1,11 +1,11 @@
 import { useState, useCallback, useRef, useEffect } from 'react';
-import type { AnalysisResult, SkinDepth, SampleImage } from '@/types';
+import type { AnalysisResult, SkinDepth, SampleImage, Undertone, ContrastLevel } from '@/types';
 import { ANALYSIS_STAGES, SAMPLE_IMAGES } from '@/lib/constants';
 import { generateId } from '@/lib/utils';
 import { analyzeImage } from '@/lib/model';
 import { detectFace } from '@/lib/face-detection';
 import { generatePalette } from '@/lib/color-theory';
-import { saveAnalysis } from '@/lib/db';
+import { saveAnalysis, getActiveProfile } from '@/lib/storage';
 
 export type AnalysisStage = (typeof ANALYSIS_STAGES)[number]['id'];
 
@@ -31,7 +31,7 @@ const initialState: AnalyzerState = {
   isAnalyzing: false,
 };
 
-export function useAnalyzer() {
+export function useAnalyzer(profileId?: string) {
   const [state, setState] = useState<AnalyzerState>(initialState);
   const abortRef = useRef<AbortController | null>(null);
   const sampleImagesRef = useRef<SampleImage[]>([]);
@@ -104,8 +104,11 @@ export function useAnalyzer() {
     });
   }, []);
 
-  // Main analysis function - called directly instead of via useEffect chain
-  const runAnalysis = useCallback(async (imageElement: HTMLImageElement | HTMLVideoElement | HTMLCanvasElement, imageDataUrl: string) => {
+  // Main analysis function
+  const runAnalysis = useCallback(async (
+    imageElement: HTMLImageElement | HTMLVideoElement | HTMLCanvasElement,
+    imageDataUrl: string
+  ) => {
     if (!imageElement || !imageDataUrl) {
       setState(prev => ({ ...prev, error: 'No image to analyze' }));
       return;
@@ -129,12 +132,14 @@ export function useAnalyzer() {
 
       // Stage 4: Generate palette
       setStage('palette', 80);
+
+      // Use the full inference result with undertone and contrast
       const palette = generatePalette(inferenceResult.predictedClass);
 
       // Stage 5: Complete
       setStage('complete', 100);
 
-      // Get image dimensions properly
+      // Get image dimensions
       let imageWidth: number, imageHeight: number;
       if (imageElement instanceof HTMLVideoElement) {
         imageWidth = imageElement.videoWidth;
@@ -150,18 +155,17 @@ export function useAnalyzer() {
         imageHeight = 0;
       }
 
+      const activeProfile = profileId || (await getActiveProfile())?.id;
+
       const result: AnalysisResult = {
         id: generateId(),
         timestamp: Date.now(),
+        profileId: activeProfile || 'unknown',
         skinDepth: inferenceResult.predictedClass,
-        undertone: 'neutral', // Will be enhanced later
-        contrastLevel: 'medium', // Will be enhanced later
+        undertone: inferenceResult.undertone,
+        contrastLevel: inferenceResult.contrastLevel,
         confidence: inferenceResult.confidence,
-        allScores: {
-          depth: inferenceResult.scores,
-          undertone: { cool: 0, warm: 0, neutral: 1, olive: 0 },
-          contrast: { low: 0, medium: 1, high: 0 },
-        },
+        allScores: inferenceResult.allScores,
         palette,
         metadata: {
           processingTime: inferenceResult.processingTime,
@@ -171,6 +175,12 @@ export function useAnalyzer() {
           imageWidth,
           imageHeight,
           computeBackend: inferenceResult.computeBackend,
+          wbGains: inferenceResult.metadata.wbGains,
+          skinPixelCount: inferenceResult.metadata.skinPixelCount,
+          ita: inferenceResult.metadata.ita,
+          hueAngle: inferenceResult.metadata.hueAngle,
+          featureL: inferenceResult.metadata.featureL,
+          medianSkinL: inferenceResult.metadata.medianSkinL,
         },
         imageDataUrl,
       };
@@ -192,14 +202,14 @@ export function useAnalyzer() {
         isAnalyzing: false,
       }));
     }
-  }, [setStage]);
+  }, [setStage, profileId]);
 
   // Set image from file and run analysis
   const setImageFromFile = useCallback(async (file: File) => {
     try {
       setStage('load', 10);
       const img = await loadImageFromFile(file);
-      const url = img.src; // blob URL
+      const url = img.src;
       setState(prev => ({
         ...prev,
         currentImage: img,
@@ -285,13 +295,20 @@ export function useAnalyzer() {
     }
   }, [state.currentImage, state.imageDataUrl, runAnalysis]);
 
+  // Clear result when profile changes
+  useEffect(() => {
+    if (profileId) {
+      setState(prev => ({ ...prev, result: null }));
+    }
+  }, [profileId]);
+
   return {
     ...state,
     setImageFromFile,
     setImageFromDataUrl,
     setImageFromSample,
     setImageFromCamera,
-    analyze: runAnalysis, // Keep for backward compatibility
+    analyze: runAnalysis,
     reset,
     retry,
     loadSampleImages,

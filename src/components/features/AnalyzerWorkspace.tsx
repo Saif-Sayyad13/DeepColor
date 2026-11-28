@@ -22,6 +22,7 @@ import { useHistory } from '@/hooks/use-history';
 import { useModel } from '@/hooks/use-model';
 import { useTelemetry } from '@/hooks/use-telemetry';
 import { useWardrobe } from '@/hooks/use-wardrobe';
+import { useProfile } from '@/hooks/use-profile';
 import { registerDefaultShortcuts, initKeyboardShortcuts } from '@/lib/shortcuts';
 import { SAMPLE_IMAGES } from '@/lib/constants';
 import type { AnalysisResult, AnalysisStage, SampleImage, OutfitRecommendation } from '@/types';
@@ -34,8 +35,12 @@ import {
   ChevronRight,
   Box,
 } from 'lucide-react';
+import { ProfileSwitcher } from '@/components/features/ProfileSwitcher';
 
 export function AnalyzerWorkspace() {
+  const { activeProfile } = useProfile();
+  const profileId = activeProfile?.id;
+
   const {
     stage,
     progress,
@@ -49,7 +54,7 @@ export function AnalyzerWorkspace() {
     reset,
     retry,
     loadSampleImages,
-  } = useAnalyzer();
+  } = useAnalyzer(profileId);
 
   const {
     analyses,
@@ -58,7 +63,7 @@ export function AnalyzerWorkspace() {
     setFilters,
     removeAnalysis,
     getStats,
-  } = useHistory();
+  } = useHistory(profileId);
 
   const {
     status: modelStatus,
@@ -78,7 +83,7 @@ export function AnalyzerWorkspace() {
     loading: wardrobeLoading,
     addItem: addWardrobeItem,
     loadSampleWardrobe,
-  } = useWardrobe();
+  } = useWardrobe(profileId);
 
   const [historyOpen, setHistoryOpen] = React.useState(false);
   const [cameraOpen, setCameraOpen] = React.useState(false);
@@ -218,6 +223,7 @@ export function AnalyzerWorkspace() {
             </div>
 
             <div className="flex items-center gap-3">
+              <ProfileSwitcher />
               <Button variant="ghost" size="icon" onClick={() => setCommandPaletteOpen(true)} aria-label="Command palette (⌘K)">
                 <kbd className="px-2 py-1 text-xs font-mono bg-canvas-sunken border border-border rounded">⌘K</kbd>
               </Button>

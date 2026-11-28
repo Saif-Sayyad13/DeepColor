@@ -1,7 +1,15 @@
 import { useState, useCallback, useEffect } from 'react';
 import type { AnalysisResult, HistoryFilters, SkinDepth } from '@/types';
-import { getAllAnalyses, getRecentAnalyses, deleteAnalysis, clearAllAnalyses, saveAnalysis } from '@/lib/db';
+import {
+  getAllAnalyses,
+  saveAnalysis,
+  deleteAnalysis,
+  clearAllAnalyses,
+  getActiveProfile,
+} from '@/lib/storage';
 import { generateId } from '@/lib/utils';
+
+type AnyAnalysis = AnalysisResult & { [key: string]: any };
 
 /**
  * Normalize legacy skinTone/skinDepth property from stored records
@@ -19,7 +27,7 @@ function normalizeAnalysis(record: any): AnalysisResult {
   return { ...record, skinDepth };
 }
 
-export function useHistory() {
+export function useHistory(profileId?: string) {
   const [analyses, setAnalyses] = useState<AnalysisResult[]>([]);
   const [loading, setLoading] = useState(true);
   const [filters, setFilters] = useState<HistoryFilters>({
@@ -32,19 +40,25 @@ export function useHistory() {
   });
 
   // Load analyses
-  const loadAnalyses = useCallback(async () => {
+  const loadAnalyses = useCallback(async (pid?: string) => {
+    const targetProfileId = pid || profileId || (await getActiveProfile())?.id;
+    if (!targetProfileId) {
+      setAnalyses([]);
+      setLoading(false);
+      return;
+    }
     setLoading(true);
     try {
-      const data = await getAllAnalyses();
+      const data = await getAllAnalyses(targetProfileId);
       // Additional safety normalization in case db layer is bypassed
       const normalized = data.map(normalizeAnalysis);
-      setAnalyses(normalized.sort((a, b) => b.timestamp - a.timestamp));
+      setAnalyses(normalized.sort((a: AnalysisResult, b: AnalysisResult) => b.timestamp - a.timestamp));
     } catch (error) {
       console.error('Failed to load analyses:', error);
     } finally {
       setLoading(false);
     }
-  }, []);
+  }, [profileId]);
 
   useEffect(() => {
     loadAnalyses();
@@ -61,6 +75,14 @@ export function useHistory() {
     }
 
     if (filters.skinDepth !== 'all' && analysis.skinDepth !== filters.skinDepth) {
+      return false;
+    }
+
+    if (filters.undertone !== 'all' && analysis.undertone !== filters.undertone) {
+      return false;
+    }
+
+    if (filters.contrastLevel !== 'all' && analysis.contrastLevel !== filters.contrastLevel) {
       return false;
     }
 
@@ -84,7 +106,7 @@ export function useHistory() {
   });
 
   // Sort analyses
-  const sortedAnalyses = [...filteredAnalyses].sort((a, b) => {
+  const sortedAnalyses = [...filteredAnalyses].sort((a: AnalysisResult, b: AnalysisResult) => {
     switch (filters.sortBy) {
       case 'newest': return b.timestamp - a.timestamp;
       case 'oldest': return a.timestamp - b.timestamp;
@@ -93,38 +115,48 @@ export function useHistory() {
   });
 
   // Add analysis
-  const addAnalysis = useCallback(async (analysis: Omit<AnalysisResult, 'id' | 'timestamp'>) => {
+  const addAnalysis = useCallback(async (analysis: Omit<AnalysisResult, 'id' | 'timestamp'>, pid?: string) => {
+    const targetProfileId = pid || profileId || (await getActiveProfile())?.id;
+    if (!targetProfileId) return null;
+
     const newAnalysis: AnalysisResult = {
       ...analysis,
       id: generateId(),
       timestamp: Date.now(),
+      profileId: targetProfileId,
     };
     await saveAnalysis(newAnalysis);
     setAnalyses(prev => [newAnalysis, ...prev]);
     return newAnalysis;
-  }, []);
+  }, [profileId]);
 
   // Remove analysis
-  const removeAnalysis = useCallback(async (id: string) => {
-    await deleteAnalysis(id);
+  const removeAnalysis = useCallback(async (id: string, pid?: string) => {
+    const targetProfileId = pid || profileId || (await getActiveProfile())?.id;
+    if (!targetProfileId) return;
+    await deleteAnalysis(id, targetProfileId);
     setAnalyses(prev => prev.filter(a => a.id !== id));
-  }, []);
+  }, [profileId]);
 
   // Clear all
-  const clearHistory = useCallback(async () => {
-    await clearAllAnalyses();
+  const clearHistory = useCallback(async (pid?: string) => {
+    const targetProfileId = pid || profileId || (await getActiveProfile())?.id;
+    if (!targetProfileId) return;
+    await clearAllAnalyses(targetProfileId);
     setAnalyses([]);
-  }, []);
+  }, [profileId]);
 
   // Update analysis (tags, notes)
-  const updateAnalysis = useCallback(async (id: string, updates: Partial<AnalysisResult>) => {
+  const updateAnalysis = useCallback(async (id: string, updates: Partial<AnalysisResult>, pid?: string) => {
+    const targetProfileId = pid || profileId || (await getActiveProfile())?.id;
+    if (!targetProfileId) return;
     const analysis = analyses.find(a => a.id === id);
     if (!analysis) return;
 
     const updated = { ...analysis, ...updates };
     await saveAnalysis(updated);
     setAnalyses(prev => prev.map(a => a.id === id ? updated : a));
-  }, [analyses]);
+  }, [analyses, profileId]);
 
   // Get stats
   const getStats = useCallback(() => {

@@ -613,7 +613,7 @@ export function Wardrobe({ skinDepth, undertone }: WardrobeProps) {
               <Upload className="h-4 w-4 mr-2" />
               Upload First Item
             </Button>
-            <Button variant="secondary" onClick={loadSampleWardrobe} size="lg">
+            <Button variant="secondary" onClick={() => loadSampleWardrobe()} size="lg">
               Load Sample Wardrobe
             </Button>
           </div>

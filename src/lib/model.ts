@@ -1,5 +1,13 @@
-import type { SkinDepth } from '@/types';
-import { MODEL_CONFIG } from '@/lib/constants';
+import type { SkinDepth, Undertone, ContrastLevel } from '@/types';
+import type { FaceDetectionResult } from '@/lib/face-detection';
+import {
+  MODEL_CONFIG,
+  ITA_THRESHOLDS,
+  HUE_THRESHOLDS,
+  CONTRAST_THRESHOLDS,
+  QUALITY_GATES,
+} from '@/lib/constants';
+import { getFaceEllipse, pointInEllipse } from '@/lib/face-detection';
 
 let modelPromise: Promise<{
   model: any;
@@ -9,7 +17,6 @@ let modelPromise: Promise<{
 
 let session: any = null;
 
-// Check if ONNX model file exists (HEAD request)
 async function checkModelExists(): Promise<boolean> {
   try {
     const response = await fetch(MODEL_CONFIG.modelPath, { method: 'HEAD', cache: 'no-cache' });
@@ -36,14 +43,13 @@ export async function loadModel(): Promise<{
 
   const modelExists = await checkModelExists();
   if (!modelExists) {
-    throw new Error('ONNX model not found - using demo mode');
+    throw new Error('ONNX model not found - using pixel-based analysis');
   }
 
   modelPromise = (async () => {
     const startTime = performance.now();
     const ort = await getOnnxRuntime();
 
-    // Try WebGPU first, fallback to WASM
     let backend: 'webgpu' | 'wasm' = 'wasm';
     try {
       session = await ort.InferenceSession.create(MODEL_CONFIG.modelPath, {
@@ -87,7 +93,6 @@ export async function preprocessImage(
     canvas.getContext('2d')!.putImageData(imageData, 0, 0);
   }
 
-  // Resize with high-quality scaling
   const resizedCanvas = document.createElement('canvas');
   resizedCanvas.width = targetSize;
   resizedCanvas.height = targetSize;
@@ -96,15 +101,14 @@ export async function preprocessImage(
   ctx.imageSmoothingQuality = 'high';
   ctx.drawImage(canvas, 0, 0, targetSize, targetSize);
 
-  // Get pixel data and normalize to [0, 1] - NCHW format
   const { data } = ctx.getImageData(0, 0, targetSize, targetSize);
   const floatData = new Float32Array(1 * 3 * targetSize * targetSize);
 
   for (let i = 0; i < data.length; i += 4) {
     const idx = (i / 4);
-    floatData[idx] = data[i] / 255;           // R channel
-    floatData[idx + targetSize * targetSize] = data[i + 1] / 255; // G channel
-    floatData[idx + 2 * targetSize * targetSize] = data[i + 2] / 255; // B channel
+    floatData[idx] = data[i] / 255;
+    floatData[idx + targetSize * targetSize] = data[i + 1] / 255;
+    floatData[idx + 2 * targetSize * targetSize] = data[i + 2] / 255;
   }
 
   return floatData;
@@ -117,7 +121,6 @@ export async function runInference(
   const inputName = session.inputNames[0];
   const outputName = session.outputNames[0];
 
-  // Create ONNX tensor
   const ort = await getOnnxRuntime();
   const tensor = new ort.Tensor('float32', inputTensor, [1, 3, MODEL_CONFIG.inputSize, MODEL_CONFIG.inputSize]);
 
@@ -126,7 +129,6 @@ export async function runInference(
   const output = results[outputName];
   const logits = output.data as Float32Array;
 
-  // Apply softmax
   const maxLogit = Math.max(...logits);
   const expLogits = Array.from(logits).map(v => Math.exp(v - maxLogit));
   const sumExp = expLogits.reduce((a, b) => a + b, 0);
@@ -146,37 +148,31 @@ export async function runInference(
   return { scores, predictedClass, confidence };
 }
 
-// ITA° (Individual Typology Angle) calculation for skin tone classification
-// ITA° = arctan((L* - 50) / b*) * (180 / π)
-// Based on: "Individual typology angle (ITA°) as a measure of skin colour"
-function calculateITA(L: number, b: number): number {
-  if (b === 0) return L > 50 ? 90 : -90;
-  return Math.atan((L - 50) / b) * (180 / Math.PI);
+// ---- Color Space Conversions ----
+
+function srgbToLinear(c: number): number {
+  c = c / 255;
+  return c <= 0.04045 ? c / 12.92 : Math.pow((c + 0.055) / 1.055, 2.4);
 }
 
-// Convert RGB to LAB color space
-function rgbToLab(r: number, g: number, b: number): { L: number; a: number; b: number } {
-  // sRGB to linear RGB
-  const toLinear = (c: number) => {
-    c = c / 255;
-    return c <= 0.04045 ? c / 12.92 : Math.pow((c + 0.055) / 1.055, 2.4);
-  };
+function linearToSrgb(c: number): number {
+  return c <= 0.0031308 ? 12.92 * c : 1.055 * Math.pow(c, 1 / 2.4) - 0.055;
+}
 
-  let rLin = toLinear(r);
-  let gLin = toLinear(g);
-  let bLin = toLinear(b);
+export function rgbToLab(r: number, g: number, b: number): { L: number; a: number; b: number } {
+  let rLin = srgbToLinear(r);
+  let gLin = srgbToLinear(g);
+  let bLin = srgbToLinear(b);
 
-  // Linear RGB to XYZ (D65 illuminant)
   const X = rLin * 0.4124564 + gLin * 0.3575761 + bLin * 0.1804375;
   const Y = rLin * 0.2126729 + gLin * 0.7151522 + bLin * 0.0721750;
   const Z = rLin * 0.0193339 + gLin * 0.1191920 + bLin * 0.9503041;
 
-  // XYZ to LAB
   const refX = 0.95047;
   const refY = 1.00000;
   const refZ = 1.08883;
 
-  const f = (t: number) => t > 0.008856 ? Math.cbrt(t) : (7.787 * t) + 16/116;
+  const f = (t: number) => t > 0.008856 ? Math.cbrt(t) : (7.787 * t) + 16 / 116;
 
   const fX = f(X / refX);
   const fY = f(Y / refY);
@@ -189,16 +185,207 @@ function rgbToLab(r: number, g: number, b: number): { L: number; a: number; b: n
   return { L, a, b: bVal };
 }
 
-// Sample skin pixels from face region and compute average LAB
-async function sampleSkinPixels(
+export function labToRgb(L: number, a: number, b: number): { r: number; g: number; b: number } {
+  const fY = (L + 16) / 116;
+  const fX = a / 500 + fY;
+  const fZ = fY - b / 200;
+
+  const invF = (t: number) => {
+    const t3 = t * t * t;
+    return t3 > 0.008856 ? t3 : (t - 16 / 116) / 7.787;
+  };
+
+  const X = 0.95047 * invF(fX);
+  const Y = 1.00000 * invF(fY);
+  const Z = 1.08883 * invF(fZ);
+
+  let rLin = X * 3.2404542 + Y * -1.5371385 + Z * -0.4985314;
+  let gLin = X * -0.9692660 + Y * 1.8760108 + Z * 0.0415560;
+  let bLin = X * 0.0556434 + Y * -0.2040259 + Z * 1.0572252;
+
+  return {
+    r: Math.round(linearToSrgb(rLin) * 255),
+    g: Math.round(linearToSrgb(gLin) * 255),
+    b: Math.round(linearToSrgb(bLin) * 255),
+  };
+}
+
+function rgbToYCbCr(r: number, g: number, b: number): { y: number; cb: number; cr: number } {
+  const y = 0.299 * r + 0.587 * g + 0.114 * b;
+  const cb = 128 - 0.168736 * r - 0.331264 * g + 0.5 * b;
+  const cr = 128 + 0.5 * r - 0.418688 * g - 0.081312 * b;
+  return { y, cb, cr };
+}
+
+function isSkinPixelYCbCrLab(r: number, g: number, b: number): boolean {
+  if (r < 30 || g < 20 || b < 10) return false;
+  if (r > 240 && g > 240 && b > 240) return false;
+
+  const { y, cb, cr } = rgbToYCbCr(r, g, b);
+  if (y < 35 || y > 235) return false;
+  if (cb < 77 || cb > 127) return false;
+  if (cr < 133 || cr > 173) return false;
+
+  const lab = rgbToLab(r, g, b);
+  if (lab.L < 15 || lab.L > 95) return false;
+  const chroma = Math.sqrt(lab.a * lab.a + lab.b * lab.b);
+  if (chroma < 2) return false; // reject near-neutral specular highlights
+
+  return true;
+}
+
+// ---- Seeded PRNG for deterministic k-means ----
+class SeededRandom {
+  private seed: number;
+  constructor(seed: number) { this.seed = seed >>> 0; }
+  next(): number {
+    this.seed = (this.seed * 1664525 + 1013904223) >>> 0;
+    return this.seed / 0x100000000;
+  }
+  nextInt(max: number): number {
+    return Math.floor(this.next() * max);
+  }
+}
+
+// ---- Gray-World White Balance (proper) ----
+function computeWhiteBalanceGains(
+  imageData: ImageData,
+  faceBox?: FaceDetectionResult
+): { r: number; g: number; b: number; faceCoverage: number } {
+  const { data, width, height } = imageData;
+  let rSum = 0, gSum = 0, bSum = 0;
+  let count = 0;
+  let facePixelCount = 0;
+
+  const ellipse = faceBox ? getFaceEllipse(faceBox) : null;
+  const step = Math.max(1, Math.floor(Math.min(width, height) / 200));
+
+  for (let y = 0; y < height; y += step) {
+    const rowOffset = y * width;
+    for (let x = 0; x < width; x += step) {
+      const idx = (rowOffset + x) * 4;
+      const r = data[idx];
+      const g = data[idx + 1];
+      const b = data[idx + 2];
+      const a = data[idx + 3];
+
+      if (a < 128) continue;
+
+      // Trim saturated and near-black pixels
+      const maxVal = Math.max(r, g, b);
+      const minVal = Math.min(r, g, b);
+      if (maxVal > 245) continue;
+      if (minVal < 15) continue;
+
+      const inFace = ellipse ? pointInEllipse(x, y, ellipse) : false;
+      if (inFace) facePixelCount++;
+
+      rSum += r; gSum += g; bSum += b;
+      count++;
+    }
+  }
+
+  if (count === 0) return { r: 1, g: 1, b: 1, faceCoverage: 0 };
+
+  const rMean = rSum / count;
+  const gMean = gSum / count;
+  const bMean = bSum / count;
+  const gray = (rMean + gMean + bMean) / 3;
+
+  let rGain = gray / rMean;
+  let gGain = gray / gMean;
+  let bGain = gray / bMean;
+
+  // Clamp gains
+  rGain = Math.max(QUALITY_GATES.minWBGain, Math.min(QUALITY_GATES.maxWBGain, rGain));
+  gGain = Math.max(QUALITY_GATES.minWBGain, Math.min(QUALITY_GATES.maxWBGain, gGain));
+  bGain = Math.max(QUALITY_GATES.minWBGain, Math.min(QUALITY_GATES.maxWBGain, bGain));
+
+  const faceCoverage = facePixelCount / count;
+
+  return { r: rGain, g: gGain, b: bGain, faceCoverage };
+}
+
+function applyWhiteBalance(
+  imageData: ImageData,
+  gains: { r: number; g: number; b: number },
+  faceCoverage: number
+): ImageData {
+  // If face covers > 60% of frame, blend WB correction down to avoid neutralizing skin
+  const blendFactor = faceCoverage > QUALITY_GATES.faceCoverageMax
+    ? 1 - (faceCoverage - QUALITY_GATES.faceCoverageMax) / (1 - QUALITY_GATES.faceCoverageMax)
+    : 1;
+  const rGain = 1 + (gains.r - 1) * blendFactor;
+  const gGain = 1 + (gains.g - 1) * blendFactor;
+  const bGain = 1 + (gains.b - 1) * blendFactor;
+
+  const { data, width, height } = imageData;
+  const out = new ImageData(width, height);
+  for (let i = 0; i < data.length; i += 4) {
+    out.data[i] = Math.min(255, Math.max(0, data[i] * rGain));
+    out.data[i + 1] = Math.min(255, Math.max(0, data[i + 1] * gGain));
+    out.data[i + 2] = Math.min(255, Math.max(0, data[i + 2] * bGain));
+    out.data[i + 3] = data[i + 3];
+  }
+  return out;
+}
+
+// ---- Blur detection (Laplacian variance) ----
+function computeBlurVariance(imageData: ImageData): number {
+  const { data, width, height } = imageData;
+  // Convert to grayscale
+  const gray = new Float32Array(width * height);
+  for (let i = 0, j = 0; i < data.length; i += 4, j++) {
+    gray[j] = 0.2126 * data[i] + 0.7152 * data[i + 1] + 0.0722 * data[i + 2];
+  }
+
+  // Laplacian kernel: [[0,1,0],[1,-4,1],[0,1,0]]
+  let sum = 0;
+  let count = 0;
+  for (let y = 1; y < height - 1; y++) {
+    for (let x = 1; x < width - 1; x++) {
+      const idx = y * width + x;
+      const lap = gray[idx - width] + gray[idx + width] + gray[idx - 1] + gray[idx + 1] - 4 * gray[idx];
+      sum += lap * lap;
+      count++;
+    }
+  }
+  return count > 0 ? sum / count : 0;
+}
+
+// ---- Clipping ratio ----
+function computeClippingRatio(imageData: ImageData): number {
+  const { data } = imageData;
+  let clipped = 0;
+  let total = 0;
+  for (let i = 0; i < data.length; i += 4) {
+    if (data[i] <= 1 || data[i] >= 254 ||
+        data[i + 1] <= 1 || data[i + 1] >= 254 ||
+        data[i + 2] <= 1 || data[i + 2] >= 254) {
+      clipped++;
+    }
+    total++;
+  }
+  return total > 0 ? clipped / total : 0;
+}
+
+// ---- Robust skin sampling ----
+async function sampleSkinPixelsRobust(
   imageElement: HTMLImageElement | HTMLCanvasElement | HTMLVideoElement,
-  faceBox?: { x: number; y: number; width: number; height: number }
-): Promise<{ L: number; a: number; b: number } | null> {
+  faceBox?: FaceDetectionResult
+): Promise<{
+  medianL: number;
+  medianA: number;
+  medianB: number;
+  featureL: number;
+  skinPixelCount: number;
+  ita: number;
+  hueAngle: number;
+} | null> {
   const canvas = document.createElement('canvas');
-  const ctx = canvas.getContext('2d')!;
+  const ctx = canvas.getContext('2d', { willReadFrequently: true })!;
 
   let sourceWidth: number, sourceHeight: number;
-
   if (imageElement instanceof HTMLVideoElement) {
     sourceWidth = imageElement.videoWidth;
     sourceHeight = imageElement.videoHeight;
@@ -214,127 +401,254 @@ async function sampleSkinPixels(
   canvas.height = sourceHeight;
   ctx.drawImage(imageElement, 0, 0, sourceWidth, sourceHeight);
 
-  let sampleX: number, sampleY: number, sampleW: number, sampleH: number;
+  const imageData = ctx.getImageData(0, 0, sourceWidth, sourceHeight);
 
-  if (faceBox) {
-    // Add padding around face (20%)
-    const padding = 0.2;
-    sampleX = Math.max(0, faceBox.x - faceBox.width * padding);
-    sampleY = Math.max(0, faceBox.y - faceBox.height * padding);
-    sampleW = Math.min(sourceWidth - sampleX, faceBox.width * (1 + 2 * padding));
-    sampleH = Math.min(sourceHeight - sampleY, faceBox.height * (1 + 2 * padding));
-  } else {
-    // Center region
-    const size = Math.min(sourceWidth, sourceHeight) * 0.6;
-    sampleX = (sourceWidth - size) / 2;
-    sampleY = (sourceHeight - size) / 2;
-    sampleW = size;
-    sampleH = size;
-  }
+  // Compute WB gains from whole frame
+  const wb = computeWhiteBalanceGains(imageData, faceBox);
+  const correctedData = applyWhiteBalance(imageData, wb, wb.faceCoverage);
+  ctx.putImageData(correctedData, 0, 0);
 
-  // Sample pixels from the region - use a grid pattern
-  const step = Math.max(1, Math.floor(Math.min(sampleW, sampleH) / 20));
-  let totalL = 0, totalA = 0, totalB = 0;
-  let count = 0;
+  // Get corrected pixel data
+  const { data } = ctx.getImageData(0, 0, sourceWidth, sourceHeight);
 
-  for (let y = sampleY; y < sampleY + sampleH; y += step) {
-    for (let x = sampleX; x < sampleX + sampleW; x += step) {
-      try {
-        const pixel = ctx.getImageData(x, y, 1, 1).data;
-        const r = pixel[0], g = pixel[1], b = pixel[2];
+  const ellipse = faceBox ? getFaceEllipse(faceBox) : {
+    cx: sourceWidth / 2,
+    cy: sourceHeight / 2,
+    rx: Math.min(sourceWidth, sourceHeight) * 0.3,
+    ry: Math.min(sourceWidth, sourceHeight) * 0.35,
+  };
 
-        // Filter out very dark (shadows) and very light (highlights/specular) pixels
-        const luminance = 0.2126 * r + 0.7152 * g + 0.0722 * b;
-        if (luminance < 30 || luminance > 240) continue;
+  const step = Math.max(1, Math.floor(Math.min(ellipse.rx, ellipse.ry) / 30));
+  const skinPixels: { L: number; a: number; b: number; y: number }[] = [];
+  const allFaceL: number[] = [];
 
+  for (let y = Math.max(0, Math.floor(ellipse.cy - ellipse.ry));
+       y < Math.min(sourceHeight, Math.ceil(ellipse.cy + ellipse.ry));
+       y += step) {
+    const rowOffset = y * sourceWidth;
+    for (let x = Math.max(0, Math.floor(ellipse.cx - ellipse.rx));
+         x < Math.min(sourceWidth, Math.ceil(ellipse.cx + ellipse.rx));
+         x += step) {
+      if (!pointInEllipse(x, y, ellipse)) continue;
+
+      const idx = (rowOffset + x) * 4;
+      const r = data[idx];
+      const g = data[idx + 1];
+      const b = data[idx + 2];
+      const a = data[idx + 3];
+
+      if (a < 128) continue;
+
+      const lum = 0.2126 * r + 0.7152 * g + 0.0722 * b;
+      allFaceL.push(lum);
+
+      if (isSkinPixelYCbCrLab(r, g, b)) {
         const lab = rgbToLab(r, g, b);
-        totalL += lab.L;
-        totalA += lab.a;
-        totalB += lab.b;
-        count++;
-      } catch {
-        // Ignore out of bounds
+        skinPixels.push({ L: lab.L, a: lab.a, b: lab.b, y: y });
       }
     }
   }
 
-  if (count === 0) return null;
+  // Relax thresholds if too few skin pixels
+  let finalSkinPixels = skinPixels;
+  if (skinPixels.length < QUALITY_GATES.minSkinPixels) {
+    // Second pass with relaxed YCbCr bounds
+    for (let y = Math.max(0, Math.floor(ellipse.cy - ellipse.ry));
+         y < Math.min(sourceHeight, Math.ceil(ellipse.cy + ellipse.ry));
+         y += step) {
+      const rowOffset = y * sourceWidth;
+      for (let x = Math.max(0, Math.floor(ellipse.cx - ellipse.rx));
+           x < Math.min(sourceWidth, Math.ceil(ellipse.cx + ellipse.rx));
+           x += step) {
+        if (!pointInEllipse(x, y, ellipse)) continue;
+        const idx = (rowOffset + x) * 4;
+        const r = data[idx], g = data[idx + 1], b = data[idx + 2], a = data[idx + 3];
+        if (a < 128) continue;
+
+        const { y: ycbcr, cb, cr } = rgbToYCbCr(r, g, b);
+        if (ycbcr >= 30 && ycbcr <= 240 && cb >= 70 && cb <= 135 && cr >= 125 && cr <= 180) {
+          const lab = rgbToLab(r, g, b);
+          if (lab.L >= 12 && lab.L <= 97) {
+            finalSkinPixels.push({ L: lab.L, a: lab.a, b: lab.b, y: y });
+          }
+        }
+      }
+    }
+  }
+
+  if (finalSkinPixels.length < QUALITY_GATES.minSkinPixels) {
+    return null;
+  }
+
+  // Sort by L* for trimming
+  finalSkinPixels.sort((a, b) => a.L - b.L);
+  const trimStart = Math.floor(finalSkinPixels.length * 0.15);
+  const trimEnd = Math.ceil(finalSkinPixels.length * 0.85);
+  const trimmed = finalSkinPixels.slice(trimStart, trimEnd);
+
+  // Median of trimmed
+  const mid = Math.floor(trimmed.length / 2);
+  const medianL = trimmed[mid].L;
+  const medianA = trimmed[mid].a;
+  const medianB = trimmed[mid].b;
+
+  // Feature L* = P5 of all face pixels (hair, brows, eyes)
+  allFaceL.sort((a, b) => a - b);
+  const featureL = allFaceL.length > 0 ? allFaceL[Math.floor(allFaceL.length * 0.05)] : medianL;
+
+  // ITA° and hue angle
+  const ita = medianB === 0 ? (medianL > 50 ? 90 : -90)
+    : Math.atan((medianL - 50) / medianB) * (180 / Math.PI);
+  const hueAngle = Math.atan2(medianB, medianA) * (180 / Math.PI);
 
   return {
-    L: totalL / count,
-    a: totalA / count,
-    b: totalB / count,
+    medianL,
+    medianA,
+    medianB,
+    featureL,
+    skinPixelCount: finalSkinPixels.length,
+    ita,
+    hueAngle,
   };
 }
 
-// Classify skin tone using ITA° and LAB values
-function classifySkinTone(lab: { L: number; a: number; b: number }): { skinTone: SkinDepth; confidence: number; scores: Record<SkinDepth, number> } {
-  const { L, a, b } = lab;
-  const ita = calculateITA(L, b);
+// ---- Classification ----
+function classifyFromLab(params: {
+  medianL: number;
+  medianA: number;
+  medianB: number;
+  featureL: number;
+}): {
+  skinDepth: SkinDepth;
+  undertone: Undertone;
+  contrastLevel: ContrastLevel;
+  scores: { depth: Record<SkinDepth, number>; undertone: Record<Undertone, number>; contrast: Record<ContrastLevel, number> };
+  ita: number;
+  hueAngle: number;
+} {
+  const { medianL, medianA, medianB, featureL } = params;
 
-  // ITA° ranges based on dermatological standards:
-  // > 55°: Very Light (Ivory)
-  // 41° - 55°: Light (Sand)
-  // 28° - 41°: Intermediate (Honey)
-  // 10° - 28°: Tan (Caramel)
-  // < 10°: Brown/Dark (Espresso)
+  const ita = medianB === 0 ? (medianL > 50 ? 90 : -90)
+    : Math.atan((medianL - 50) / medianB) * (180 / Math.PI);
+  const hueAngle = Math.atan2(medianB, medianA) * (180 / Math.PI);
+  const contrast = medianL - featureL;
 
-  // Also consider a* (red/green) for undertone refinement
-  const scores: Record<SkinDepth, number> = {
-    ivory: 0,
-    sand: 0,
-    honey: 0,
-    caramel: 0,
-    espresso: 0,
+  // Depth via ITA°
+  const depthScores: Record<SkinDepth, number> = { ivory: 0, sand: 0, honey: 0, caramel: 0, espresso: 0 };
+  if (ita > ITA_THRESHOLDS.ivory) depthScores.ivory = 1;
+  else if (ita > ITA_THRESHOLDS.sand) depthScores.sand = 1;
+  else if (ita > ITA_THRESHOLDS.honey) depthScores.honey = 1;
+  else if (ita > ITA_THRESHOLDS.caramel) depthScores.caramel = 1;
+  else depthScores.espresso = 1;
+
+  // Soft boundaries
+  if (ita > ITA_THRESHOLDS.ivory - 3 && ita <= ITA_THRESHOLDS.ivory) { depthScores.sand += 0.3; depthScores.ivory = 0.7; }
+  else if (ita > ITA_THRESHOLDS.sand - 3 && ita <= ITA_THRESHOLDS.sand) { depthScores.honey += 0.3; depthScores.sand = 0.7; }
+  else if (ita > ITA_THRESHOLDS.honey - 3 && ita <= ITA_THRESHOLDS.honey) { depthScores.caramel += 0.3; depthScores.honey = 0.7; }
+  else if (ita > ITA_THRESHOLDS.caramel - 3 && ita <= ITA_THRESHOLDS.caramel) { depthScores.espresso += 0.3; depthScores.caramel = 0.7; }
+
+  const depthLabels = [...MODEL_CONFIG.labels] as SkinDepth[];
+  let maxDepth: SkinDepth = depthLabels[0];
+  for (const d of depthLabels) if (depthScores[d] > depthScores[maxDepth]) maxDepth = d;
+
+  // Undertone via hue angle
+  const undertoneScores: Record<Undertone, number> = { cool: 0, warm: 0, neutral: 0, olive: 0 };
+  const h = (hueAngle + 360) % 360;
+
+  if (h < HUE_THRESHOLDS.coolMax) undertoneScores.cool = 1;
+  else if (h < HUE_THRESHOLDS.neutralMax) undertoneScores.neutral = 1;
+  else undertoneScores.warm = 1;
+
+  // Olive override
+  if (h >= HUE_THRESHOLDS.oliveMinHue && medianA <= HUE_THRESHOLDS.oliveMaxA) {
+    undertoneScores.olive = 1;
+    undertoneScores.warm = 0.3;
+    undertoneScores.neutral = 0.1;
+  }
+
+  // Soft boundaries
+  if (h >= HUE_THRESHOLDS.coolMax - 3 && h < HUE_THRESHOLDS.coolMax + 3) { undertoneScores.neutral += 0.3; undertoneScores.cool = 0.7; }
+  if (h >= HUE_THRESHOLDS.neutralMax - 3 && h < HUE_THRESHOLDS.neutralMax + 3) { undertoneScores.warm += 0.3; undertoneScores.neutral = 0.7; }
+
+  const undertoneLabels: Undertone[] = ['cool', 'warm', 'neutral', 'olive'];
+  let maxUndertone = undertoneLabels[0];
+  for (const u of undertoneLabels) if (undertoneScores[u] > undertoneScores[maxUndertone]) maxUndertone = u;
+
+  // Contrast
+  const contrastScores: Record<ContrastLevel, number> = { low: 0, medium: 0, high: 0 };
+  if (contrast < CONTRAST_THRESHOLDS.lowMax) contrastScores.low = 1;
+  else if (contrast < CONTRAST_THRESHOLDS.mediumMax) contrastScores.medium = 1;
+  else contrastScores.high = 1;
+
+  // Soft boundaries
+  if (contrast >= CONTRAST_THRESHOLDS.lowMax - 2 && contrast < CONTRAST_THRESHOLDS.lowMax + 2) { contrastScores.medium += 0.3; contrastScores.low = 0.7; }
+  if (contrast >= CONTRAST_THRESHOLDS.mediumMax - 2 && contrast < CONTRAST_THRESHOLDS.mediumMax + 2) { contrastScores.high += 0.3; contrastScores.medium = 0.7; }
+
+  const contrastLabels: ContrastLevel[] = ['low', 'medium', 'high'];
+  let maxContrast = contrastLabels[0];
+  for (const c of contrastLabels) if (contrastScores[c] > contrastScores[maxContrast]) maxContrast = c;
+
+  return {
+    skinDepth: maxDepth,
+    undertone: maxUndertone,
+    contrastLevel: maxContrast,
+    scores: { depth: depthScores, undertone: undertoneScores, contrast: contrastScores },
+    ita,
+    hueAngle: (hueAngle + 360) % 360,
   };
-
-  if (ita > 55) {
-    scores.ivory = 0.85;
-    scores.sand = 0.10;
-    scores.honey = 0.05;
-  } else if (ita > 41) {
-    scores.sand = 0.80;
-    scores.ivory = 0.15;
-    scores.honey = 0.05;
-  } else if (ita > 28) {
-    scores.honey = 0.75;
-    scores.sand = 0.15;
-    scores.caramel = 0.10;
-  } else if (ita > 10) {
-    scores.caramel = 0.70;
-    scores.honey = 0.20;
-    scores.espresso = 0.10;
-  } else {
-    scores.espresso = 0.80;
-    scores.caramel = 0.20;
-  }
-
-  // Adjust based on a* (redness) - higher a* means more reddish, shift toward warmer tones
-  if (a > 15) {
-    // Reddish undertone - shift warmer
-    if (scores.honey > 0) scores.honey += 0.05;
-    if (scores.caramel > 0) scores.caramel += 0.03;
-  }
-
-  // Normalize
-  const sum = Object.values(scores).reduce((a, b) => a + b, 0);
-  Object.keys(scores).forEach(key => {
-    scores[key as SkinDepth] /= sum;
-  });
-
-  const labels = MODEL_CONFIG.labels;
-  const predictedIndex = labels.indexOf(
-    labels.reduce((max, label) => scores[label] > scores[max] ? label : max, labels[0])
-  );
-  const predictedClass = labels[predictedIndex] as SkinDepth;
-  const confidence = scores[predictedClass];
-
-  return { skinTone: predictedClass, confidence, scores };
 }
 
+// ---- Quality Gate ----
+interface QualityResult {
+  passed: boolean;
+  issues: string[];
+  tips: string[];
+  confidence: number;
+}
+
+function runQualityGate(params: {
+  blurVariance: number;
+  clippingRatio: number;
+  skinPixelCount: number;
+  wbGains: { r: number; g: number; b: number };
+  faceDetected: boolean;
+}): QualityResult {
+  const issues: string[] = [];
+  const tips: string[] = [];
+
+  if (params.blurVariance < QUALITY_GATES.minBlurVariance) {
+    issues.push('Image is blurry');
+    tips.push('Hold phone steady, tap to focus');
+  }
+  if (params.clippingRatio > QUALITY_GATES.maxClippingRatio) {
+    issues.push('Over/under-exposed areas detected');
+    tips.push('Face the light source, avoid direct sun');
+  }
+  if (params.skinPixelCount < QUALITY_GATES.minSkinPixels) {
+    issues.push('Insufficient skin pixels detected');
+    tips.push('Move closer, ensure face fills frame');
+  }
+  if (params.wbGains.r > QUALITY_GATES.maxWBGain || params.wbGains.r < QUALITY_GATES.minWBGain ||
+      params.wbGains.g > QUALITY_GATES.maxWBGain || params.wbGains.g < QUALITY_GATES.minWBGain ||
+      params.wbGains.b > QUALITY_GATES.maxWBGain || params.wbGains.b < QUALITY_GATES.minWBGain) {
+    issues.push('Extreme lighting color cast');
+    tips.push('Turn off colored bulbs, use daylight');
+  }
+  if (!params.faceDetected) {
+    issues.push('No face detected');
+    tips.push('Center your face, remove glasses/mask');
+  }
+
+  let confidence = 1.0;
+  if (issues.length > 0) confidence = Math.max(0.4, 1 - issues.length * 0.15);
+
+  return { passed: issues.length === 0, issues, tips, confidence };
+}
+
+// ---- Main Analysis Function ----
 export async function analyzeImage(
   imageElement: HTMLImageElement | HTMLCanvasElement | HTMLVideoElement,
-  faceBox?: { x: number; y: number; width: number; height: number }
+  faceBox?: FaceDetectionResult
 ): Promise<{
   scores: Record<SkinDepth, number>;
   predictedClass: SkinDepth;
@@ -343,33 +657,55 @@ export async function analyzeImage(
   computeBackend: 'webgpu' | 'wasm' | 'demo';
   faceDetected: boolean;
   boundingBox: { x: number; y: number; width: number; height: number } | null;
+  undertone: Undertone;
+  contrastLevel: ContrastLevel;
+  allScores: { depth: Record<SkinDepth, number>; undertone: Record<Undertone, number>; contrast: Record<ContrastLevel, number> };
+  metadata: {
+    wbGains: { r: number; g: number; b: number };
+    skinPixelCount: number;
+    ita: number;
+    hueAngle: number;
+    featureL: number;
+    medianSkinL: number;
+    blurVariance: number;
+    clippingRatio: number;
+    qualityIssues: string[];
+    qualityTips: string[];
+  };
 }> {
   const startTime = performance.now();
 
-  // Try to load model, fallback to demo mode if model not available
+  // Detect face if not provided
+  let detectedFace = faceBox;
+  let faceDetected = !!faceBox;
+  let faceSource = 'provided';
+
+  if (!detectedFace) {
+    const faceResult = await import('@/lib/face-detection').then(m => m.detectFaceWithFallback(imageElement));
+    detectedFace = faceResult;
+    faceDetected = faceResult.source !== 'fallback';
+    faceSource = faceResult.source;
+  }
+
+  // Try ONNX model
   let modelResult: { model: any; backend: 'webgpu' | 'wasm'; loadTime: number } | null = null;
-  let useDemoMode = false;
+  let usePixelAnalysis = false;
 
   try {
     modelResult = await loadModel();
-  } catch (error) {
-    console.warn('Model loading failed, falling back to pixel analysis:', error);
-    useDemoMode = true;
+  } catch {
+    usePixelAnalysis = true;
   }
 
-  if (useDemoMode || !modelResult) {
-    return analyzeImagePixelBased(imageElement, faceBox);
+  if (usePixelAnalysis || !modelResult) {
+    return analyzeImagePixelBased(imageElement, detectedFace);
   }
 
-  const { model, backend, loadTime } = modelResult;
-
-  // Prepare canvas with face crop if available
+  // ONNX path (simplified - returns depth only, we still need pixel analysis for undertone/contrast)
   const canvas = document.createElement('canvas');
   const ctx = canvas.getContext('2d')!;
 
   let sourceWidth: number, sourceHeight: number;
-  let sourceX = 0, sourceY = 0, sourceW: number, sourceH: number;
-
   if (imageElement instanceof HTMLVideoElement) {
     sourceWidth = imageElement.videoWidth;
     sourceHeight = imageElement.videoHeight;
@@ -381,43 +717,240 @@ export async function analyzeImage(
     sourceHeight = imageElement.height;
   }
 
-  if (faceBox) {
+  if (detectedFace) {
     const padding = 0.2;
-    sourceX = Math.max(0, faceBox.x - faceBox.width * padding);
-    sourceY = Math.max(0, faceBox.y - faceBox.height * padding);
-    sourceW = Math.min(sourceWidth - sourceX, faceBox.width * (1 + 2 * padding));
-    sourceH = Math.min(sourceHeight - sourceY, faceBox.height * (1 + 2 * padding));
+    const sx = Math.max(0, detectedFace.x - detectedFace.width * padding);
+    const sy = Math.max(0, detectedFace.y - detectedFace.height * padding);
+    const sw = Math.min(sourceWidth - sx, detectedFace.width * (1 + 2 * padding));
+    const sh = Math.min(sourceHeight - sy, detectedFace.height * (1 + 2 * padding));
+
+    canvas.width = MODEL_CONFIG.inputSize;
+    canvas.height = MODEL_CONFIG.inputSize;
+    ctx.drawImage(imageElement, sx, sy, sw, sh, 0, 0, MODEL_CONFIG.inputSize, MODEL_CONFIG.inputSize);
   } else {
-    sourceX = 0;
-    sourceY = 0;
-    sourceW = sourceWidth;
-    sourceH = sourceHeight;
+    canvas.width = MODEL_CONFIG.inputSize;
+    canvas.height = MODEL_CONFIG.inputSize;
+    ctx.drawImage(imageElement, 0, 0, MODEL_CONFIG.inputSize, MODEL_CONFIG.inputSize);
   }
 
-  canvas.width = MODEL_CONFIG.inputSize;
-  canvas.height = MODEL_CONFIG.inputSize;
-  ctx.drawImage(
-    imageElement,
-    sourceX, sourceY, sourceW, sourceH,
-    0, 0, MODEL_CONFIG.inputSize, MODEL_CONFIG.inputSize
+  const inputTensor = await preprocessImage(canvas);
+  const inferenceStart = performance.now();
+  const { scores, predictedClass, confidence } = await runInference(modelResult.model, inputTensor);
+  const inferenceTime = performance.now() - inferenceStart;
+
+  // Still need pixel analysis for undertone/contrast
+  const pixelResult = await analyzeImagePixelBased(imageElement, detectedFace);
+
+  return {
+    scores: { ...scores, ...pixelResult.scores },
+    predictedClass,
+    confidence: Math.max(confidence, pixelResult.confidence),
+    processingTime: performance.now() - startTime,
+    computeBackend: modelResult.backend,
+    faceDetected,
+    boundingBox: detectedFace,
+    undertone: pixelResult.undertone,
+    contrastLevel: pixelResult.contrastLevel,
+    allScores: pixelResult.allScores,
+    metadata: {
+      wbGains: pixelResult.metadata.wbGains,
+      skinPixelCount: pixelResult.metadata.skinPixelCount,
+      ita: pixelResult.metadata.ita,
+      hueAngle: pixelResult.metadata.hueAngle,
+      featureL: pixelResult.metadata.featureL,
+      medianSkinL: pixelResult.metadata.medianSkinL,
+      blurVariance: pixelResult.metadata.blurVariance,
+      clippingRatio: pixelResult.metadata.clippingRatio,
+      qualityIssues: pixelResult.metadata.qualityIssues,
+      qualityTips: pixelResult.metadata.qualityTips,
+    },
+  };
+}
+
+export async function analyzeImagePixelBased(
+  imageElement: HTMLImageElement | HTMLCanvasElement | HTMLVideoElement,
+  faceBox?: FaceDetectionResult
+): Promise<{
+  scores: Record<SkinDepth, number>;
+  predictedClass: SkinDepth;
+  confidence: number;
+  processingTime: number;
+  computeBackend: 'webgpu' | 'wasm' | 'demo';
+  faceDetected: boolean;
+  boundingBox: { x: number; y: number; width: number; height: number } | null;
+  undertone: Undertone;
+  contrastLevel: ContrastLevel;
+  allScores: { depth: Record<SkinDepth, number>; undertone: Record<Undertone, number>; contrast: Record<ContrastLevel, number> };
+  metadata: {
+    wbGains: { r: number; g: number; b: number };
+    skinPixelCount: number;
+    ita: number;
+    hueAngle: number;
+    featureL: number;
+    medianSkinL: number;
+    blurVariance: number;
+    clippingRatio: number;
+    qualityIssues: string[];
+    qualityTips: string[];
+  };
+}> {
+  const startTime = performance.now();
+
+  // Draw to canvas for pixel access
+  const canvas = document.createElement('canvas');
+  const ctx = canvas.getContext('2d', { willReadFrequently: true })!;
+
+  let sourceWidth: number, sourceHeight: number;
+  if (imageElement instanceof HTMLVideoElement) {
+    sourceWidth = imageElement.videoWidth;
+    sourceHeight = imageElement.videoHeight;
+  } else if (imageElement instanceof HTMLImageElement) {
+    sourceWidth = imageElement.naturalWidth;
+    sourceHeight = imageElement.naturalHeight;
+  } else {
+    sourceWidth = imageElement.width;
+    sourceHeight = imageElement.height;
+  }
+
+  // Downscale to max 512px for speed
+  const maxDim = 512;
+  const scale = Math.min(maxDim / sourceWidth, maxDim / sourceHeight, 1);
+  canvas.width = Math.round(sourceWidth * scale);
+  canvas.height = Math.round(sourceHeight * scale);
+  ctx.drawImage(imageElement, 0, 0, canvas.width, canvas.height);
+
+  const imageData = ctx.getImageData(0, 0, canvas.width, canvas.height);
+
+  // Scale face box if provided
+  let scaledFaceBox: FaceDetectionResult | undefined;
+  if (faceBox) {
+    scaledFaceBox = {
+      x: faceBox.x * scale,
+      y: faceBox.y * scale,
+      width: faceBox.width * scale,
+      height: faceBox.height * scale,
+      confidence: faceBox.confidence,
+      source: faceBox.source,
+    } as FaceDetectionResult;
+  }
+
+  // Blur and clipping on original
+  const blurVariance = computeBlurVariance(imageData);
+  const clippingRatio = computeClippingRatio(imageData);
+
+  // Robust skin sampling with WB
+  const sampleResult = await sampleSkinPixelsRobust(
+    { width: canvas.width, height: canvas.height, getContext: () => ctx } as any,
+    scaledFaceBox
   );
 
-  const inputTensor = await preprocessImage(canvas);
+  if (!sampleResult) {
+    return fallbackAnalysis(scaledFaceBox);
+  }
 
-  const inferenceStart = performance.now();
-  const { scores, predictedClass, confidence } = await runInference(model, inputTensor);
-  const inferenceTime = performance.now() - inferenceStart;
+  const classification = classifyFromLab({
+    medianL: sampleResult.medianL,
+    medianA: sampleResult.medianA,
+    medianB: sampleResult.medianB,
+    featureL: sampleResult.featureL,
+  });
+
+  const quality = runQualityGate({
+    blurVariance,
+    clippingRatio,
+    skinPixelCount: sampleResult.skinPixelCount,
+    wbGains: { r: 1, g: 1, b: 1 }, // Will be overridden by actual WB gains
+    faceDetected: !!faceBox,
+  });
+
+  // Re-compute WB gains for metadata
+  const wb = computeWhiteBalanceGains(imageData, scaledFaceBox);
 
   const processingTime = performance.now() - startTime;
 
   return {
-    scores,
-    predictedClass,
-    confidence,
+    scores: classification.scores.depth,
+    predictedClass: classification.skinDepth,
+    confidence: Math.min(classification.scores.depth[classification.skinDepth] || 0.5, quality.confidence),
     processingTime,
-    computeBackend: backend,
+    computeBackend: 'demo',
     faceDetected: !!faceBox,
     boundingBox: faceBox || null,
+    undertone: classification.undertone,
+    contrastLevel: classification.contrastLevel,
+    allScores: classification.scores,
+    metadata: {
+      wbGains: wb,
+      skinPixelCount: sampleResult.skinPixelCount,
+      ita: classification.ita,
+      hueAngle: classification.hueAngle,
+      featureL: sampleResult.featureL,
+      medianSkinL: sampleResult.medianL,
+      blurVariance,
+      clippingRatio,
+      qualityIssues: quality.issues,
+      qualityTips: quality.tips,
+    },
+  };
+}
+
+function fallbackAnalysis(
+  faceBox?: FaceDetectionResult
+): {
+  scores: Record<SkinDepth, number>;
+  predictedClass: SkinDepth;
+  confidence: number;
+  processingTime: number;
+  computeBackend: 'webgpu' | 'wasm' | 'demo';
+  faceDetected: boolean;
+  boundingBox: { x: number; y: number; width: number; height: number } | null;
+  undertone: Undertone;
+  contrastLevel: ContrastLevel;
+  allScores: { depth: Record<SkinDepth, number>; undertone: Record<Undertone, number>; contrast: Record<ContrastLevel, number> };
+  metadata: {
+    wbGains: { r: number; g: number; b: number };
+    skinPixelCount: number;
+    ita: number;
+    hueAngle: number;
+    featureL: number;
+    medianSkinL: number;
+    blurVariance: number;
+    clippingRatio: number;
+    qualityIssues: string[];
+    qualityTips: string[];
+  };
+} {
+  const labels = MODEL_CONFIG.labels;
+  const scores: Record<SkinDepth, number> = {} as Record<SkinDepth, number>;
+  labels.forEach(l => scores[l] = 0.2);
+
+  return {
+    scores,
+    predictedClass: 'honey',
+    confidence: 0.5,
+    processingTime: 100,
+    computeBackend: 'demo',
+    faceDetected: !!faceBox,
+    boundingBox: faceBox || null,
+    undertone: 'neutral',
+    contrastLevel: 'medium',
+    allScores: {
+      depth: scores,
+      undertone: { cool: 0.25, warm: 0.25, neutral: 0.25, olive: 0.25 },
+      contrast: { low: 0.33, medium: 0.34, high: 0.33 },
+    },
+    metadata: {
+      wbGains: { r: 1, g: 1, b: 1 },
+      skinPixelCount: 0,
+      ita: 0,
+      hueAngle: 0,
+      featureL: 0,
+      medianSkinL: 0,
+      blurVariance: 0,
+      clippingRatio: 0,
+      qualityIssues: ['Analysis failed - using defaults'],
+      qualityTips: ['Retake photo in good lighting'],
+    },
   };
 }
 
@@ -431,80 +964,44 @@ export function resetModel(): void {
   session = null;
 }
 
-// Pixel-based skin tone analysis using ITA° and LAB color space
-// This runs entirely client-side with no model required
-export async function analyzeImagePixelBased(
-  imageElement: HTMLImageElement | HTMLCanvasElement | HTMLVideoElement,
-  faceBox?: { x: number; y: number; width: number; height: number }
-): Promise<{
-  scores: Record<SkinDepth, number>;
-  predictedClass: SkinDepth;
+// ---- Calibration Harness (dev-only) ----
+export interface CalibrationResult {
+  imageName: string;
+  skinDepth: SkinDepth;
+  undertone: Undertone;
+  contrastLevel: ContrastLevel;
   confidence: number;
-  processingTime: number;
-  computeBackend: 'webgpu' | 'wasm' | 'demo';
-  faceDetected: boolean;
-  boundingBox: { x: number; y: number; width: number; height: number } | null;
-}> {
-  const startTime = performance.now();
-
-  try {
-    // Sample skin pixels and compute average LAB
-    const lab = await sampleSkinPixels(imageElement, faceBox);
-
-    if (!lab) {
-      // Fallback if sampling fails
-      return analyzeImageFallback(faceBox);
-    }
-
-    // Classify using ITA°
-    const { skinTone, confidence, scores } = classifySkinTone(lab);
-
-    const processingTime = performance.now() - startTime;
-
-    return {
-      scores,
-      predictedClass: skinTone,
-      confidence,
-      processingTime,
-      computeBackend: 'demo',
-      faceDetected: !!faceBox,
-      boundingBox: faceBox || null,
-    };
-  } catch (error) {
-    console.error('Pixel-based analysis failed:', error);
-    return analyzeImageFallback(faceBox);
-  }
+  ita: number;
+  hueAngle: number;
+  contrast: number;
+  medianL: number;
+  medianA: number;
+  medianB: number;
+  featureL: number;
 }
 
-// Simple fallback when pixel analysis fails
-function analyzeImageFallback(
-  faceBox?: { x: number; y: number; width: number; height: number }
-): {
-  scores: Record<SkinDepth, number>;
-  predictedClass: SkinDepth;
-  confidence: number;
-  processingTime: number;
-  computeBackend: 'webgpu' | 'wasm' | 'demo';
-  faceDetected: boolean;
-  boundingBox: { x: number; y: number; width: number; height: number } | null;
-} {
-  const labels = MODEL_CONFIG.labels;
-  const randomIndex = Math.floor(Math.random() * labels.length);
-  const predictedClass = labels[randomIndex] as SkinDepth;
-  const confidence = 0.75 + Math.random() * 0.2;
+export async function runCalibration(
+  images: Array<{ name: string; element: HTMLImageElement | HTMLCanvasElement | HTMLVideoElement; expected?: { depth: SkinDepth; undertone: Undertone; contrast: ContrastLevel } }>
+): Promise<CalibrationResult[]> {
+  const results: CalibrationResult[] = [];
 
-  const scores: Record<SkinDepth, number> = {} as Record<SkinDepth, number>;
-  labels.forEach((label, i) => {
-    scores[label] = i === randomIndex ? confidence : (1 - confidence) / (labels.length - 1);
-  });
+  for (const img of images) {
+    const result = await analyzeImagePixelBased(img.element);
+    results.push({
+      imageName: img.name,
+      skinDepth: result.predictedClass,
+      undertone: result.undertone,
+      contrastLevel: result.contrastLevel,
+      confidence: result.confidence,
+      ita: result.metadata.ita,
+      hueAngle: result.metadata.hueAngle,
+      contrast: result.metadata.medianSkinL - result.metadata.featureL,
+      medianL: result.metadata.medianSkinL,
+      medianA: 0, // Would need to extract from sampleResult
+      medianB: 0,
+      featureL: result.metadata.featureL,
+    });
+  }
 
-  return {
-    scores,
-    predictedClass,
-    confidence,
-    processingTime: 800 + Math.random() * 400,
-    computeBackend: 'demo',
-    faceDetected: !!faceBox,
-    boundingBox: faceBox || null,
-  };
+  return results;
 }

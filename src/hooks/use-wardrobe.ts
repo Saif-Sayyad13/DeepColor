@@ -1,9 +1,15 @@
 import { useState, useCallback, useEffect } from 'react';
-import type { GarmentItem, GarmentCategory, WardrobeData } from '@/types';
-import { STORAGE_KEYS, SAMPLE_WARDROBE_ITEMS } from '@/lib/constants';
+import type { GarmentItem, GarmentCategory } from '@/types';
+import { DEMO_AARAV_WARDROBE, DEMO_ANANYA_WARDROBE } from '@/lib/constants';
 import { generateId } from '@/lib/utils';
 import { extractGarmentColor, generateThumbnail } from '@/lib/garment-color';
-import { openDB } from 'idb';
+import {
+  getWardrobeItems,
+  saveWardrobeItem,
+  deleteWardrobeItem,
+  clearWardrobe,
+  getActiveProfile,
+} from '@/lib/storage';
 
 interface WardrobeState {
   items: GarmentItem[];
@@ -17,38 +23,25 @@ const initialState: WardrobeState = {
   error: null,
 };
 
-let dbPromise: Promise<any> | null = null;
-
-async function getWardrobeDB() {
-  if (!dbPromise) {
-    dbPromise = openDB('DeepColorWardrobe', 1, {
-      upgrade(db) {
-        const store = db.createObjectStore('wardrobe', { keyPath: 'id' });
-        store.createIndex('by-category', 'category');
-        store.createIndex('by-uploadedAt', 'uploadedAt');
-      },
-    });
-  }
-  return dbPromise;
-}
-
-export function useWardrobe() {
+export function useWardrobe(profileId?: string) {
   const [state, setState] = useState<WardrobeState>(initialState);
 
-  // Load wardrobe from IndexedDB
-  const loadWardrobe = useCallback(async () => {
+  // Load wardrobe from storage
+  const loadWardrobe = useCallback(async (pid?: string) => {
+    const targetProfileId = pid || profileId || (await getActiveProfile())?.id;
+    if (!targetProfileId) {
+      setState({ items: [], loading: false, error: null });
+      return;
+    }
     setState(prev => ({ ...prev, loading: true }));
     try {
-      const db = await getWardrobeDB();
-      const items = await db.getAllFromIndex('wardrobe', 'by-uploadedAt');
-      // Sort newest first
-      items.sort((a: GarmentItem, b: GarmentItem) => b.uploadedAt - a.uploadedAt);
+      const items = await getWardrobeItems(targetProfileId);
       setState({ items, loading: false, error: null });
     } catch (error) {
       console.error('Failed to load wardrobe:', error);
       setState(prev => ({ ...prev, loading: false, error: 'Failed to load wardrobe' }));
     }
-  }, []);
+  }, [profileId]);
 
   useEffect(() => {
     loadWardrobe();
@@ -59,8 +52,14 @@ export function useWardrobe() {
     file: File,
     category: GarmentCategory,
     name?: string,
-    tags: string[] = []
+    tags: string[] = [],
+    pid?: string
   ): Promise<GarmentItem | null> => {
+    const targetProfileId = pid || profileId || (await getActiveProfile())?.id;
+    if (!targetProfileId) {
+      setState(prev => ({ ...prev, error: 'No active profile' }));
+      return null;
+    }
     try {
       // Load image
       const url = URL.createObjectURL(file);
@@ -72,7 +71,8 @@ export function useWardrobe() {
       });
 
       // Extract dominant color
-      const { dominantColor, colorName, palette, confidence } = await extractGarmentColor(img, category);
+      const { dominantColor, colorName, palette, confidence, lab, secondaryColor, secondaryColorName, secondaryLab } =
+        await extractGarmentColor(img, category);
 
       // Generate thumbnail
       const thumbnailDataUrl = generateThumbnail(img);
@@ -89,6 +89,9 @@ export function useWardrobe() {
         tags,
         favorite: false,
         uploadedAt: Date.now(),
+        lab,
+        secondaryColor,
+        secondaryColorName,
         metadata: {
           width: img.naturalWidth || img.width,
           height: img.naturalHeight || img.height,
@@ -97,9 +100,8 @@ export function useWardrobe() {
         },
       };
 
-      // Save to IndexedDB
-      const db = await getWardrobeDB();
-      await db.put('wardrobe', item);
+      // Save to storage
+      await saveWardrobeItem(item, targetProfileId);
 
       // Update state
       setState(prev => ({ ...prev, items: [item, ...prev.items] }));
@@ -110,46 +112,49 @@ export function useWardrobe() {
       setState(prev => ({ ...prev, error: 'Failed to add item to wardrobe' }));
       return null;
     }
-  }, []);
+  }, [profileId]);
 
   // Remove item from wardrobe
-  const removeItem = useCallback(async (id: string) => {
+  const removeItem = useCallback(async (id: string, pid?: string) => {
+    const targetProfileId = pid || profileId || (await getActiveProfile())?.id;
+    if (!targetProfileId) return;
     try {
-      const db = await getWardrobeDB();
-      await db.delete('wardrobe', id);
+      await deleteWardrobeItem(id, targetProfileId);
       setState(prev => ({ ...prev, items: prev.items.filter(item => item.id !== id) }));
     } catch (error) {
       console.error('Failed to remove wardrobe item:', error);
       setState(prev => ({ ...prev, error: 'Failed to remove item' }));
     }
-  }, []);
+  }, [profileId]);
 
   // Toggle favorite
-  const toggleFavorite = useCallback(async (id: string) => {
+  const toggleFavorite = useCallback(async (id: string, pid?: string) => {
+    const targetProfileId = pid || profileId || (await getActiveProfile())?.id;
+    if (!targetProfileId) return;
     try {
-      const db = await getWardrobeDB();
-      const item = await db.get('wardrobe', id);
+      const item = state.items.find(i => i.id === id);
       if (item) {
-        item.favorite = !item.favorite;
-        await db.put('wardrobe', item);
+        const updated = { ...item, favorite: !item.favorite };
+        await saveWardrobeItem(updated, targetProfileId);
         setState(prev => ({
           ...prev,
-          items: prev.items.map(i => i.id === id ? { ...i, favorite: !i.favorite } : i),
+          items: prev.items.map(i => i.id === id ? updated : i),
         }));
       }
     } catch (error) {
       console.error('Failed to toggle favorite:', error);
     }
-  }, []);
+  }, [profileId, state.items]);
 
   // Update item
-  const updateItem = useCallback(async (id: string, updates: Partial<GarmentItem>) => {
+  const updateItem = useCallback(async (id: string, updates: Partial<GarmentItem>, pid?: string) => {
+    const targetProfileId = pid || profileId || (await getActiveProfile())?.id;
+    if (!targetProfileId) return;
     try {
-      const db = await getWardrobeDB();
-      const item = await db.get('wardrobe', id);
+      const item = state.items.find(i => i.id === id);
       if (item) {
         const updated = { ...item, ...updates };
-        await db.put('wardrobe', updated);
+        await saveWardrobeItem(updated, targetProfileId);
         setState(prev => ({
           ...prev,
           items: prev.items.map(i => i.id === id ? updated : i),
@@ -158,7 +163,7 @@ export function useWardrobe() {
     } catch (error) {
       console.error('Failed to update wardrobe item:', error);
     }
-  }, []);
+  }, [profileId, state.items]);
 
   // Get items by category
   const getItemsByCategory = useCallback((category: GarmentCategory) => {
@@ -170,34 +175,48 @@ export function useWardrobe() {
     return state.items.filter(item => item.favorite);
   }, [state.items]);
 
-  // Load sample wardrobe items
-  const loadSampleWardrobe = useCallback(async () => {
-    try {
-      const db = await getWardrobeDB();
-      const count = await db.count('wardrobe');
-      if (count > 0) return; // Already has items
+  // Load sample wardrobe items for demo profiles
+  const loadSampleWardrobe = useCallback(async (pid?: string) => {
+    const targetProfileId = pid || profileId || (await getActiveProfile())?.id;
+    if (!targetProfileId) return;
 
-      for (const sample of SAMPLE_WARDROBE_ITEMS) {
-        const response = await fetch(sample.src);
-        const blob = await response.blob();
-        const file = new File([blob], `${sample.id}.svg`, { type: 'image/svg+xml' });
-        await addItem(file, sample.category, sample.name, []);
+    const isAarav = targetProfileId === 'demo-aarav';
+    const isAnanya = targetProfileId === 'demo-ananya';
+    const samples = isAarav ? DEMO_AARAV_WARDROBE : isAnanya ? DEMO_ANANYA_WARDROBE : [];
+
+    if (samples.length === 0) return;
+
+    try {
+      for (const sample of samples) {
+        // Create SVG from color
+        const svg = `
+          <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 200 200">
+            <rect width="200" height="200" fill="${sample.color}"/>
+            <text x="100" y="100" font-family="system-ui" font-size="14" fill="white" text-anchor="middle" dominant-baseline="middle" opacity="0.7">
+              ${sample.name}
+            </text>
+          </svg>
+        `;
+        const blob = new Blob([svg], { type: 'image/svg+xml' });
+        const file = new File([blob], `${sample.name.toLowerCase().replace(/\s+/g, '-')}.svg`, { type: 'image/svg+xml' });
+        await addItem(file, sample.category, sample.name, [...sample.tags], targetProfileId);
       }
     } catch (error) {
       console.error('Failed to load sample wardrobe:', error);
     }
-  }, [addItem]);
+  }, [profileId, addItem]);
 
   // Clear wardrobe
-  const clearWardrobe = useCallback(async () => {
+  const clearWardrobeItems = useCallback(async (pid?: string) => {
+    const targetProfileId = pid || profileId || (await getActiveProfile())?.id;
+    if (!targetProfileId) return;
     try {
-      const db = await getWardrobeDB();
-      await db.clear('wardrobe');
+      await clearWardrobe(targetProfileId);
       setState({ items: [], loading: false, error: null });
     } catch (error) {
       console.error('Failed to clear wardrobe:', error);
     }
-  }, []);
+  }, [profileId]);
 
   return {
     ...state,
@@ -208,7 +227,7 @@ export function useWardrobe() {
     getItemsByCategory,
     getFavorites,
     loadSampleWardrobe,
-    clearWardrobe,
+    clearWardrobe: clearWardrobeItems,
     refresh: loadWardrobe,
   };
 }
