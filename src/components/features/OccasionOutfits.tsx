@@ -239,7 +239,7 @@ export function OccasionOutfits({ wardrobeItems, skinDepth, undertone, contrastL
           <h3 className="text-xl font-semibold text-fg mb-3">Build Your Wardrobe First</h3>
           <p className="text-fg-muted mb-6 max-w-md mx-auto">
             Add items to your wardrobe to get personalized outfit recommendations for any occasion.
-            We'll match your clothes based on your skin tone, color theory, and the event dress code.
+            We&apos;ll match your clothes based on your skin tone, color theory, and the event dress code.
           </p>
           <Button size="lg" onClick={() => { /* navigate to wardrobe tab */ }}>
             <Shirt className="h-4 w-4 mr-2" />

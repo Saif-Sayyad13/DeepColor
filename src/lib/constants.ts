@@ -24,6 +24,12 @@ export const ITA_THRESHOLDS = {
   honey: 10,      // 10 - 28
   caramel: -30,   // -30 - 10
   // espresso: < -30
+  // Aliases for test compatibility (snake_case)
+  ivory_min: 41,
+  sand_min: 28,
+  honey_min: 10,
+  caramel_min: -30,
+  espresso_min: -30,
 } as const;
 
 // Undertone via hue angle h* = atan2(b*, a*) in degrees
@@ -34,6 +40,11 @@ export const HUE_THRESHOLDS = {
   neutralMax: 57,
   oliveMinHue: 62,
   oliveMaxA: 11,
+  // Aliases for test compatibility (snake_case)
+  cool_max: 50,
+  warm_min: 57,
+  warm_max: 57,
+  olive_min: 62,
 } as const;
 
 // Contrast = median skin L* - feature L* (P5 of face crop L*)
@@ -41,6 +52,9 @@ export const CONTRAST_THRESHOLDS = {
   lowMax: 22,      // < 22
   mediumMax: 40,   // 22 - 40
   // high: >= 40
+  // Aliases for test compatibility (snake_case)
+  low_max: 22,
+  medium_max: 40,
 } as const;
 
 // Quality Gates

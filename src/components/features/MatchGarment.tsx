@@ -165,7 +165,7 @@ export function MatchGarment({ wardrobeItems, skinDepth, undertone, onGarmentSel
         Drag & drop or click to select an image
       </p>
       <p className="text-fg-subtle text-xs">
-        We'll extract the dominant color automatically
+        We&apos;ll extract the dominant color automatically
       </p>
     </div>
   );

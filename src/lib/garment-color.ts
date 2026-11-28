@@ -1,30 +1,19 @@
-import { GARMENT_EXTRACTION_CONFIG, INDIAN_COLOR_NAMES } from '@/lib/constants';
-
-export interface ExtractedGarmentColor {
-  dominantColor: string;
-  colorName: string;
-  secondaryColor?: string;
-  secondaryColorName?: string;
-  palette: string[];
-  confidence: number;
-  lab: { L: number; a: number; b: number };
-  secondaryLab?: { L: number; a: number; b: number };
-}
+import { GARMENT_EXTRACTION_CONFIG, INDIAN_COLOR_NAMES, HARMONY_TYPES } from '@/lib/constants';
 
 // ---- Color Space Helpers ----
-function srgbToLinear(c: number): number {
+export function srgbToLinear(c: number): number {
   c = c / 255;
   return c <= 0.04045 ? c / 12.92 : Math.pow((c + 0.055) / 1.055, 2.4);
 }
 
-function linearToSrgb(c: number): number {
+export function linearToSrgb(c: number): number {
   return c <= 0.0031308 ? 12.92 * c : 1.055 * Math.pow(c, 1 / 2.4) - 0.055;
 }
 
 export function rgbToLab(r: number, g: number, b: number): { L: number; a: number; b: number } {
-  let rLin = srgbToLinear(r);
-  let gLin = srgbToLinear(g);
-  let bLin = srgbToLinear(b);
+  const rLin = srgbToLinear(r);
+  const gLin = srgbToLinear(g);
+  const bLin = srgbToLinear(b);
 
   const X = rLin * 0.4124564 + gLin * 0.3575761 + bLin * 0.1804375;
   const Y = rLin * 0.2126729 + gLin * 0.7151522 + bLin * 0.0721750;
@@ -47,7 +36,7 @@ export function rgbToLab(r: number, g: number, b: number): { L: number; a: numbe
   return { L, a, b: bVal };
 }
 
-function labToRgb(L: number, a: number, b: number): { r: number; g: number; b: number } {
+export function labToRgb(L: number, a: number, b: number): { r: number; g: number; b: number } {
   const fY = (L + 16) / 116;
   const fX = a / 500 + fY;
   const fZ = fY - b / 200;
@@ -61,9 +50,9 @@ function labToRgb(L: number, a: number, b: number): { r: number; g: number; b: n
   const Y = 1.00000 * invF(fY);
   const Z = 1.08883 * invF(fZ);
 
-  let rLin = X * 3.2404542 + Y * -1.5371385 + Z * -0.4985314;
-  let gLin = X * -0.9692660 + Y * 1.8760108 + Z * 0.0415560;
-  let bLin = X * 0.0556434 + Y * -0.2040259 + Z * 1.0572252;
+  const rLin = X * 3.2404542 + Y * -1.5371385 + Z * -0.4985314;
+  const gLin = X * -0.9692660 + Y * 1.8760108 + Z * 0.0415560;
+  const bLin = X * 0.0556434 + Y * -0.2040259 + Z * 1.0572252;
 
   return {
     r: Math.round(linearToSrgb(rLin) * 255),
@@ -88,7 +77,7 @@ function hexToRgb(hex: string): { r: number; g: number; b: number } | null {
 }
 
 // ---- Delta E 2000 ----
-function deltaE2000(lab1: { L: number; a: number; b: number }, lab2: { L: number; a: number; b: number }): number {
+export function deltaE2000(lab1: { L: number; a: number; b: number }, lab2: { L: number; a: number; b: number }): number {
   const kL = 1, kC = 1, kH = 1;
   const L1 = lab1.L, a1 = lab1.a, b1 = lab1.b;
   const L2 = lab2.L, a2 = lab2.a, b2 = lab2.b;
@@ -147,7 +136,7 @@ function deltaE2000(lab1: { L: number; a: number; b: number }, lab2: { L: number
 }
 
 // ---- Seeded PRNG ----
-class SeededRandom {
+export class SeededRandom {
   private seed: number;
   constructor(seed: number) { this.seed = seed >>> 0; }
   next(): number {
@@ -159,7 +148,7 @@ class SeededRandom {
   }
 }
 
-function getColorName(hex: string): string {
+export function getColorName(hex: string): string {
   const upperHex = hex.toUpperCase();
   if (INDIAN_COLOR_NAMES[upperHex]) return INDIAN_COLOR_NAMES[upperHex];
 
@@ -199,6 +188,17 @@ function isWhiteGarment(lab: { L: number; a: number; b: number }): boolean {
 
 function isBlackGarment(lab: { L: number; a: number; b: number }): boolean {
   return lab.L < 20 && isNearNeutral(lab);
+}
+
+export interface ExtractedGarmentColor {
+  dominantColor: string;
+  colorName: string;
+  secondaryColor?: string;
+  secondaryColorName?: string;
+  palette: string[];
+  confidence: number;
+  lab: { L: number; a: number; b: number };
+  secondaryLab?: { L: number; a: number; b: number };
 }
 
 // ---- Main Extraction ----
@@ -374,7 +374,7 @@ export async function extractGarmentColor(
     }
   }
 
-  let assignments = new Array(pixels.length).fill(0);
+  const assignments = new Array(pixels.length).fill(0);
 
   for (let iter = 0; iter < maxIterations; iter++) {
     let changed = false;
@@ -429,8 +429,8 @@ export async function extractGarmentColor(
   for (let c = 0; c < k; c++) {
     if (clusterMap[c] !== -1) continue;
     let mergedL = centroids[c].L, mergedA = centroids[c].a, mergedB = centroids[c].b;
-    let mergedWeight = 0;
-    let count = 0;
+    const mergedWeight = 0;
+    const count = 0;
 
     for (let c2 = c; c2 < k; c2++) {
       if (c2 === c || clusterMap[c2] !== -1) continue;
@@ -543,6 +543,155 @@ export async function extractGarmentColor(
     lab: dominantLab,
     secondaryLab,
   };
+}
+
+// ---- Color Harmony Matching ----
+export interface HarmonyMatch {
+  type: string;
+  name: string;
+  score: number;
+  targetColor: string;
+  targetColorName: string;
+  description: string;
+}
+
+export function getHarmonyMatches(
+  sourceColor: string,
+  skinUndertone?: 'cool' | 'warm' | 'neutral' | 'olive'
+): HarmonyMatch[] {
+  const rgb = hexToRgb(sourceColor);
+  if (!rgb) return [];
+  const sourceLab = rgbToLab(rgb.r, rgb.g, rgb.b);
+  const sourceHue = Math.atan2(sourceLab.b, sourceLab.a) * 180 / Math.PI;
+  const normalizedHue = (sourceHue + 360) % 360;
+
+  const matches: HarmonyMatch[] = [];
+
+  // Complementary (opposite on color wheel)
+  const compHue = (normalizedHue + 180) % 360;
+  const compLab = { L: sourceLab.L, a: Math.cos(compHue * Math.PI / 180) * 50, b: Math.sin(compHue * Math.PI / 180) * 50 };
+  const compRgb = labToRgb(compLab.L, compLab.a, compLab.b);
+  const compHex = rgbToHex(compRgb.r, compRgb.g, compRgb.b);
+  matches.push({
+    type: 'complementary',
+    name: 'Complementary',
+    score: 1.0,
+    targetColor: compHex,
+    targetColorName: getColorName(compHex),
+    description: 'Opposite on color wheel - high contrast, vibrant',
+  });
+
+  // Analogous (adjacent on color wheel)
+  for (const offset of [-30, 30]) {
+    const analogHue = (normalizedHue + offset + 360) % 360;
+    const analogLab = { L: sourceLab.L, a: Math.cos(analogHue * Math.PI / 180) * 50, b: Math.sin(analogHue * Math.PI / 180) * 50 };
+    const analogRgb = labToRgb(analogLab.L, analogLab.a, analogLab.b);
+    const analogHex = rgbToHex(analogRgb.r, analogRgb.g, analogRgb.b);
+    matches.push({
+      type: 'analogous',
+      name: 'Analogous',
+      score: 0.9,
+      targetColor: analogHex,
+      targetColorName: getColorName(analogHex),
+      description: 'Adjacent on color wheel - harmonious, serene',
+    });
+  }
+
+  // Triadic (three evenly spaced)
+  for (const offset of [120, 240]) {
+    const triadHue = (normalizedHue + offset) % 360;
+    const triadLab = { L: sourceLab.L, a: Math.cos(triadHue * Math.PI / 180) * 50, b: Math.sin(triadHue * Math.PI / 180) * 50 };
+    const triadRgb = labToRgb(triadLab.L, triadLab.a, triadLab.b);
+    const triadHex = rgbToHex(triadRgb.r, triadRgb.g, triadRgb.b);
+    matches.push({
+      type: 'triadic',
+      name: 'Triadic',
+      score: 0.85,
+      targetColor: triadHex,
+      targetColorName: getColorName(triadHex),
+      description: 'Three evenly spaced colors - balanced, dynamic',
+    });
+  }
+
+  // Monochrome (same hue, different values)
+  for (const lOffset of [-30, -15, 15, 30]) {
+    const monoLab = { L: Math.max(10, Math.min(90, sourceLab.L + lOffset)), a: sourceLab.a, b: sourceLab.b };
+    const monoRgb = labToRgb(monoLab.L, monoLab.a, monoLab.b);
+    const monoHex = rgbToHex(monoRgb.r, monoRgb.g, monoRgb.b);
+    matches.push({
+      type: 'monochrome',
+      name: 'Monochrome',
+      score: 0.8,
+      targetColor: monoHex,
+      targetColorName: getColorName(monoHex),
+      description: 'Same hue, different values - sophisticated, elongating',
+    });
+  }
+
+  // Earth Tone Contrast (warm neutrals with depth)
+  const earthTones = ['#C68958', '#E8B45B', '#F4E4BC', '#FFFFF0', '#5D3A2B', '#8B4513', '#C19A6B', '#D2B48C'];
+  for (const earthHex of earthTones) {
+    const rgbVal = hexToRgb(earthHex);
+    if (!rgbVal) continue;
+    const earthLab = rgbToLab(rgbVal.r, rgbVal.g, rgbVal.b);
+    const de = deltaE2000(sourceLab, earthLab);
+    if (de > 20 && de < 60) { // Good contrast but not too extreme
+      matches.push({
+        type: 'earth-tone',
+        name: 'Earth Tone Contrast',
+        score: 0.95,
+        targetColor: earthHex,
+        targetColorName: getColorName(earthHex),
+        description: 'Warm neutrals with depth - natural, grounded',
+      });
+    }
+  }
+
+  // Neutral Pairing (versatile neutrals)
+  const neutrals = ['#1A1A1A', '#36454F', '#808080', '#C0C0C0', '#FFFFFF', '#F5F5F5'];
+  for (const neutralHex of neutrals) {
+    const rgbVal = hexToRgb(neutralHex);
+    if (!rgbVal) continue;
+    const neutralLab = rgbToLab(rgbVal.r, rgbVal.g, rgbVal.b);
+    const de = deltaE2000(sourceLab, neutralLab);
+    if (de > 15) {
+      matches.push({
+        type: 'neutral',
+        name: 'Neutral Pairing',
+        score: 0.75,
+        targetColor: neutralHex,
+        targetColorName: getColorName(neutralHex),
+        description: 'Versatile neutrals - goes with everything',
+      });
+    }
+  }
+
+  // Sort by score descending and deduplicate by targetColor
+  const unique = new Map<string, HarmonyMatch>();
+  for (const match of matches.sort((a, b) => b.score - a.score)) {
+    if (!unique.has(match.targetColor.toUpperCase())) {
+      unique.set(match.targetColor.toUpperCase(), match);
+    }
+  }
+
+  // Filter by skin undertone if provided (boost scores for harmonious combinations)
+  let result = Array.from(unique.values());
+  if (skinUndertone) {
+    result = result.map(match => {
+      const rgbVal = hexToRgb(match.targetColor);
+      if (!rgbVal) return match;
+      const matchLab = rgbToLab(rgbVal.r, rgbVal.g, rgbVal.b);
+      const matchHue = (Math.atan2(matchLab.b, matchLab.a) * 180 / Math.PI + 360) % 360;
+      let boost = 0;
+      if (skinUndertone === 'cool' && (matchHue >= 200 || matchHue <= 20)) boost = 0.05;
+      if (skinUndertone === 'warm' && matchHue >= 20 && matchHue <= 70) boost = 0.05;
+      if (skinUndertone === 'olive' && matchHue >= 70 && matchHue <= 160) boost = 0.05;
+      if (skinUndertone === 'neutral') boost = 0.02;
+      return { ...match, score: Math.min(1, match.score + boost) };
+    });
+  }
+
+  return result.sort((a, b) => b.score - a.score).slice(0, 10);
 }
 
 export function generateThumbnail(

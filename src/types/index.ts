@@ -615,7 +615,7 @@ export interface UserProfile {
   name: string;
   email: string;
   phone?: string;
-  phoneVerified: boolean;
+  phoneVerified?: boolean;
   gender: Gender;
   isDemo: boolean;
   imageDataUrl?: string;

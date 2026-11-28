@@ -76,7 +76,7 @@ export function CameraCapture({
     video.srcObject = stream;
     video.muted = true;
     video.playsInline = true;
-    // @ts-ignore - autoplay property for HTMLVideoElement
+    // @ts-expect-error - autoplay property for HTMLVideoElement
     video.autoPlay = true;
 
     const handleLoadedMetadata = async () => {

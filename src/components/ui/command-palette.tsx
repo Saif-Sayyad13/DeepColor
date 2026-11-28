@@ -217,7 +217,7 @@ export function CommandPalette({
             {filteredItems.length === 0 && (
               <div className="flex flex-col items-center justify-center py-12 text-center text-fg-muted">
                 <Search className="h-8 w-8 mb-2 opacity-50" />
-                <p>No commands found for "{query}"</p>
+                <p>No commands found for &ldquo;{query}&rdquo;</p>
                 <p className="text-sm">Try a different search term</p>
               </div>
             )}

@@ -33,6 +33,13 @@ export function OnboardingGate({ onComplete, isOpen }: OnboardingGateProps) {
   const [otpDigits, setOtpDigits] = React.useState<string[]>(['', '', '', '', '', '']);
   const otpInputsRef = React.useRef<Array<HTMLInputElement | null>>([]);
 
+  // Effect for auto-submitting demo profiles - must be unconditional for hooks rules
+  React.useEffect(() => {
+    if (isOpen && (state.step === 'demo-male' || state.step === 'demo-female')) {
+      handleSubmit();
+    }
+  }, [isOpen, state.step]);
+
   if (!isOpen) return null;
 
   const handleOtpChange = (index: number, value: string) => {
@@ -177,7 +184,7 @@ export function OnboardingGate({ onComplete, isOpen }: OnboardingGateProps) {
             </div>
             <div>
               <div className="font-medium text-fg">Explore Demo — Male</div>
-              <div className="text-sm text-fg-muted">Aarav's profile: Honey depth, Warm undertone</div>
+              <div className="text-sm text-fg-muted">Aarav&apos;s profile: Honey depth, Warm undertone</div>
             </div>
           </div>
           <ChevronRight className="w-5 h-5 text-fg-muted self-end mr-2" />
@@ -195,7 +202,7 @@ export function OnboardingGate({ onComplete, isOpen }: OnboardingGateProps) {
             </div>
             <div>
               <div className="font-medium text-fg">Explore Demo — Female</div>
-              <div className="text-sm text-fg-muted">Ananya's profile: Caramel depth, Olive undertone</div>
+              <div className="text-sm text-fg-muted">Ananya&apos;s profile: Caramel depth, Olive undertone</div>
             </div>
           </div>
           <ChevronRight className="w-5 h-5 text-fg-muted self-end mr-2" />
@@ -298,7 +305,7 @@ export function OnboardingGate({ onComplete, isOpen }: OnboardingGateProps) {
           {state.errors.phone && (
             <p id="phone-error" className="mt-1 text-sm text-error" role="alert">{state.errors.phone}</p>
           )}
-          <p className="text-xs text-fg-muted mt-1">We'll send a 6-digit OTP to verify. No password needed.</p>
+          <p className="text-xs text-fg-muted mt-1">We&apos;ll send a 6-digit OTP to verify. No password needed.</p>
         </div>
 
         <div>
@@ -400,7 +407,7 @@ export function OnboardingGate({ onComplete, isOpen }: OnboardingGateProps) {
               ? `Resend in ${state.otpState.resendCooldown}s`
               : (
                 <>
-                  Didn't receive it?{' '}
+                  Didn&apos;t receive it?{' '}
                   <Button variant="ghost" size="sm" onClick={handleResendOtp} className="p-0 h-auto">
                     Resend code
                   </Button>
@@ -442,8 +449,8 @@ export function OnboardingGate({ onComplete, isOpen }: OnboardingGateProps) {
       <div className="w-20 h-20 rounded-2xl bg-success/10 flex items-center justify-center mx-auto">
         <Sparkles className="w-10 h-10 text-success" />
       </div>
-      <h2 className="text-2xl font-semibold text-fg">You're All Set!</h2>
-      <p className="text-fg-muted">Welcome to DeepColor. Let's find your colors.</p>
+      <h2 className="text-2xl font-semibold text-fg">You&apos;re All Set!</h2>
+      <p className="text-fg-muted">Welcome to DeepColor. Let&apos;s find your colors.</p>
       <Button variant="primary" onClick={handleSubmit} disabled={submitting} className="max-w-xs mx-auto">
         {submitting ? <Loader2 className="w-4 h-4 animate-spin" /> : 'Enter DeepColor'}
       </Button>
@@ -459,12 +466,6 @@ export function OnboardingGate({ onComplete, isOpen }: OnboardingGateProps) {
     'verify-phone': renderVerifyPhone,
     complete: renderComplete,
   };
-
-  React.useEffect(() => {
-    if (state.step === 'demo-male' || state.step === 'demo-female') {
-      handleSubmit();
-    }
-  }, [state.step]);
 
   return (
     <div

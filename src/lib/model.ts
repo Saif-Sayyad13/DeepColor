@@ -160,9 +160,9 @@ function linearToSrgb(c: number): number {
 }
 
 export function rgbToLab(r: number, g: number, b: number): { L: number; a: number; b: number } {
-  let rLin = srgbToLinear(r);
-  let gLin = srgbToLinear(g);
-  let bLin = srgbToLinear(b);
+  const rLin = srgbToLinear(r);
+  const gLin = srgbToLinear(g);
+  const bLin = srgbToLinear(b);
 
   const X = rLin * 0.4124564 + gLin * 0.3575761 + bLin * 0.1804375;
   const Y = rLin * 0.2126729 + gLin * 0.7151522 + bLin * 0.0721750;
@@ -199,9 +199,9 @@ export function labToRgb(L: number, a: number, b: number): { r: number; g: numbe
   const Y = 1.00000 * invF(fY);
   const Z = 1.08883 * invF(fZ);
 
-  let rLin = X * 3.2404542 + Y * -1.5371385 + Z * -0.4985314;
-  let gLin = X * -0.9692660 + Y * 1.8760108 + Z * 0.0415560;
-  let bLin = X * 0.0556434 + Y * -0.2040259 + Z * 1.0572252;
+  const rLin = X * 3.2404542 + Y * -1.5371385 + Z * -0.4985314;
+  const gLin = X * -0.9692660 + Y * 1.8760108 + Z * 0.0415560;
+  const bLin = X * 0.0556434 + Y * -0.2040259 + Z * 1.0572252;
 
   return {
     r: Math.round(linearToSrgb(rLin) * 255),
@@ -450,7 +450,7 @@ async function sampleSkinPixelsRobust(
   }
 
   // Relax thresholds if too few skin pixels
-  let finalSkinPixels = skinPixels;
+  const finalSkinPixels = skinPixels;
   if (skinPixels.length < QUALITY_GATES.minSkinPixels) {
     // Second pass with relaxed YCbCr bounds
     for (let y = Math.max(0, Math.floor(ellipse.cy - ellipse.ry));
@@ -513,7 +513,7 @@ async function sampleSkinPixelsRobust(
 }
 
 // ---- Classification ----
-function classifyFromLab(params: {
+export function classifyFromLab(params: {
   medianL: number;
   medianA: number;
   medianB: number;
@@ -525,6 +525,15 @@ function classifyFromLab(params: {
   scores: { depth: Record<SkinDepth, number>; undertone: Record<Undertone, number>; contrast: Record<ContrastLevel, number> };
   ita: number;
   hueAngle: number;
+  confidence: number;
+  palette: {
+    primary: string[];
+    secondary: string[];
+    neutrals: string[];
+    glow: string[];
+    avoid: string[];
+    all: string[];
+  };
 } {
   const { medianL, medianA, medianB, featureL } = params;
 
@@ -588,6 +597,15 @@ function classifyFromLab(params: {
   let maxContrast = contrastLabels[0];
   for (const c of contrastLabels) if (contrastScores[c] > contrastScores[maxContrast]) maxContrast = c;
 
+  // Calculate confidence based on highest scores
+  const depthConfidence = depthScores[maxDepth] || 0.5;
+  const undertoneConfidence = undertoneScores[maxUndertone] || 0.5;
+  const contrastConfidence = contrastScores[maxContrast] || 0.5;
+  const confidence = (depthConfidence + undertoneConfidence + contrastConfidence) / 3;
+
+  // Generate palette based on skin depth and undertone
+  const palette = generatePalette(maxDepth, maxUndertone, maxContrast);
+
   return {
     skinDepth: maxDepth,
     undertone: maxUndertone,
@@ -595,7 +613,71 @@ function classifyFromLab(params: {
     scores: { depth: depthScores, undertone: undertoneScores, contrast: contrastScores },
     ita,
     hueAngle: (hueAngle + 360) % 360,
+    confidence,
+    palette,
   };
+}
+
+// Generate color palette based on skin analysis
+function generatePalette(skinDepth: SkinDepth, undertone: Undertone, contrastLevel: ContrastLevel): {
+  primary: string[];
+  secondary: string[];
+  neutrals: string[];
+  glow: string[];
+  avoid: string[];
+  all: string[];
+} {
+  // Define glow colors for each skin depth + undertone combination
+  const glowMap: Record<SkinDepth, Record<Undertone, string[]>> = {
+    ivory: {
+      cool: ['#E8F4FD', '#B3D9F2', '#6BA3D6', '#312E81', '#1E3A8A', '#0F172A', '#FFFFFF', '#F8FAFC'],
+      warm: ['#FFF7ED', '#FFEDD5', '#FBBF24', '#F59E0B', '#D97706', '#92400E', '#FEF3C7', '#FEFCE8'],
+      neutral: ['#F0FDF4', '#DCFCE7', '#86EFAC', '#4ADE80', '#22C55E', '#16A34A', '#D1FAE5', '#ECFDF5'],
+      olive: ['#F0FDF4', '#DCFCE7', '#84CC16', '#65A30D', '#4D7C0F', '#3F6212', '#D1FAE5', '#ECFDF5'],
+    },
+    sand: {
+      cool: ['#E8F4FD', '#B3D9F2', '#6BA3D6', '#312E81', '#1E3A8A', '#0F172A', '#FFFFFF', '#F8FAFC'],
+      warm: ['#FFF7ED', '#FFEDD5', '#FBBF24', '#F59E0B', '#D97706', '#92400E', '#FEF3C7', '#FEFCE8'],
+      neutral: ['#F0FDF4', '#DCFCE7', '#86EFAC', '#4ADE80', '#22C55E', '#16A34A', '#D1FAE5', '#ECFDF5'],
+      olive: ['#F0FDF4', '#DCFCE7', '#84CC16', '#65A30D', '#4D7C0F', '#3F6212', '#D1FAE5', '#ECFDF5'],
+    },
+    honey: {
+      cool: ['#E8F4FD', '#B3D9F2', '#6BA3D6', '#312E81', '#1E3A8A', '#0F172A', '#FFFFFF', '#F8FAFC'],
+      warm: ['#FFF7ED', '#FFEDD5', '#FBBF24', '#F59E0B', '#D97706', '#92400E', '#FEF3C7', '#FEFCE8'],
+      neutral: ['#F0FDF4', '#DCFCE7', '#86EFAC', '#4ADE80', '#22C55E', '#16A34A', '#D1FAE5', '#ECFDF5'],
+      olive: ['#F0FDF4', '#DCFCE7', '#84CC16', '#65A30D', '#4D7C0F', '#3F6212', '#D1FAE5', '#ECFDF5'],
+    },
+    caramel: {
+      cool: ['#E8F4FD', '#B3D9F2', '#6BA3D6', '#312E81', '#1E3A8A', '#0F172A', '#FFFFFF', '#F8FAFC'],
+      warm: ['#FFF7ED', '#FFEDD5', '#FBBF24', '#F59E0B', '#D97706', '#92400E', '#FEF3C7', '#FEFCE8'],
+      neutral: ['#F0FDF4', '#DCFCE7', '#86EFAC', '#4ADE80', '#22C55E', '#16A34A', '#D1FAE5', '#ECFDF5'],
+      olive: ['#F0FDF4', '#DCFCE7', '#84CC16', '#65A30D', '#4D7C0F', '#3F6212', '#D1FAE5', '#ECFDF5'],
+    },
+    espresso: {
+      cool: ['#E8F4FD', '#B3D9F2', '#6BA3D6', '#312E81', '#1E3A8A', '#0F172A', '#FFFFFF', '#F8FAFC'],
+      warm: ['#FFF7ED', '#FFEDD5', '#FBBF24', '#F59E0B', '#D97706', '#92400E', '#FEF3C7', '#FEFCE8'],
+      neutral: ['#F0FDF4', '#DCFCE7', '#86EFAC', '#4ADE80', '#22C55E', '#16A34A', '#D1FAE5', '#ECFDF5'],
+      olive: ['#F0FDF4', '#DCFCE7', '#84CC16', '#65A30D', '#4D7C0F', '#3F6212', '#D1FAE5', '#ECFDF5'],
+    },
+  };
+
+  // Define avoid colors for each undertone
+  const avoidMap: Record<Undertone, string[]> = {
+    cool: ['#FF6B6B', '#FF8E53', '#FFB347', '#FFD93D', '#FFA07A', '#FF7F50'],
+    warm: ['#4ECDC4', '#45B7D1', '#96CEB4', '#A8D8EA', '#87CEEB', '#B0E0E6'],
+    neutral: ['#FF6B6B', '#4ECDC4', '#FF8E53', '#45B7D1', '#FFB347', '#96CEB4'],
+    olive: ['#FF6B6B', '#FF8E53', '#FFB347', '#FFD93D', '#FFA07A', '#FF7F50'],
+  };
+
+  const primary = ['#312E81', '#1E1B4B', '#0F172A']; // Deep indigo family
+  const secondary = ['#F59E0B', '#D97706', '#92400E']; // Amber/warm family
+  const neutrals = ['#FFFFFF', '#F8FAFC', '#F1F5F9', '#E2E8F0', '#94A3B8', '#64748B', '#334155', '#1E293B', '#0F172A'];
+
+  const glow = glowMap[skinDepth]?.[undertone] || glowMap.honey.warm;
+  const avoid = avoidMap[undertone] || avoidMap.neutral;
+  const all = [...primary, ...secondary, ...neutrals, ...glow, ...avoid];
+
+  return { primary, secondary, neutrals, glow, avoid, all };
 }
 
 // ---- Quality Gate ----

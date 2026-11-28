@@ -13,26 +13,26 @@ import type {
 
 const DB_NAME = 'DeepColor';
 const DB_VERSION = 2;
-const STORAGE_KEY = 'deepcolor_profile_storage';
-const SCHEMA_VERSION = 2;
+export const STORAGE_KEY = 'deepcolor_profile_storage';
+export const SCHEMA_VERSION = 2;
 
 /**
  * Normalize legacy skinTone/skinDepth property from stored records
  * Legacy v1 records used 'skinTone', v2+ uses 'skinDepth'
  */
-function normalizeSkinDepth(record: any): SkinDepth {
+export function normalizeSkinDepth(record: any): SkinDepth {
   const raw = record?.skinDepth ?? record?.skinTone ?? 'honey';
   const normalized = String(raw).toLowerCase();
   const validDepths: SkinDepth[] = ['ivory', 'sand', 'honey', 'caramel', 'espresso'];
   return validDepths.includes(normalized as SkinDepth) ? normalized as SkinDepth : 'honey';
 }
 
-function normalizeAnalysis(record: any): AnalysisResult {
+export function normalizeAnalysis(record: any): AnalysisResult {
   const skinDepth = normalizeSkinDepth(record);
   return { ...record, skinDepth, profileId: record.profileId || 'legacy' };
 }
 
-function normalizeProfile(record: any): UserProfile {
+export function normalizeProfile(record: any): UserProfile {
   return {
     id: record.id || generateId(),
     name: record.name || 'User',
@@ -53,7 +53,7 @@ function normalizeProfile(record: any): UserProfile {
   };
 }
 
-function generateId(): string {
+export function generateId(): string {
   return `${Date.now()}-${Math.random().toString(36).slice(2, 11)}`;
 }
 
@@ -221,7 +221,7 @@ export async function getDB(): Promise<IDBPDatabase<DeepColorDB> | null> {
 }
 
 // --- localStorage Fallback ---
-function getLocalStorage(): ProfileStorage {
+export function getLocalStorage(): ProfileStorage {
   try {
     const raw = localStorage.getItem(STORAGE_KEY);
     if (raw) {
@@ -238,7 +238,7 @@ function getLocalStorage(): ProfileStorage {
   return { profiles: [], activeProfileId: null, schemaVersion: SCHEMA_VERSION };
 }
 
-function setLocalStorage(storage: ProfileStorage): void {
+export function setLocalStorage(storage: ProfileStorage): void {
   try {
     localStorage.setItem(STORAGE_KEY, JSON.stringify(storage));
   } catch (e) {
@@ -721,3 +721,6 @@ export async function initializeStorage(): Promise<void> {
   await migrateLegacyData(db);
   await ensureDemoProfiles();
 }
+
+// Re-export demo wardrobes from constants for test compatibility
+export { DEMO_AARAV_WARDROBE, DEMO_ANANYA_WARDROBE } from '@/lib/constants';

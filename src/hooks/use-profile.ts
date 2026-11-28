@@ -84,7 +84,7 @@ export function validateEmail(email: string): { valid: boolean; error?: string }
 
 export function validatePhone(phone: string): { valid: boolean; error?: string; normalized?: string } {
   // Strip spaces, +91, leading 0
-  let cleaned = phone.replace(/\s+/g, '').replace(/^\+91/, '').replace(/^0/, '');
+  const cleaned = phone.replace(/\s+/g, '').replace(/^\+91/, '').replace(/^0/, '');
   if (!/^\d{10}$/.test(cleaned)) {
     return { valid: false, error: 'Enter a valid 10-digit mobile number' };
   }
