@@ -1,5 +1,6 @@
 import type { Metadata, Viewport } from 'next';
 import { Geist, Geist_Mono } from 'next/font/google';
+import { Providers } from './providers';
 import './globals.css';
 
 const geistSans = Geist({
@@ -81,7 +82,9 @@ export default function RootLayout({
         <link rel="preconnect" href="https://fonts.googleapis.com" />
         <link rel="preconnect" href="https://fonts.gstatic.com" crossOrigin="anonymous" />
       </head>
-      <body className="min-h-screen bg-canvas text-fg antialiased">{children}</body>
+      <body className="min-h-screen bg-canvas text-fg antialiased">
+        <Providers>{children}</Providers>
+      </body>
     </html>
   );
 }

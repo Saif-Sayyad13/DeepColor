@@ -21,48 +21,7 @@ import {
   X,
 } from 'lucide-react';
 import { cn } from '@/lib/utils';
-
-const features = [
-  {
-    icon: Sparkles,
-    title: 'AI Skin Tone Analysis',
-    description: 'Upload a selfie or use your camera to get precise skin depth, undertone, and contrast classification powered by IEEE-published CNN research.',
-    href: '/?demo=male',
-  },
-  {
-    icon: Shirt,
-    title: 'Match Garments',
-    description: 'Upload a shirt or pant photo — instantly see the best matching counterparts ranked by harmony score and filtered by your skin tone.',
-    href: '/?demo=male&tab=match',
-  },
-  {
-    icon: Calendar,
-    title: 'Occasion Outfits',
-    description: 'Generate complete outfits from your wardrobe for 12 occasions: College, Interview, Date Night, Wedding, Navratri, Diwali, Eid, and more.',
-    href: '/?demo=male&tab=occasion',
-  },
-  {
-    icon: Smartphone,
-    title: 'Digital Wardrobe',
-    description: 'Build your closet by uploading photos. Auto-extract colors, organize by category, and get outfit suggestions that actually match.',
-    href: '/?demo=male&tab=wardrobe',
-  },
-];
-
-const stats = [
-  { value: '100%', label: 'Private & Local' },
-  { value: '0ms', label: 'Network Latency' },
-  { value: '2MB', label: 'Model Size (INT8)' },
-  { value: '12+', label: 'Indian Occasions' },
-  { value: '47', label: 'Curated Catalog Items' },
-  { value: '3', label: 'Languages (EN/HI/Hinglish)' },
-];
-
-const socialProof = [
-  'Published in IEEE (2025) — DOI: 10.1109/...',
-  'Authors: Sakshi Nikam, Laxmi Aher, Saif Sayyad',
-  'G.H. Raisoni College of Engineering & Management, Pune',
-];
+import { useI18n } from '@/lib/i18n';
 
 // Button styles as className strings
 const btnPrimary = 'inline-flex items-center justify-center gap-2 whitespace-nowrap rounded-md text-sm font-medium transition-all duration-150 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand focus-visible:ring-offset-2 disabled:pointer-events-none disabled:opacity-50 active:scale-[0.98] bg-brand text-brand-fg hover:bg-brand-hover shadow-sm';
@@ -72,7 +31,50 @@ const btnSm = 'h-8 px-3 text-xs';
 const btnLg = 'h-12 px-6 text-base';
 
 export default function LandingPage() {
+  const { t } = useI18n();
   const [showDemo, setShowDemo] = useState(false);
+
+  const features = [
+    {
+      icon: Sparkles,
+      title: t('landing.features.skinAnalysis'),
+      description: t('landing.features.skinAnalysisDesc'),
+      href: '/app?demo=male',
+    },
+    {
+      icon: Shirt,
+      title: t('landing.features.matchGarments'),
+      description: t('landing.features.matchGarmentsDesc'),
+      href: '/app?demo=male&tab=match',
+    },
+    {
+      icon: Calendar,
+      title: t('landing.features.occasionOutfits'),
+      description: t('landing.features.occasionOutfitsDesc'),
+      href: '/app?demo=male&tab=occasion',
+    },
+    {
+      icon: Smartphone,
+      title: t('landing.features.digitalWardrobe'),
+      description: t('landing.features.digitalWardrobeDesc'),
+      href: '/app?demo=male&tab=wardrobe',
+    },
+  ];
+
+  const stats = [
+    { value: '100%', label: t('landing.stats.private') },
+    { value: '0ms', label: t('landing.stats.latency') },
+    { value: '2MB', label: t('landing.stats.modelSize') },
+    { value: '12+', label: t('landing.stats.occasions') },
+    { value: '47', label: t('landing.stats.catalogItems') },
+    { value: '3', label: t('landing.stats.languages') },
+  ];
+
+  const socialProof = [
+    t('landing.trust.ieee'),
+    t('landing.trust.authors'),
+    t('landing.trust.institution'),
+  ];
 
   return (
     <div className="min-h-screen bg-canvas text-fg antialiased">
@@ -89,16 +91,16 @@ export default function LandingPage() {
 
             <div className="hidden md:flex items-center gap-6">
               <Link href="#features" className="text-sm font-medium text-fg-muted hover:text-fg transition-colors">
-                Features
+                {t('landing.nav.features')}
               </Link>
               <Link href="#how-it-works" className="text-sm font-medium text-fg-muted hover:text-fg transition-colors">
-                How It Works
+                {t('landing.nav.howItWorks')}
               </Link>
               <Link href="#research" className="text-sm font-medium text-fg-muted hover:text-fg transition-colors">
-                Research
+                {t('landing.nav.research')}
               </Link>
               <Link href="#faq" className="text-sm font-medium text-fg-muted hover:text-fg transition-colors">
-                FAQ
+                {t('landing.nav.faq')}
               </Link>
             </div>
 
@@ -107,10 +109,10 @@ export default function LandingPage() {
                 className={cn(btnGhost, btnSm)}
                 onClick={() => setShowDemo(true)}
               >
-                Try Demo
+                {t('landing.nav.tryDemo')}
               </button>
               <Link href="/?demo=male" className={cn(btnPrimary, btnSm)}>
-                Launch App
+                {t('landing.nav.launchApp')}
               </Link>
             </div>
           </div>
@@ -123,50 +125,45 @@ export default function LandingPage() {
           <section className="text-center space-y-8" aria-labelledby="hero-title">
             <div className="inline-flex items-center gap-2 px-4 py-2 rounded-full bg-brand/10 text-brand text-sm font-medium animate-fade-in">
               <Zap className="w-4 h-4" />
-              <span>100% Private • Local WASM/WebGPU • Zero Backend</span>
+              <span>{t('landing.hero.tagline')}</span>
             </div>
 
             <h1 id="hero-title" className="text-5xl sm:text-6xl lg:text-7xl font-bold tracking-tight text-fg animate-slide-in-from-bottom">
-              Your AI Fashion Stylist
-              <br />
-              <span className="gradient-text">Color-Matched</span>
-              <span className="text-fg"> for Every Occasion</span>
+              {t('landing.hero.title')}
             </h1>
 
             <p className="text-lg sm:text-xl text-fg-muted max-w-3xl mx-auto animate-slide-in-from-bottom" style={{ animationDelay: '100ms' }}>
-              Upload a selfie → Get your exact skin depth, undertone & contrast →
-              Build your digital wardrobe → Generate occasion-perfect outfits.
-              <br />All running locally in your browser. No server. No tracking. Ever.
+              {t('landing.hero.subtitle')}
             </p>
 
             <div className="flex flex-col sm:flex-row items-center justify-center gap-4 animate-slide-in-from-bottom" style={{ animationDelay: '200ms' }}>
-              <Link href="/?demo=male" className={cn(btnPrimary, btnLg, 'w-full sm:w-auto gap-2')}>
-                <span>Try Male Demo (Aman) <ArrowRight className="w-4 h-4" /></span>
+              <Link href="/app?demo=male" className={cn(btnPrimary, btnLg, 'w-full sm:w-auto gap-2')}>
+                <span>{t('landing.hero.ctaMale')} <ArrowRight className="w-4 h-4" /></span>
               </Link>
-              <Link href="/?demo=female" className={cn(btnSecondary, btnLg, 'w-full sm:w-auto gap-2')}>
-                <span>Try Female Demo (Ananya) <ArrowRight className="w-4 h-4" /></span>
+              <Link href="/app?demo=female" className={cn(btnSecondary, btnLg, 'w-full sm:w-auto gap-2')}>
+                <span>{t('landing.hero.ctaFemale')} <ArrowRight className="w-4 h-4" /></span>
               </Link>
             </div>
 
             <div className="flex flex-wrap items-center justify-center gap-6 text-sm text-fg-muted animate-fade-in" style={{ animationDelay: '300ms' }}>
               <span className="flex items-center gap-1">
                 <CheckCircle className="w-4 h-4 text-success" />
-                No account required
+                {t('landing.hero.noAccount')}
               </span>
               <span className="flex items-center gap-1">
                 <CheckCircle className="w-4 h-4 text-success" />
-                Works offline
+                {t('landing.hero.worksOffline')}
               </span>
               <span className="flex items-center gap-1">
                 <CheckCircle className="w-4 h-4 text-success" />
-                Install as PWA
+                {t('landing.hero.installPWA')}
               </span>
             </div>
           </section>
 
           {/* Live Demo Preview */}
           <section className="mt-20 relative" aria-labelledby="demo-title">
-            <h2 id="demo-title" className="sr-only">Live Demo Preview</h2>
+            <h2 id="demo-title" className="sr-only">{t('landing.demo.title')}</h2>
             <Card className="overflow-hidden border-border bg-canvas-elevated shadow-xl">
               <div className="aspect-video bg-canvas-sunken relative">
                 <div className="absolute inset-0 flex items-center justify-center">
@@ -174,14 +171,13 @@ export default function LandingPage() {
                     <div className="w-24 h-24 mx-auto rounded-2xl bg-brand/10 flex items-center justify-center">
                       <Sparkles className="w-12 h-12 text-brand" />
                     </div>
-                    <h3 className="text-2xl font-bold text-fg">Ready When You Are</h3>
+                    <h3 className="text-2xl font-bold text-fg">{t('landing.demo.ready')}</h3>
                     <p className="text-fg-muted max-w-md mx-auto">
-                      Click &ldquo;Try Demo&rdquo; above to instantly experience DeepColor with pre-loaded profiles,
-                      wardrobe samples, and occasion templates.
+                      {t('landing.demo.description')}
                     </p>
-                    <Link href="/?demo=male" className={cn(btnPrimary, btnLg)}>
+                    <Link href="/app?demo=male" className={cn(btnPrimary, btnLg)}>
                       <Sparkles className="w-5 h-5 mr-2" />
-                      Launch Interactive Demo
+                      {t('landing.demo.launch')}
                     </Link>
                   </div>
                 </div>
@@ -219,11 +215,10 @@ export default function LandingPage() {
         <div className="max-w-7xl mx-auto">
           <header className="text-center space-y-4 mb-16">
             <h2 id="features-title" className="text-4xl sm:text-5xl font-bold text-fg">
-              Everything You Need to Dress with Confidence
+              {t('landing.features.title')}
             </h2>
             <p className="text-lg text-fg-muted max-w-2xl mx-auto">
-              Four integrated modules — skin analysis, garment matching, wardrobe management, and occasion outfits —
-              all powered by client-side AI and Indian-contextualized color science.
+              {t('landing.features.subtitle')}
             </p>
           </header>
 
@@ -237,7 +232,7 @@ export default function LandingPage() {
                   <h3 className="text-lg font-semibold text-fg">{feature.title}</h3>
                   <p className="text-fg-muted">{feature.description}</p>
                   <Link href={feature.href} className={cn(btnGhost, btnSm, 'w-full justify-start text-fg hover:text-brand inline-flex')}>
-                    <span>Try it <ArrowRight className="w-4 h-4 ml-1" /></span>
+                    <span>{t('landing.features.tryIt')} <ArrowRight className="w-4 h-4 ml-1" /></span>
                   </Link>
                 </div>
               </Card>
@@ -250,18 +245,20 @@ export default function LandingPage() {
       <section id="how-it-works" className="py-24 px-4 sm:px-6 lg:px-8 bg-canvas-sunken/50" aria-labelledby="how-title">
         <div className="max-w-7xl mx-auto">
           <header className="text-center space-y-4 mb-16">
-            <h2 id="how-title" className="text-4xl sm:text-5xl font-bold text-fg">How It Works</h2>
+            <h2 id="how-title" className="text-4xl sm:text-5xl font-bold text-fg">
+              {t('landing.howItWorks.title')}
+            </h2>
             <p className="text-lg text-fg-muted max-w-2xl mx-auto">
-              Four simple steps to your perfect color palette and occasion-ready outfits.
+              {t('landing.howItWorks.subtitle')}
             </p>
           </header>
 
           <div className="grid md:grid-cols-4 gap-8">
             {[
-              { step: 1, icon: Camera, title: 'Capture or Upload', desc: 'Take a selfie with live camera preview or upload a photo. Supports JPG, PNG, WebP up to 10MB.' },
-              { step: 2, icon: Brain, title: 'AI Analysis', desc: 'Our quantized CNN (2MB INT8 ONNX) runs locally via WebGPU/WASM. Face detection → skin pixel sampling → ITA° + CIELAB classification.' },
-              { step: 3, icon: Palette, title: 'Get Your Palette', desc: 'Receive 8–10 glow colors with hex codes, 5–6 avoid colors, plus skin depth (5), undertone (4), contrast (3) badges.' },
-              { step: 4, icon: Shirt, title: 'Build & Match', desc: 'Upload wardrobe items, match garments, generate occasion outfits. Export as PNG, PDF, CSV, or Instagram Story card.' },
+              { step: 1, icon: Camera, title: t('landing.howItWorks.step1.title'), desc: t('landing.howItWorks.step1.desc') },
+              { step: 2, icon: Brain, title: t('landing.howItWorks.step2.title'), desc: t('landing.howItWorks.step2.desc') },
+              { step: 3, icon: Palette, title: t('landing.howItWorks.step3.title'), desc: t('landing.howItWorks.step3.desc') },
+              { step: 4, icon: Shirt, title: t('landing.howItWorks.step4.title'), desc: t('landing.howItWorks.step4.desc') },
             ].map((step) => (
               <Card key={step.step} className="relative overflow-hidden border-border bg-canvas-elevated">
                 <div className="absolute top-0 right-0 w-24 h-24 opacity-5">
@@ -284,9 +281,11 @@ export default function LandingPage() {
       <section id="research" className="py-24 px-4 sm:px-6 lg:px-8" aria-labelledby="research-title">
         <div className="max-w-7xl mx-auto">
           <header className="text-center space-y-4 mb-16">
-            <h2 id="research-title" className="text-4xl sm:text-5xl font-bold text-fg">Backed by Published Research</h2>
+            <h2 id="research-title" className="text-4xl sm:text-5xl font-bold text-fg">
+              {t('landing.research.title')}
+            </h2>
             <p className="text-lg text-fg-muted max-w-2xl mx-auto">
-              DeepColor is built on peer-reviewed, IEEE-published research with rigorous methodology.
+              {t('landing.research.subtitle')}
             </p>
           </header>
 
@@ -296,10 +295,12 @@ export default function LandingPage() {
                 <div className="w-10 h-10 rounded-lg bg-brand/10 flex items-center justify-center">
                   <CheckCircle className="w-5 h-5 text-brand" />
                 </div>
-                <h3 className="text-xl font-semibold text-fg">Peer-Reviewed Publication</h3>
+                <h3 className="text-xl font-semibold text-fg">
+                  {t('landing.research.peerReviewed')}
+                </h3>
               </div>
               <p className="text-fg-muted">
-                Published in IEEE 2025. DOI: 10.1109/... Methodology validated for skin tone classification across diverse populations.
+                {t('landing.research.peerReviewedDesc')}
               </p>
             </Card>
 
@@ -308,10 +309,12 @@ export default function LandingPage() {
                 <div className="w-10 h-10 rounded-lg bg-brand/10 flex items-center justify-center">
                   <Brain className="w-5 h-5 text-brand" />
                 </div>
-                <h3 className="text-xl font-semibold text-fg">Optimized Model Architecture</h3>
+                <h3 className="text-xl font-semibold text-fg">
+                  {t('landing.research.optimizedModel')}
+                </h3>
               </div>
               <p className="text-fg-muted">
-                Quantized INT8 ONNX (~2MB) from Keras/TensorFlow. {'<300ms'} inference on WebGPU, {'<800ms'} on WASM. Cached via Service Worker for offline use.
+                {t('landing.research.optimizedModelDesc')}
               </p>
             </Card>
 
@@ -320,10 +323,12 @@ export default function LandingPage() {
                 <div className="w-10 h-10 rounded-lg bg-brand/10 flex items-center justify-center">
                   <Globe className="w-5 h-5 text-brand" />
                 </div>
-                <h3 className="text-xl font-semibold text-fg">India-First Color Science</h3>
+                <h3 className="text-xl font-semibold text-fg">
+                  {t('landing.research.indiaFirst')}
+                </h3>
               </div>
               <p className="text-fg-muted">
-                12 culturally-relevant occasions, 47 curated catalog items with INR pricing, ITA° thresholds calibrated to Del Bino 2013, Hindi/Hinglish i18n.
+                {t('landing.research.indiaFirstDesc')}
               </p>
             </Card>
           </div>
@@ -349,35 +354,19 @@ export default function LandingPage() {
       <section id="faq" className="py-24 px-4 sm:px-6 lg:px-8" aria-labelledby="faq-title">
         <div className="max-w-3xl mx-auto">
           <header className="text-center space-y-4 mb-16">
-            <h2 id="faq-title" className="text-4xl sm:text-5xl font-bold text-fg">Frequently Asked Questions</h2>
+            <h2 id="faq-title" className="text-4xl sm:text-5xl font-bold text-fg">
+              {t('landing.faq.title')}
+            </h2>
           </header>
 
           <div className="space-y-4">
             {[
-              {
-                q: 'Is my photo uploaded to a server?',
-                a: 'Absolutely not. DeepColor runs 100% in your browser using WebAssembly and WebGPU. Your photos never leave your device. We have zero backend infrastructure.'
-              },
-              {
-                q: 'How accurate is the skin tone analysis?',
-                a: 'Our model is based on IEEE-published research (2025) using ITA° and CIELAB hue angles with thresholds calibrated to Del Bino 2013. It classifies 5 skin depths, 4 undertones, and 3 contrast levels with high confidence on well-lit, front-facing photos.'
-              },
-              {
-                q: 'Does it work offline?',
-                a: 'Yes! After your first visit, the model (~2MB) and all assets are cached via Service Worker. You can use DeepColor completely offline — perfect for travel or areas with poor connectivity.'
-              },
-              {
-                q: 'Can I use it for clients professionally?',
-                a: 'Yes. Many stylists and consultants use DeepColor for client consultations. The export features (PDF, PNG, Story cards) are designed for professional sharing. No account or subscription required.'
-              },
-              {
-                q: 'What occasions are supported?',
-                a: '12 occasions: College Fit, Placement/Interview, Date Night, Shaadi/Festive, Party/Night Out, Navratri, Diwali, Holi, Eid, Karwa Chauth, Pongal, Onam. Each has gender-specific templates, cultural color rules, and formality scoring.'
-              },
-              {
-                q: 'How do I install it as an app?',
-                a: 'On mobile: open in Chrome/Safari → tap Share → "Add to Home Screen". On desktop: click the install icon in the address bar. It works as a full-screen PWA with offline support.'
-              },
+              { q: t('landing.faq.q1'), a: t('landing.faq.a1') },
+              { q: t('landing.faq.q2'), a: t('landing.faq.a2') },
+              { q: t('landing.faq.q3'), a: t('landing.faq.a3') },
+              { q: t('landing.faq.q4'), a: t('landing.faq.a4') },
+              { q: t('landing.faq.q5'), a: t('landing.faq.a5') },
+              { q: t('landing.faq.q6'), a: t('landing.faq.a6') },
             ].map((faq, i) => (
               <details key={i} className="group bg-canvas-elevated border border-border rounded-xl overflow-hidden">
                 <summary className="p-6 flex items-center justify-between cursor-pointer list-none focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand">
@@ -405,7 +394,7 @@ export default function LandingPage() {
                 <span className="text-xl font-semibold text-fg">DeepColor</span>
               </Link>
               <p className="text-fg-muted text-sm max-w-xs">
-                AI Fashion Stylist & Wardrobe Color-Matching. Built on IEEE research. 100% private, zero backend.
+                {t('landing.footer.tagline')}
               </p>
               <div className="flex gap-4">
                 <a href="https://github.com" target="_blank" rel="noopener noreferrer" className="text-fg-muted hover:text-brand transition-colors" aria-label="GitHub">
@@ -421,37 +410,37 @@ export default function LandingPage() {
             </div>
 
             <nav className="space-y-3" aria-label="Product">
-              <h4 className="font-semibold text-fg">Product</h4>
+              <h4 className="font-semibold text-fg">{t('landing.footer.product')}</h4>
               <ul className="space-y-2">
-                <li><Link href="/?demo=male&tab=skin" className="text-fg-muted hover:text-brand transition-colors text-sm">Skin Analysis</Link></li>
-                <li><Link href="/?demo=male&tab=match" className="text-fg-muted hover:text-brand transition-colors text-sm">Match Garment</Link></li>
-                <li><Link href="/?demo=male&tab=wardrobe" className="text-fg-muted hover:text-brand transition-colors text-sm">My Wardrobe</Link></li>
-                <li><Link href="/?demo=male&tab=occasion" className="text-fg-muted hover:text-brand transition-colors text-sm">Occasion Outfits</Link></li>
+                <li><Link href="/?demo=male&tab=skin" className="text-fg-muted hover:text-brand transition-colors text-sm">{t('nav.skinAnalysis')}</Link></li>
+                <li><Link href="/?demo=male&tab=match" className="text-fg-muted hover:text-brand transition-colors text-sm">{t('nav.matchGarment')}</Link></li>
+                <li><Link href="/?demo=male&tab=wardrobe" className="text-fg-muted hover:text-brand transition-colors text-sm">{t('nav.myWardrobe')}</Link></li>
+                <li><Link href="/?demo=male&tab=occasion" className="text-fg-muted hover:text-brand transition-colors text-sm">{t('nav.occasionOutfits')}</Link></li>
               </ul>
             </nav>
 
             <nav className="space-y-3" aria-label="Resources">
-              <h4 className="font-semibold text-fg">Resources</h4>
+              <h4 className="font-semibold text-fg">{t('landing.footer.resources')}</h4>
               <ul className="space-y-2">
-                <li><Link href="#research" className="text-fg-muted hover:text-brand transition-colors text-sm">Research Paper</Link></li>
-                <li><Link href="#faq" className="text-fg-muted hover:text-brand transition-colors text-sm">FAQ</Link></li>
+                <li><Link href="#research" className="text-fg-muted hover:text-brand transition-colors text-sm">{t('landing.nav.research')}</Link></li>
+                <li><Link href="#faq" className="text-fg-muted hover:text-brand transition-colors text-sm">{t('landing.nav.faq')}</Link></li>
                 <li><Link href="/privacy" className="text-fg-muted hover:text-brand transition-colors text-sm">Privacy Policy</Link></li>
                 <li><Link href="/terms" className="text-fg-muted hover:text-brand transition-colors text-sm">Terms of Service</Link></li>
               </ul>
             </nav>
 
             <div className="space-y-3" aria-label="Legal">
-              <h4 className="font-semibold text-fg">Legal</h4>
+              <h4 className="font-semibold text-fg">{t('landing.footer.legal')}</h4>
               <ul className="space-y-2 text-sm text-fg-muted">
-                <li>© 2025 DeepColor Team</li>
-                <li>Saif Sayyad</li>
-                <li>MIT License — Open Source</li>
+                <li>{t('landing.footer.copyright')}</li>
+                <li>{t('landing.footer.author')}</li>
+                <li>{t('landing.footer.license')}</li>
               </ul>
             </div>
           </div>
 
           <div className="pt-8 border-t border-border text-center text-sm text-fg-muted">
-            <p>Made with precision in Pune, India. 🇮🇳</p>
+            <p>{t('landing.footer.madeInIndia')}</p>
           </div>
         </div></footer>
 
@@ -470,38 +459,38 @@ export default function LandingPage() {
           >
             <div className="flex items-center justify-between p-4 border-b border-border">
               <h2 id="demo-modal-title" className="text-lg font-semibold text-fg">
-                Try DeepColor Demo
+                {t('landing.modal.title')}
               </h2>
               <button
                 className="text-fg-muted hover:text-fg transition-colors p-1 rounded-lg hover:bg-canvas-sunken"
                 onClick={() => setShowDemo(false)}
-                aria-label="Close demo modal"
+                aria-label={t('common.close')}
               >
                 <X className="w-5 h-5" />
               </button>
             </div>
             <div className="p-4 space-y-3">
               <p className="text-sm text-fg-muted text-center">
-                Choose a pre-loaded profile to instantly experience DeepColor
+                {t('landing.modal.subtitle')}
               </p>
               <Link
-                href="/?demo=male"
+                href="/app?demo=male"
                 className={cn(btnPrimary, 'w-full justify-center')}
                 onClick={() => setShowDemo(false)}
               >
                 <Sparkles className="w-4 h-4 mr-2" />
-                Try Male Demo (Aman)
+                {t('landing.modal.maleDemo')}
               </Link>
               <Link
-                href="/?demo=female"
+                href="/app?demo=female"
                 className={cn(btnSecondary, 'w-full justify-center')}
                 onClick={() => setShowDemo(false)}
               >
                 <Sparkles className="w-4 h-4 mr-2" />
-                Try Female Demo (Ananya)
+                {t('landing.modal.femaleDemo')}
               </Link>
               <p className="text-xs text-fg-subtle text-center">
-                No account needed • Runs locally • Works offline
+                {t('landing.modal.footer')}
               </p>
             </div>
           </div>
