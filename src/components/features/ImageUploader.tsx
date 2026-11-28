@@ -5,6 +5,7 @@ import { Upload, Image as ImageIcon, X, Camera, MousePointerClick } from 'lucide
 import { Button } from '@/components/ui/button';
 import { Card } from '@/components/ui/card';
 import { cn } from '@/lib/utils';
+import { useI18n } from '@/lib/i18n';
 
 interface ImageUploaderProps {
   onFileSelect: (file: File) => void;
@@ -25,6 +26,7 @@ export function ImageUploader({
   disabled,
   className,
 }: ImageUploaderProps) {
+  const { t } = useI18n();
   const [dragActive, setDragActive] = React.useState(false);
   const fileInputRef = React.useRef<HTMLInputElement>(null);
   const dropzoneRef = React.useRef<HTMLDivElement>(null);
@@ -90,7 +92,7 @@ export function ImageUploader({
             <button
               onClick={handleRemove}
               className="absolute top-3 right-3 z-10 p-2 rounded-full bg-black/50 text-white hover:bg-black/70 transition-colors"
-              aria-label="Remove image"
+              aria-label={t('skinAnalysis.newAnalysis')}
             >
               <X className="h-5 w-5" />
             </button>
@@ -99,11 +101,11 @@ export function ImageUploader({
         <div className="mt-4 flex items-center justify-center gap-4 text-sm text-fg-muted">
           <Button variant="ghost" size="sm" onClick={triggerFileInput} disabled={disabled}>
             <MousePointerClick className="h-4 w-4 mr-1" />
-            Change Image
+            {t('skinAnalysis.uploadImage')}
           </Button>
           <Button variant="ghost" size="sm" onClick={onCameraClick} disabled={disabled}>
             <Camera className="h-4 w-4 mr-1" />
-            Use Camera
+            {t('skinAnalysis.takePhoto')}
           </Button>
         </div>
         <input
@@ -156,7 +158,7 @@ export function ImageUploader({
           </div>
 
           <h3 className="text-lg font-semibold text-fg mb-1">
-            Drop an image here or click to upload
+            {t('skinAnalysis.uploadImage')}
           </h3>
           <p className="text-sm text-fg-muted mb-6 max-w-xs">
             Supports JPG, PNG, WebP up to 10MB. Paste from clipboard (Cmd+V) also works.
@@ -165,11 +167,11 @@ export function ImageUploader({
           <div className="flex items-center gap-4">
             <Button variant="secondary" size="lg" onClick={(e) => { e.stopPropagation(); triggerFileInput(); }} disabled={disabled}>
               <ImageIcon className="h-4 w-4 mr-2" />
-              Choose File
+              {t('skinAnalysis.uploadImage')}
             </Button>
             <Button variant="outline" size="lg" onClick={(e) => { e.stopPropagation(); onCameraClick(); }} disabled={disabled}>
               <Camera className="h-4 w-4 mr-2" />
-              Use Camera
+              {t('skinAnalysis.takePhoto')}
             </Button>
           </div>
         </div>
@@ -178,7 +180,7 @@ export function ImageUploader({
         {dragActive && (
           <div className="absolute inset-0 bg-brand/10 flex items-center justify-center pointer-events-none">
             <div className="text-center">
-              <div className="text-2xl font-bold text-brand mb-1">Drop to upload</div>
+              <div className="text-2xl font-bold text-brand mb-1">{t('skinAnalysis.uploadImage')}</div>
               <div className="text-sm text-brand/80">Release your file here</div>
             </div>
           </div>
@@ -188,7 +190,7 @@ export function ImageUploader({
       {/* Sample Images */}
       <div>
         <h4 className="text-sm font-medium text-fg-muted uppercase tracking-wider mb-3">
-          Try with a sample
+          {t('skinAnalysis.trySample')}
         </h4>
         <div className="grid grid-cols-2 md:grid-cols-5 gap-3">
           {samples.map(sample => (
@@ -202,7 +204,7 @@ export function ImageUploader({
                 'focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand focus-visible:ring-offset-2',
                 disabled && 'opacity-50 cursor-not-allowed'
               )}
-              aria-label={`Try ${sample.name}`}
+              aria-label={`${t('skinAnalysis.trySample')} ${sample.name}`}
             >
               <img
                 src={sample.src}

@@ -1,0 +1,4 @@
+<svg width="1080" height="1920" xmlns="http://www.w3.org/2000/svg">
+  <rect width="1080" height="1920" fill="#FAFAFA"/>
+  <text x="540" y="960" text-anchor="middle" font-family="system-ui" font-size="48" fill="#312E81">DeepColor Skin Analysis</text>
+</svg>

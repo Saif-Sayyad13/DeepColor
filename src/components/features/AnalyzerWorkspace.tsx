@@ -23,6 +23,7 @@ import { useModel } from '@/hooks/use-model';
 import { useTelemetry } from '@/hooks/use-telemetry';
 import { useWardrobe } from '@/hooks/use-wardrobe';
 import { useProfile } from '@/hooks/use-profile';
+import type { Gender } from '@/types';
 import { registerDefaultShortcuts, initKeyboardShortcuts } from '@/lib/shortcuts';
 import { SAMPLE_IMAGES } from '@/lib/constants';
 import type { AnalysisResult, AnalysisStage, SampleImage, OutfitRecommendation } from '@/types';
@@ -34,12 +35,17 @@ import {
   ChevronLeft,
   ChevronRight,
   Box,
+  BarChart3,
 } from 'lucide-react';
 import { ProfileSwitcher } from '@/components/features/ProfileSwitcher';
+import { AdminDashboard } from '@/components/features/AdminDashboard';
+import { useI18n } from '@/lib/i18n';
 
 export function AnalyzerWorkspace() {
+  const { t } = useI18n();
   const { activeProfile } = useProfile();
   const profileId = activeProfile?.id;
+  const userGender: Gender = (activeProfile?.gender as Gender) || 'unisex';
 
   const {
     stage,
@@ -90,11 +96,11 @@ export function AnalyzerWorkspace() {
   const [commandPaletteOpen, setCommandPaletteOpen] = React.useState(false);
   const [samples, setSamples] = React.useState<SampleImage[]>([...SAMPLE_IMAGES] as SampleImage[]);
   const [lastInferenceTime, setLastInferenceTime] = React.useState(0);
-  const [activeTab, setActiveTab] = React.useState<'skin' | 'match' | 'wardrobe' | 'occasion'>('skin');
+  const [activeTab, setActiveTab] = React.useState<'skin' | 'match' | 'wardrobe' | 'occasion' | 'admin'>('skin');
   const [bestOutfit, setBestOutfit] = React.useState<OutfitRecommendation | null>(null);
 
   // Wrapper function for Tabs compatibility
-  const handleTabChange = (value: string) => setActiveTab(value as 'skin' | 'match' | 'wardrobe' | 'occasion');
+  const handleTabChange = (value: string) => setActiveTab(value as 'skin' | 'match' | 'wardrobe' | 'occasion' | 'admin');
 
   // Wrap setFilters to accept Partial<HistoryFilters>
   const handleFiltersChange = React.useCallback((partialFilters: Partial<typeof filters>) => {
@@ -183,10 +189,11 @@ export function AnalyzerWorkspace() {
   const stats = getStats();
 
   const tabs = [
-    { id: 'skin', label: 'Skin Analysis', icon: LayoutDashboard },
-    { id: 'match', label: 'Match Garment', icon: Shirt },
-    { id: 'wardrobe', label: 'My Wardrobe', icon: Box },
-    { id: 'occasion', label: 'Occasion Outfits', icon: Sparkles },
+    { id: 'skin', label: t('nav.skinAnalysis'), icon: LayoutDashboard },
+    { id: 'match', label: t('nav.matchGarment'), icon: Shirt },
+    { id: 'wardrobe', label: t('nav.myWardrobe'), icon: Box },
+    { id: 'occasion', label: t('nav.occasionOutfits'), icon: Sparkles },
+    { id: 'admin', label: 'Admin', icon: BarChart3 },
   ];
 
   return (
@@ -264,8 +271,8 @@ export function AnalyzerWorkspace() {
             <Card className="overflow-hidden">
               <div className="p-6">
                 <div className="mb-6">
-                  <h1 className="text-3xl font-bold text-fg tracking-tight">Analyze Skin Tone</h1>
-                  <p className="text-fg-muted mt-1">Upload a photo or use your camera to get personalized color recommendations</p>
+                  <h1 className="text-3xl font-bold text-fg tracking-tight">{t('skinAnalysis.title')}</h1>
+                  <p className="text-fg-muted mt-1">{t('skinAnalysis.subtitle')}</p>
                 </div>
 
                 <ImageUploader
@@ -309,7 +316,7 @@ export function AnalyzerWorkspace() {
                   <div className="p-6">
                     <div className="flex items-center justify-between mb-6">
                       <div>
-                        <h2 className="text-xl font-semibold text-fg">Your Color Palette</h2>
+                        <h2 className="text-xl font-semibold text-fg">{t('skinAnalysis.resultsTitle')}</h2>
                         <p className="text-fg-muted text-sm mt-0.5">
                           Based on <ToneBadge skinTone={result.skinDepth} size="sm" showConfidence={result.confidence} />
                         </p>
@@ -325,7 +332,7 @@ export function AnalyzerWorkspace() {
                         </Button>
                         <Button variant="secondary" size="sm" onClick={reset} className="gap-1">
                           <svg className="h-4 w-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15"/></svg>
-                          New Analysis
+                          {t('skinAnalysis.newAnalysis')}
                         </Button>
                       </div>
                     </div>
@@ -369,10 +376,8 @@ export function AnalyzerWorkspace() {
             <Card className="overflow-hidden">
               <div className="p-6">
                 <div className="mb-6">
-                  <h1 className="text-3xl font-bold text-fg tracking-tight">Match a Garment</h1>
-                  <p className="text-fg-muted mt-1">
-                    Upload a shirt or pant photo, pick a color, or choose from your wardrobe to find perfect matches
-                  </p>
+                  <h1 className="text-3xl font-bold text-fg tracking-tight">{t('matchGarment.title')}</h1>
+                  <p className="text-fg-muted mt-1">{t('matchGarment.subtitle')}</p>
                 </div>
 
                 <MatchGarment
@@ -394,8 +399,8 @@ export function AnalyzerWorkspace() {
             <Card className="overflow-hidden">
               <div className="p-6">
                 <div className="mb-6">
-                  <h1 className="text-3xl font-bold text-fg tracking-tight">My Wardrobe</h1>
-                  <p className="text-fg-muted mt-1">Manage your digital closet - upload shirts, pants, layers, and footwear</p>
+                  <h1 className="text-3xl font-bold text-fg tracking-tight">{t('wardrobe.title')}</h1>
+                  <p className="text-fg-muted mt-1">{t('wardrobe.subtitle')}</p>
                 </div>
 
                 <Wardrobe
@@ -413,10 +418,8 @@ export function AnalyzerWorkspace() {
             <Card className="overflow-hidden">
               <div className="p-6">
                 <div className="mb-6">
-                  <h1 className="text-3xl font-bold text-fg tracking-tight">Occasion Outfits</h1>
-                  <p className="text-fg-muted mt-1">
-                    Generate complete outfit recommendations from your wardrobe for any occasion
-                  </p>
+                  <h1 className="text-3xl font-bold text-fg tracking-tight">{t('occasion.title')}</h1>
+                  <p className="text-fg-muted mt-1">{t('occasion.subtitle')}</p>
                 </div>
 
                 <OccasionOutfits
@@ -424,9 +427,19 @@ export function AnalyzerWorkspace() {
                   skinDepth={result?.skinDepth || 'sand'}
                   undertone={result?.undertone || 'neutral'}
                   contrastLevel={result?.contrastLevel || 'medium'}
+                  gender={userGender}
                 />
               </div>
             </Card>
+          </div>
+        </TabsContent>
+
+        {/* Admin Tab */}
+        <TabsContent value="admin" className={activeTab === 'admin' ? 'block' : 'hidden'}>
+          <div className="space-y-6">
+            <div className="p-6">
+              <AdminDashboard />
+            </div>
           </div>
         </TabsContent>
         </main>

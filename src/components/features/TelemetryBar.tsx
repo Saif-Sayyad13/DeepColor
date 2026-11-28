@@ -4,6 +4,7 @@ import * as React from 'react';
 import { Shield, Cpu, Zap, Database, CheckCircle } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import { Badge } from '@/components/ui/badge';
+import { useI18n } from '@/lib/i18n';
 
 interface TelemetryBarProps {
   modelLoaded: boolean;
@@ -22,6 +23,7 @@ export function TelemetryBar({
   modelCached,
   className,
 }: TelemetryBarProps) {
+  const { t } = useI18n();
   const [expanded, setExpanded] = React.useState(false);
 
   return (
@@ -48,7 +50,7 @@ export function TelemetryBar({
         {/* Privacy Badge */}
         <div className="flex items-center gap-1.5 text-brand">
           <Shield className="h-4 w-4 flex-shrink-0" />
-          <span className="text-xs font-medium hidden sm:inline">100% Private</span>
+          <span className="text-xs font-medium hidden sm:inline">{t('telemetry.private')}</span>
         </div>
 
         {/* Compute Backend */}
@@ -68,14 +70,14 @@ export function TelemetryBar({
           className="gap-1 px-2 py-0.5 text-xs"
         >
           <Cpu className="h-3 w-3" />
-          {modelLoaded ? 'Model Ready' : 'Loading...'}
+          {modelLoaded ? t('telemetry.modelReady') : t('telemetry.loading')}
         </Badge>
 
         {/* Cached Indicator */}
         {modelCached && (
           <Badge variant="outline" className="gap-1 px-2 py-0.5 text-xs">
             <Database className="h-3 w-3" />
-            Cached
+            {t('telemetry.cached')}
           </Badge>
         )}
 
@@ -101,37 +103,37 @@ export function TelemetryBar({
         <div className="mt-2 rounded-xl border border-border bg-canvas-elevated shadow-xl p-4 min-w-[320px] animate-in fade-in slide-in-from-bottom-2">
           <div className="grid grid-cols-2 gap-3 text-sm">
             <div>
-              <span className="text-fg-subtle">Model Load Time</span>
+              <span className="text-fg-subtle">{t('telemetry.modelLoadTime')}</span>
               <p className="font-mono tabular-nums text-fg">{modelLoadTime.toFixed(0)}ms</p>
             </div>
             <div>
-              <span className="text-fg-subtle">Last Inference</span>
+              <span className="text-fg-subtle">{t('telemetry.lastInference')}</span>
               <p className="font-mono tabular-nums text-fg">
                 {lastInferenceTime > 0 ? `${lastInferenceTime.toFixed(0)}ms` : '—'}
               </p>
             </div>
             <div>
-              <span className="text-fg-subtle">Compute Backend</span>
+              <span className="text-fg-subtle">{t('telemetry.computeBackend')}</span>
               <p className="font-medium capitalize text-fg">
                 {computeBackend || '—'}
               </p>
             </div>
             <div>
-              <span className="text-fg-subtle">Model Cached</span>
+              <span className="text-fg-subtle">{t('telemetry.modelCachedLabel')}</span>
               <p className="font-medium text-fg">
                 {modelCached ? 'Yes' : 'No'}
               </p>
             </div>
             <div>
-              <span className="text-fg-subtle">Privacy</span>
+              <span className="text-fg-subtle">{t('telemetry.privacyLabel')}</span>
               <p className="font-medium text-success flex items-center gap-1">
                 <CheckCircle className="h-3 w-3" />
-                Local Only
+                {t('telemetry.localOnlyLabel')}
               </p>
             </div>
             <div>
-              <span className="text-fg-subtle">Network</span>
-              <p className="font-medium text-fg">0ms Latency</p>
+              <span className="text-fg-subtle">{t('telemetry.networkLabel')}</span>
+              <p className="font-medium text-fg">{t('telemetry.networkLatency')}</p>
             </div>
           </div>
         </div>

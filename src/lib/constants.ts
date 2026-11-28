@@ -1,3 +1,5 @@
+import type { Occasion, Gender, GarmentCategory } from '@/types';
+
 export const APP_CONFIG = {
   name: 'DeepColor',
   tagline: 'AI Fashion Stylist & Wardrobe Color-Matching',
@@ -336,6 +338,323 @@ export const LANGUAGE_LABELS: Record<Language, string> = {
   hi: 'हिंदी',
   hinglish: 'Hinglish',
 };
+
+// ---- Gender-Aware Occasion Templates ----
+export interface OccasionTemplate {
+  occasion: Occasion;
+  gender: Gender;
+  slots: Partial<Record<GarmentCategory, { color: string; name: string; tags: string[] }>>;
+}
+
+// Male occasion templates
+export const MALE_OCCASION_TEMPLATES: OccasionTemplate[] = [
+  {
+    occasion: 'college-fit',
+    gender: 'male',
+    slots: {
+      top: { color: '#4A6FA5', name: 'Denim Shirt', tags: ['casual', 'denim', 'everyday'] },
+      bottom: { color: '#1A1A1A', name: 'Black Jeans', tags: ['casual', 'jeans', 'versatile'] },
+      layer: { color: '#8B4513', name: 'Brown Bomber', tags: ['casual', 'jacket', 'layer'] },
+      footwear: { color: '#FFFFFF', name: 'White Sneakers', tags: ['casual', 'sneakers', 'canvas'] },
+    },
+  },
+  {
+    occasion: 'placement-interview',
+    gender: 'male',
+    slots: {
+      top: { color: '#FFFFFF', name: 'White Dress Shirt', tags: ['formal', 'interview', 'crisp'] },
+      bottom: { color: '#1B2A4A', name: 'Navy Suit Pants', tags: ['formal', 'suit', 'tailored'] },
+      layer: { color: '#1B2A4A', name: 'Navy Blazer', tags: ['formal', 'blazer', 'structured'] },
+      footwear: { color: '#1A1A1A', name: 'Black Oxfords', tags: ['formal', 'leather', 'polished'] },
+    },
+  },
+  {
+    occasion: 'date-night',
+    gender: 'male',
+    slots: {
+      top: { color: '#800020', name: 'Burgundy Polo', tags: ['date', 'rich-color', 'fitted'] },
+      bottom: { color: '#1B2A4A', name: 'Navy Chinos', tags: ['smart-casual', 'chinos', 'tailored'] },
+      layer: { color: '#36454F', name: 'Charcoal Cardigan', tags: ['layer', 'knit', 'sophisticated'] },
+      footwear: { color: '#8B4513', name: 'Brown Chelsea Boots', tags: ['date', 'leather', 'polished'] },
+    },
+  },
+  {
+    occasion: 'shaadi-festive',
+    gender: 'male',
+    slots: {
+      top: { color: '#FFDB58', name: 'Kesari Silk Kurta', tags: ['festive', 'ethnic', 'silk'] },
+      bottom: { color: '#FFFFF0', name: 'Ivory Churidar', tags: ['festive', 'traditional', 'cotton-silk'] },
+      layer: { color: '#C19A6B', name: 'Camel Nehru Jacket', tags: ['festive', 'layer', 'embroidered'] },
+      footwear: { color: '#8B4513', name: 'Brown Mojaris', tags: ['festive', 'traditional', 'leather'] },
+    },
+  },
+  {
+    occasion: 'party-night-out',
+    gender: 'male',
+    slots: {
+      top: { color: '#1A1A1A', name: 'Black Silk Shirt', tags: ['party', 'bold', 'silk'] },
+      bottom: { color: '#1B2A4A', name: 'Navy Slim Pants', tags: ['party', 'slim-fit', 'modern'] },
+      layer: { color: '#1A1A1A', name: 'Leather Jacket', tags: ['party', 'edgy', 'leather'] },
+      footwear: { color: '#1A1A1A', name: 'Black Chelsea Boots', tags: ['party', 'leather', 'statement'] },
+    },
+  },
+  {
+    occasion: 'navratri',
+    gender: 'male',
+    slots: {
+      top: { color: '#FFDB58', name: 'Yellow Kurta', tags: ['navratri', 'ethnic', 'cotton'] },
+      bottom: { color: '#FFFFF0', name: 'Ivory Dhoti Pants', tags: ['navratri', 'traditional', 'comfortable'] },
+      layer: { color: '#FF9933', name: 'Orange Nehru Jacket', tags: ['navratri', 'festive', 'layer'] },
+      footwear: { color: '#D2B48C', name: 'Tan Mojaris', tags: ['navratri', 'traditional', 'comfortable'] },
+    },
+  },
+  {
+    occasion: 'diwali',
+    gender: 'male',
+    slots: {
+      top: { color: '#50C878', name: 'Emerald Kurta', tags: ['diwali', 'festive', 'silk'] },
+      bottom: { color: '#FFFFF0', name: 'Ivory Pyjama', tags: ['diwali', 'traditional', 'silk-cotton'] },
+      layer: { color: '#FFD700', name: 'Gold Embroidered Jacket', tags: ['diwali', 'festive', 'embroidered'] },
+      footwear: { color: '#8B4513', name: 'Brown Mojaris', tags: ['diwali', 'traditional', 'leather'] },
+    },
+  },
+  {
+    occasion: 'holi',
+    gender: 'male',
+    slots: {
+      top: { color: '#FFFFFF', name: 'White Kurta', tags: ['holi', 'white-base', 'cotton'] },
+      bottom: { color: '#FFFFFF', name: 'White Pants', tags: ['holi', 'white-base', 'cotton'] },
+      footwear: { color: '#4A6FA5', name: 'Old Blue Sneakers', tags: ['holi', 'waterproof', 'disposable'] },
+    },
+  },
+  {
+    occasion: 'eid',
+    gender: 'male',
+    slots: {
+      top: { color: '#FFFFF0', name: 'Ivory Sherwani', tags: ['eid', 'formal', 'embroidered'] },
+      bottom: { color: '#FFFFF0', name: 'Ivory Churidar', tags: ['eid', 'traditional', 'silk'] },
+      layer: { color: '#C19A6B', name: 'Camel Shawl', tags: ['eid', 'layer', 'wool'] },
+      footwear: { color: '#8B4513', name: 'Brown Leather Loafers', tags: ['eid', 'formal', 'leather'] },
+    },
+  },
+  {
+    occasion: 'pongal',
+    gender: 'male',
+    slots: {
+      top: { color: '#FFDB58', name: 'Yellow Angavastram', tags: ['pongal', 'traditional', 'cotton'] },
+      bottom: { color: '#FFFFF0', name: 'White Veshti', tags: ['pongal', 'traditional', 'cotton'] },
+      layer: { color: '#8B4513', name: 'Brown Angavastram', tags: ['pongal', 'layer', 'cotton'] },
+      footwear: { color: '#D2B48C', name: 'Tan Leather Sandals', tags: ['pongal', 'traditional', 'leather'] },
+    },
+  },
+  {
+    occasion: 'onam',
+    gender: 'male',
+    slots: {
+      top: { color: '#FFFFF0', name: 'White Mundu Shirt', tags: ['onam', 'traditional', 'cotton'] },
+      bottom: { color: '#FFFFF0', name: 'White Mundu', tags: ['onam', 'kasavu', 'cotton'] },
+      footwear: { color: '#D2B48C', name: 'Tan Leather Sandals', tags: ['onam', 'traditional', 'leather'] },
+    },
+  },
+];
+
+// Female occasion templates
+export const FEMALE_OCCASION_TEMPLATES: OccasionTemplate[] = [
+  {
+    occasion: 'college-fit',
+    gender: 'female',
+    slots: {
+      top: { color: '#A8D0E6', name: 'Sky Blue Top', tags: ['casual', 'light', 'cotton'] },
+      bottom: { color: '#4A6FA5', name: 'High-Waist Jeans', tags: ['casual', 'jeans', 'wide-leg'] },
+      layer: { color: '#FFB6C1', name: 'Pink Cardigan', tags: ['casual', 'layer', 'knit'] },
+      footwear: { color: '#FFFFFF', name: 'White Sneakers', tags: ['casual', 'sneakers', 'canvas'] },
+    },
+  },
+  {
+    occasion: 'placement-interview',
+    gender: 'female',
+    slots: {
+      top: { color: '#FFFFFF', name: 'White Silk Blouse', tags: ['formal', 'interview', 'silk'] },
+      bottom: { color: '#1A1A1A', name: 'Black Trousers', tags: ['formal', 'trousers', 'crepe'] },
+      layer: { color: '#1A1A1A', name: 'Black Blazer', tags: ['formal', 'blazer', 'structured'] },
+      footwear: { color: '#1A1A1A', name: 'Black Block Heels', tags: ['formal', 'heels', 'leather'] },
+    },
+  },
+  {
+    occasion: 'date-night',
+    gender: 'female',
+    slots: {
+      top: { color: '#DC143C', name: 'Crimson Wrap Top', tags: ['date', 'glow-color', 'silk'] },
+      bottom: { color: '#1A1A1A', name: 'Black Palazzo Pants', tags: ['date', 'elegant', 'flowy'] },
+      layer: { color: '#C19A6B', name: 'Camel Trench Coat', tags: ['date', 'sophisticated', 'coat'] },
+      footwear: { color: '#8B4513', name: 'Brown Ankle Boots', tags: ['date', 'heels', 'leather'] },
+    },
+  },
+  {
+    occasion: 'shaadi-festive',
+    gender: 'female',
+    slots: {
+      top: { color: '#50C878', name: 'Emerald Anarkali', tags: ['festive', 'ethnic', 'silk'] },
+      bottom: { color: '#FFFFF0', name: 'Ivory Churidar', tags: ['festive', 'traditional', 'cotton-silk'] },
+      layer: { color: '#FFD700', name: 'Gold Dupatta', tags: ['festive', 'accessory', 'embroidered'] },
+      footwear: { color: '#FFD700', name: 'Gold Juttis', tags: ['festive', 'traditional', 'embroidered'] },
+    },
+  },
+  {
+    occasion: 'party-night-out',
+    gender: 'female',
+    slots: {
+      top: { color: '#FF69B4', name: 'Hot Pink Sequin Top', tags: ['party', 'bold', 'sequin'] },
+      bottom: { color: '#1A1A1A', name: 'Black Leather Skirt', tags: ['party', 'edgy', 'leather'] },
+      layer: { color: '#1A1A1A', name: 'Black Moto Jacket', tags: ['party', 'edgy', 'leather'] },
+      footwear: { color: '#1A1A1A', name: 'Black Stilettos', tags: ['party', 'heels', 'statement'] },
+    },
+  },
+  {
+    occasion: 'navratri',
+    gender: 'female',
+    slots: {
+      top: { color: '#FFDB58', name: 'Yellow Chaniya Choli', tags: ['navratri', 'ethnic', 'cotton'] },
+      bottom: { color: '#FFDB58', name: 'Yellow Skirt', tags: ['navratri', 'traditional', 'mirror-work'] },
+      layer: { color: '#FF9933', name: 'Orange Dupatta', tags: ['navratri', 'festive', 'bandhani'] },
+      footwear: { color: '#D2B48C', name: 'Tan Mojaris', tags: ['navratri', 'traditional', 'comfortable'] },
+    },
+  },
+  {
+    occasion: 'diwali',
+    gender: 'female',
+    slots: {
+      top: { color: '#DC143C', name: 'Deep Red Saree', tags: ['diwali', 'festive', 'silk'] },
+      bottom: { color: '#DC143C', name: 'Matching Petticoat', tags: ['diwali', 'traditional', 'cotton'] },
+      layer: { color: '#FFD700', name: 'Gold Embroidered Blouse', tags: ['diwali', 'festive', 'embroidered'] },
+      footwear: { color: '#FFD700', name: 'Gold Heels', tags: ['diwali', 'festive', 'heels'] },
+    },
+  },
+  {
+    occasion: 'holi',
+    gender: 'female',
+    slots: {
+      top: { color: '#FFFFFF', name: 'White Kurta', tags: ['holi', 'white-base', 'cotton'] },
+      bottom: { color: '#FFFFFF', name: 'White Leggings', tags: ['holi', 'white-base', 'cotton'] },
+      footwear: { color: '#FFFFFF', name: 'Old White Sneakers', tags: ['holi', 'waterproof', 'disposable'] },
+    },
+  },
+  {
+    occasion: 'eid',
+    gender: 'female',
+    slots: {
+      top: { color: '#A8D0E6', name: 'Pastel Blue Anarkali', tags: ['eid', 'formal', 'chiffon'] },
+      bottom: { color: '#A8D0E6', name: 'Matching Churidar', tags: ['eid', 'traditional', 'chiffon'] },
+      layer: { color: '#FFFFF0', name: 'Ivory Organza Dupatta', tags: ['eid', 'layer', 'organza'] },
+      footwear: { color: '#C0C0C0', name: 'Silver Juttis', tags: ['eid', 'formal', 'embroidered'] },
+    },
+  },
+  {
+    occasion: 'karwa-chauth',
+    gender: 'female',
+    slots: {
+      top: { color: '#DC143C', name: 'Red Saree', tags: ['karwa-chauth', 'traditional', 'silk'] },
+      bottom: { color: '#DC143C', name: 'Matching Petticoat', tags: ['karwa-chauth', 'traditional', 'cotton'] },
+      layer: { color: '#FFD700', name: 'Gold Embroidered Blouse', tags: ['karwa-chauth', 'festive', 'heavy-work'] },
+      footwear: { color: '#FFD700', name: 'Gold Heels', tags: ['karwa-chauth', 'festive', 'heels'] },
+    },
+  },
+  {
+    occasion: 'pongal',
+    gender: 'female',
+    slots: {
+      top: { color: '#FFDB58', name: 'Yellow Silk Saree', tags: ['pongal', 'traditional', 'silk'] },
+      bottom: { color: '#FFDB58', name: 'Matching Petticoat', tags: ['pongal', 'traditional', 'cotton'] },
+      layer: { color: '#8FBC8F', name: 'Green Blouse', tags: ['pongal', 'festive', 'cotton'] },
+      footwear: { color: '#D2B48C', name: 'Tan Leather Sandals', tags: ['pongal', 'traditional', 'leather'] },
+    },
+  },
+  {
+    occasion: 'onam',
+    gender: 'female',
+    slots: {
+      top: { color: '#FFFFF0', name: 'White Kasavu Saree', tags: ['onam', 'kasavu', 'cotton'] },
+      bottom: { color: '#FFFFF0', name: 'White Petticoat', tags: ['onam', 'traditional', 'cotton'] },
+      layer: { color: '#FFD700', name: 'Gold Border Blouse', tags: ['onam', 'kasavu', 'silk'] },
+      footwear: { color: '#D2B48C', name: 'Tan Leather Sandals', tags: ['onam', 'traditional', 'leather'] },
+    },
+  },
+];
+
+export const ALL_OCCASION_TEMPLATES = [...MALE_OCCASION_TEMPLATES, ...FEMALE_OCCASION_TEMPLATES];
+
+// ---- Catalog Items (Store Suggestions) ----
+export interface CatalogItem {
+  id: string;
+  name: string;
+  category: GarmentCategory;
+  gender: Gender[];
+  hex: string;
+  priceRangeINR: { min: number; max: number };
+  tags: string[];
+  buyUrl?: string;
+}
+
+export const CATALOG_ITEMS: CatalogItem[] = [
+  // MALE TOPS
+  { id: 'cat-m-top-1', name: 'White Oxford Shirt', category: 'top', gender: ['male', 'unisex'], hex: '#FFFFFF', priceRangeINR: { min: 800, max: 2500 }, tags: ['formal', 'office', 'crisp', 'versatile'] },
+  { id: 'cat-m-top-2', name: 'Navy Polo', category: 'top', gender: ['male', 'unisex'], hex: '#1B2A4A', priceRangeINR: { min: 600, max: 2000 }, tags: ['smart-casual', 'polo', 'everyday'] },
+  { id: 'cat-m-top-3', name: 'Black Crewneck Tee', category: 'top', gender: ['male', 'unisex'], hex: '#1A1A1A', priceRangeINR: { min: 400, max: 1500 }, tags: ['casual', 'basic', 'layering'] },
+  { id: 'cat-m-top-4', name: 'Olive Utility Shirt', category: 'top', gender: ['male'], hex: '#6B8E23', priceRangeINR: { min: 1000, max: 3000 }, tags: ['casual', 'utility', 'outdoor'] },
+  { id: 'cat-m-top-5', name: 'Burgundy Sweater', category: 'top', gender: ['male', 'unisex'], hex: '#800020', priceRangeINR: { min: 1500, max: 4000 }, tags: ['winter', 'knit', 'rich-color'] },
+  { id: 'cat-m-top-6', name: 'Mustard Kurta', category: 'top', gender: ['male'], hex: '#FFDB58', priceRangeINR: { min: 1200, max: 3500 }, tags: ['festive', 'ethnic', 'cotton-silk'] },
+  { id: 'cat-m-top-7', name: 'Charcoal Henley', category: 'top', gender: ['male'], hex: '#36454F', priceRangeINR: { min: 800, max: 2500 }, tags: ['casual', 'henley', 'textured'] },
+  { id: 'cat-m-top-8', name: 'Nehru Jacket', category: 'top', gender: ['male'], hex: '#8B4513', priceRangeINR: { min: 2000, max: 6000 }, tags: ['ethnic', 'layer', 'structured'] },
+
+  // FEMALE TOPS
+  { id: 'cat-f-top-1', name: 'White Silk Blouse', category: 'top', gender: ['female', 'unisex'], hex: '#FFFFFF', priceRangeINR: { min: 1000, max: 3500 }, tags: ['formal', 'office', 'silk', 'versatile'] },
+  { id: 'cat-f-top-2', name: 'Emerald Kurti', category: 'top', gender: ['female'], hex: '#50C878', priceRangeINR: { min: 1200, max: 4000 }, tags: ['festive', 'ethnic', 'cotton-silk'] },
+  { id: 'cat-f-top-3', name: 'Pastel Pink Saree Blouse', category: 'top', gender: ['female'], hex: '#FFB6C1', priceRangeINR: { min: 800, max: 2500 }, tags: ['festive', 'ethnic', 'silk'] },
+  { id: 'cat-f-top-4', name: 'Black Blazer', category: 'top', gender: ['female', 'unisex'], hex: '#1A1A1A', priceRangeINR: { min: 2000, max: 6000 }, tags: ['formal', 'blazer', 'structured'] },
+  { id: 'cat-f-top-5', name: 'Satin Ivory Top', category: 'top', gender: ['female'], hex: '#FFFFF0', priceRangeINR: { min: 1200, max: 3500 }, tags: ['formal', 'satin', 'evening'] },
+  { id: 'cat-f-top-6', name: 'Rust Crop Top', category: 'top', gender: ['female'], hex: '#E2725B', priceRangeINR: { min: 600, max: 2000 }, tags: ['casual', 'crop', 'cotton'] },
+  { id: 'cat-f-top-7', name: 'Crimson Wrap Top', category: 'top', gender: ['female'], hex: '#DC143C', priceRangeINR: { min: 1000, max: 3000 }, tags: ['date', 'glow-color', 'silk'] },
+  { id: 'cat-f-top-8', name: 'Hot Pink Sequin Top', category: 'top', gender: ['female'], hex: '#FF69B4', priceRangeINR: { min: 1500, max: 4000 }, tags: ['party', 'bold', 'sequin'] },
+
+  // MALE BOTTOMS
+  { id: 'cat-m-bottom-1', name: 'Navy Suit Trousers', category: 'bottom', gender: ['male', 'unisex'], hex: '#1B2A4A', priceRangeINR: { min: 1500, max: 4000 }, tags: ['formal', 'suit', 'tailored'] },
+  { id: 'cat-m-bottom-2', name: 'Charcoal Wool Pants', category: 'bottom', gender: ['male', 'unisex'], hex: '#36454F', priceRangeINR: { min: 1500, max: 4000 }, tags: ['formal', 'wool', 'office'] },
+  { id: 'cat-m-bottom-3', name: 'Khaki Chinos', category: 'bottom', gender: ['male', 'unisex'], hex: '#C3B091', priceRangeINR: { min: 1000, max: 3000 }, tags: ['smart-casual', 'chinos', 'versatile'] },
+  { id: 'cat-m-bottom-4', name: 'Indigo Denim Jeans', category: 'bottom', gender: ['male', 'unisex'], hex: '#4A6FA5', priceRangeINR: { min: 1200, max: 3500 }, tags: ['casual', 'denim', 'everyday'] },
+  { id: 'cat-m-bottom-5', name: 'Black Jeans', category: 'bottom', gender: ['male', 'unisex'], hex: '#1A1A1A', priceRangeINR: { min: 1000, max: 3000 }, tags: ['casual', 'jeans', 'versatile'] },
+  { id: 'cat-m-bottom-6', name: 'Olive Cargo Pants', category: 'bottom', gender: ['male'], hex: '#6B8E23', priceRangeINR: { min: 1200, max: 3500 }, tags: ['casual', 'cargo', 'utility'] },
+  { id: 'cat-m-bottom-7', name: 'Ivory Churidar', category: 'bottom', gender: ['male'], hex: '#FFFFF0', priceRangeINR: { min: 800, max: 2500 }, tags: ['ethnic', 'festive', 'cotton-silk'] },
+  { id: 'cat-m-bottom-8', name: 'Beige Linen Pants', category: 'bottom', gender: ['male', 'unisex'], hex: '#DCC896', priceRangeINR: { min: 1500, max: 4000 }, tags: ['summer', 'linen', 'breathable'] },
+
+  // FEMALE BOTTOMS
+  { id: 'cat-f-bottom-1', name: 'Black Formal Trousers', category: 'bottom', gender: ['female', 'unisex'], hex: '#1A1A1A', priceRangeINR: { min: 1500, max: 4000 }, tags: ['formal', 'trousers', 'crepe'] },
+  { id: 'cat-f-bottom-2', name: 'Ivory Palazzo Pants', category: 'bottom', gender: ['female'], hex: '#FFFFF0', priceRangeINR: { min: 1200, max: 3500 }, tags: ['ethnic', 'palazzo', 'flowy'] },
+  { id: 'cat-f-bottom-3', name: 'High-Waist Wide-Leg Jeans', category: 'bottom', gender: ['female', 'unisex'], hex: '#4A6FA5', priceRangeINR: { min: 1500, max: 4000 }, tags: ['casual', 'jeans', 'wide-leg'] },
+  { id: 'cat-f-bottom-4', name: 'Olive Green Skirt', category: 'bottom', gender: ['female'], hex: '#6B8E23', priceRangeINR: { min: 1000, max: 3000 }, tags: ['casual', 'skirt', 'cotton'] },
+  { id: 'cat-f-bottom-5', name: 'Black Leather Skirt', category: 'bottom', gender: ['female'], hex: '#1A1A1A', priceRangeINR: { min: 2000, max: 5000 }, tags: ['party', 'edgy', 'leather'] },
+  { id: 'cat-f-bottom-6', name: 'Crimson Palazzo', category: 'bottom', gender: ['female'], hex: '#DC143C', priceRangeINR: { min: 1200, max: 3500 }, tags: ['date', 'glow-color', 'flowy'] },
+  { id: 'cat-f-bottom-7', name: 'Gold Tissue Skirt', category: 'bottom', gender: ['female'], hex: '#FFD700', priceRangeINR: { min: 2000, max: 5000 }, tags: ['festive', 'party', 'tissue'] },
+
+  // LAYERS (UNISEX)
+  { id: 'cat-layer-1', name: 'Navy Blazer', category: 'layer', gender: ['male', 'female', 'unisex'], hex: '#1B2A4A', priceRangeINR: { min: 3000, max: 8000 }, tags: ['formal', 'blazer', 'structured', 'versatile'] },
+  { id: 'cat-layer-2', name: 'Camel Overcoat', category: 'layer', gender: ['male', 'female', 'unisex'], hex: '#C19A6B', priceRangeINR: { min: 4000, max: 12000 }, tags: ['winter', 'coat', 'wool', 'sophisticated'] },
+  { id: 'cat-layer-3', name: 'Gray Cardigan', category: 'layer', gender: ['male', 'female', 'unisex'], hex: '#808080', priceRangeINR: { min: 1500, max: 4000 }, tags: ['casual', 'knit', 'layering'] },
+  { id: 'cat-layer-4', name: 'Denim Jacket', category: 'layer', gender: ['male', 'female', 'unisex'], hex: '#4A6FA5', priceRangeINR: { min: 2000, max: 5000 }, tags: ['casual', 'jacket', 'denim'] },
+  { id: 'cat-layer-5', name: 'Leather Bomber', category: 'layer', gender: ['male', 'female', 'unisex'], hex: '#1A1A1A', priceRangeINR: { min: 4000, max: 10000 }, tags: ['edgy', 'leather', 'party'] },
+  { id: 'cat-layer-6', name: 'Black Moto Jacket', category: 'layer', gender: ['male', 'female', 'unisex'], hex: '#1A1A1A', priceRangeINR: { min: 3000, max: 8000 }, tags: ['edgy', 'leather', 'party'] },
+  { id: 'cat-layer-7', name: 'Gold Embroidered Jacket', category: 'layer', gender: ['male', 'female'], hex: '#FFD700', priceRangeINR: { min: 3000, max: 8000 }, tags: ['festive', 'embroidered', 'celebration'] },
+  { id: 'cat-layer-8', name: 'Trench Coat', category: 'layer', gender: ['male', 'female', 'unisex'], hex: '#C19A6B', priceRangeINR: { min: 4000, max: 12000 }, tags: ['classic', 'coat', 'rain'] },
+
+  // FOOTWEAR (UNISEX)
+  { id: 'cat-foot-1', name: 'Black Oxfords', category: 'footwear', gender: ['male', 'unisex'], hex: '#1A1A1A', priceRangeINR: { min: 2500, max: 7000 }, tags: ['formal', 'leather', 'polished', 'interview'] },
+  { id: 'cat-foot-2', name: 'Brown Loafers', category: 'footwear', gender: ['male', 'unisex'], hex: '#8B4513', priceRangeINR: { min: 2000, max: 6000 }, tags: ['formal', 'leather', 'versatile'] },
+  { id: 'cat-foot-3', name: 'White Leather Sneakers', category: 'footwear', gender: ['male', 'female', 'unisex'], hex: '#FFFFFF', priceRangeINR: { min: 2000, max: 6000 }, tags: ['casual', 'sneakers', 'clean'] },
+  { id: 'cat-foot-4', name: 'Tan Desert Boots', category: 'footwear', gender: ['male', 'unisex'], hex: '#D2B48C', priceRangeINR: { min: 2500, max: 7000 }, tags: ['smart-casual', 'boots', 'suede'] },
+  { id: 'cat-foot-5', name: 'Black Block Heels', category: 'footwear', gender: ['female', 'unisex'], hex: '#1A1A1A', priceRangeINR: { min: 1500, max: 4500 }, tags: ['formal', 'heels', 'comfortable'] },
+  { id: 'cat-foot-6', name: 'Gold Juttis', category: 'footwear', gender: ['female', 'male'], hex: '#FFD700', priceRangeINR: { min: 1500, max: 4000 }, tags: ['festive', 'traditional', 'embroidered'] },
+  { id: 'cat-foot-7', name: 'Brown Mojaris', category: 'footwear', gender: ['male', 'female'], hex: '#8B4513', priceRangeINR: { min: 1200, max: 3500 }, tags: ['ethnic', 'traditional', 'leather'] },
+  { id: 'cat-foot-8', name: 'Black Chelsea Boots', category: 'footwear', gender: ['male', 'female', 'unisex'], hex: '#1A1A1A', priceRangeINR: { min: 3000, max: 8000 }, tags: ['edgy', 'boots', 'leather'] },
+];
 
 // PWA
 export const PWA_CONFIG = {

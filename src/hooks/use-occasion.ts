@@ -1,5 +1,5 @@
 import { useState, useCallback, useEffect } from 'react';
-import type { OutfitRecommendation, Occasion, GarmentItem, SkinDepth, Undertone, ContrastLevel } from '@/types';
+import type { OutfitRecommendation, Occasion, GarmentItem, SkinDepth, Undertone, ContrastLevel, Gender } from '@/types';
 import { generateOutfitRecommendations } from '@/lib/outfit-engine';
 import { OCCASIONS, OCCASION_ORDER } from '@/lib/constants';
 
@@ -21,7 +21,8 @@ export function useOccasion(
   wardrobeItems: GarmentItem[],
   skinDepth: SkinDepth,
   undertone: Undertone,
-  contrastLevel: ContrastLevel
+  contrastLevel: ContrastLevel,
+  gender: Gender = 'unisex'
 ) {
   const [state, setState] = useState<OccasionState>(initialState);
 
@@ -48,6 +49,7 @@ export function useOccasion(
         undertone,
         contrastLevel,
         state.selectedOccasion,
+        gender,
         5
       );
 
@@ -64,7 +66,7 @@ export function useOccasion(
         error: 'Failed to generate outfit recommendations',
       }));
     }
-  }, [wardrobeItems, skinDepth, undertone, contrastLevel, state.selectedOccasion]);
+  }, [wardrobeItems, skinDepth, undertone, contrastLevel, state.selectedOccasion, gender]);
 
   // Clear recommendations
   const clearRecommendations = useCallback(() => {

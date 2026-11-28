@@ -4,12 +4,23 @@ import * as React from 'react';
 import { cn } from '@/lib/utils';
 import { ANALYSIS_STAGES } from '@/lib/constants';
 import type { AnalysisStage } from '@/hooks/use-analyzer';
+import { useI18n } from '@/lib/i18n';
 
 interface LoadingAnalyzerProps {
   stage: AnalysisStage;
   progress: number;
   className?: string;
 }
+
+// Map stage IDs to translation keys
+const stageTranslationKeys: Record<AnalysisStage, { label: string; description: string }> = {
+  load: { label: 'skinAnalysis.loadingModel', description: 'skinAnalysis.loadingModel' },
+  detect: { label: 'skinAnalysis.detectingFace', description: 'skinAnalysis.detectingFace' },
+  preprocess: { label: 'skinAnalysis.preprocessing', description: 'skinAnalysis.preprocessing' },
+  infer: { label: 'skinAnalysis.analyzing', description: 'skinAnalysis.analyzing' },
+  palette: { label: 'skinAnalysis.generatingPalette', description: 'skinAnalysis.generatingPalette' },
+  complete: { label: 'skinAnalysis.completeStage', description: 'skinAnalysis.complete' },
+};
 
 const stageIcons: Record<AnalysisStage, React.ReactNode> = {
   load: (
@@ -60,6 +71,7 @@ const stageIcons: Record<AnalysisStage, React.ReactNode> = {
 };
 
 export function LoadingAnalyzer({ stage, progress, className }: LoadingAnalyzerProps) {
+  const { t } = useI18n();
   const currentStageIndex = ANALYSIS_STAGES.findIndex(s => s.id === stage);
 
   return (
@@ -78,6 +90,7 @@ export function LoadingAnalyzer({ stage, progress, className }: LoadingAnalyzerP
           const isComplete = index < currentStageIndex;
           const isCurrent = index === currentStageIndex;
           const isPending = index > currentStageIndex;
+          const translations = stageTranslationKeys[stageInfo.id as AnalysisStage];
 
           return (
             <div
@@ -121,7 +134,7 @@ export function LoadingAnalyzer({ stage, progress, className }: LoadingAnalyzerP
                     isCurrent && 'text-brand',
                     isPending && 'text-fg-subtle'
                   )}>
-                    {stageInfo.label}
+                    {t(translations.label as any)}
                   </span>
                   {isCurrent && (
                     <span className="text-xs font-mono tabular-nums text-brand">
@@ -135,7 +148,7 @@ export function LoadingAnalyzer({ stage, progress, className }: LoadingAnalyzerP
                   isCurrent && 'text-brand/80',
                   isPending && 'text-fg-subtle'
                 )}>
-                  {stageInfo.description}
+                  {t(translations.description as any)}
                 </p>
               </div>
 

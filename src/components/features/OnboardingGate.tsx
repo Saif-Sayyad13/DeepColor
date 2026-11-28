@@ -20,6 +20,7 @@ import {
 } from 'lucide-react';
 import { OTP_CONFIG } from '@/lib/constants';
 import { validateName, validateEmail, validatePhone } from '@/hooks/use-profile';
+import { useI18n } from '@/lib/i18n';
 
 interface OnboardingGateProps {
   onComplete: (profileId: string) => void;
@@ -27,6 +28,7 @@ interface OnboardingGateProps {
 }
 
 export function OnboardingGate({ onComplete, isOpen }: OnboardingGateProps) {
+  const { t } = useI18n();
   const { state, updateField, validateStep, nextStep, prevStep, setPath, reset } = useOnboarding();
   const { addProfile, sendOtp, verifyOtp, resendOtp, switchProfile } = useProfile();
   const [submitting, setSubmitting] = React.useState(false);
@@ -150,16 +152,16 @@ export function OnboardingGate({ onComplete, isOpen }: OnboardingGateProps) {
         <Sparkles className="w-10 h-10 text-brand" />
       </div>
       <div>
-        <h1 className="text-3xl font-bold text-fg">Welcome to DeepColor</h1>
-        <p className="text-fg-muted mt-2 text-lg">Your AI Fashion Stylist & Wardrobe Color-Matching</p>
+        <h1 className="text-3xl font-bold text-fg">{t('onboarding.welcomeTitle')}</h1>
+        <p className="text-fg-muted mt-2 text-lg">{t('onboarding.welcomeSubtitle')}</p>
       </div>
       <p className="text-fg-muted max-w-md mx-auto">
-        Discover colors that make you glow. Build your digital wardrobe. Get outfit recommendations for every occasion.
+        {t('onboarding.welcomeDescription')}
         <br /><br />
-        <span className="text-sm text-success">100% Private • Local Processing • No Server</span>
+        <span className="text-sm text-success">{t('onboarding.privacyNote')}</span>
       </p>
       <Button size="lg" className="w-full max-w-xs" onClick={nextStep}>
-        Get Started <ArrowRight className="w-4 h-4 ml-2" />
+        {t('onboarding.getStarted')} <ArrowRight className="w-4 h-4 ml-2" />
       </Button>
     </div>
   );
@@ -167,8 +169,8 @@ export function OnboardingGate({ onComplete, isOpen }: OnboardingGateProps) {
   const renderChoosePath = () => (
     <div className="space-y-6">
       <div className="text-center">
-        <h2 className="text-2xl font-semibold text-fg">How would you like to start?</h2>
-        <p className="text-fg-muted mt-1">Try a demo or create your profile</p>
+        <h2 className="text-2xl font-semibold text-fg">{t('onboarding.choosePathTitle')}</h2>
+        <p className="text-fg-muted mt-1">{t('onboarding.choosePathSubtitle')}</p>
       </div>
 
       <div className="grid gap-4">
@@ -183,8 +185,8 @@ export function OnboardingGate({ onComplete, isOpen }: OnboardingGateProps) {
               <User className="w-6 h-6 text-blue-600 dark:text-blue-400" />
             </div>
             <div>
-              <div className="font-medium text-fg">Explore Demo — Male</div>
-              <div className="text-sm text-fg-muted">Aarav&apos;s profile: Honey depth, Warm undertone</div>
+              <div className="font-medium text-fg">{t('onboarding.exploreDemoMale')}</div>
+              <div className="text-sm text-fg-muted">{t('onboarding.exploreDemoMaleDesc')}</div>
             </div>
           </div>
           <ChevronRight className="w-5 h-5 text-fg-muted self-end mr-2" />
@@ -201,8 +203,8 @@ export function OnboardingGate({ onComplete, isOpen }: OnboardingGateProps) {
               <User className="w-6 h-6 text-pink-600 dark:text-pink-400" />
             </div>
             <div>
-              <div className="font-medium text-fg">Explore Demo — Female</div>
-              <div className="text-sm text-fg-muted">Ananya&apos;s profile: Caramel depth, Olive undertone</div>
+              <div className="font-medium text-fg">{t('onboarding.exploreDemoFemale')}</div>
+              <div className="text-sm text-fg-muted">{t('onboarding.exploreDemoFemaleDesc')}</div>
             </div>
           </div>
           <ChevronRight className="w-5 h-5 text-fg-muted self-end mr-2" />
@@ -219,8 +221,8 @@ export function OnboardingGate({ onComplete, isOpen }: OnboardingGateProps) {
               <Sparkles className="w-6 h-6 text-brand" />
             </div>
             <div>
-              <div className="font-medium text-fg">Create Your Profile</div>
-              <div className="text-sm text-fg-muted">Save your analyses, wardrobe & preferences</div>
+              <div className="font-medium text-fg">{t('onboarding.createProfileBtn')}</div>
+              <div className="text-sm text-fg-muted">{t('onboarding.createProfileDesc')}</div>
             </div>
           </div>
           <ChevronRight className="w-5 h-5 text-fg-muted self-end mr-2" />
@@ -228,7 +230,7 @@ export function OnboardingGate({ onComplete, isOpen }: OnboardingGateProps) {
       </div>
 
       <Button variant="ghost" onClick={prevStep} className="w-full">
-        <ArrowLeft className="w-4 h-4 mr-2" /> Back
+        <ArrowLeft className="w-4 h-4 mr-2" /> {t('onboarding.back')}
       </Button>
     </div>
   );
@@ -236,19 +238,19 @@ export function OnboardingGate({ onComplete, isOpen }: OnboardingGateProps) {
   const renderCreateProfile = () => (
     <div className="space-y-6">
       <div className="text-center">
-        <h2 className="text-2xl font-semibold text-fg">Create Your Profile</h2>
-        <p className="text-fg-muted mt-1">Your data stays on your device. No server, no tracking.</p>
+        <h2 className="text-2xl font-semibold text-fg">{t('onboarding.createProfileTitle')}</h2>
+        <p className="text-fg-muted mt-1">{t('onboarding.createProfileSubtitle')}</p>
       </div>
 
       <div className="space-y-4">
         <div>
-          <Label htmlFor="name" className="text-sm font-medium text-fg">Full Name</Label>
+          <Label htmlFor="name" className="text-sm font-medium text-fg">{t('onboarding.nameLabel')}</Label>
           <Input
             id="name"
             value={state.formData.name}
             onChange={e => updateField('name', e.target.value)}
             onBlur={() => validateName(state.formData.name)}
-            placeholder="Enter your name"
+            placeholder={t('onboarding.namePlaceholder')}
             autoComplete="name"
             aria-invalid={!!state.errors.name}
             aria-describedby={state.errors.name ? 'name-error' : undefined}
@@ -260,14 +262,14 @@ export function OnboardingGate({ onComplete, isOpen }: OnboardingGateProps) {
         </div>
 
         <div>
-          <Label htmlFor="email" className="text-sm font-medium text-fg">Email</Label>
+          <Label htmlFor="email" className="text-sm font-medium text-fg">{t('onboarding.emailLabel')}</Label>
           <Input
             id="email"
             type="email"
             value={state.formData.email}
             onChange={e => updateField('email', e.target.value)}
             onBlur={() => validateEmail(state.formData.email)}
-            placeholder="you@example.com"
+            placeholder={t('onboarding.emailPlaceholder')}
             autoComplete="email"
             aria-invalid={!!state.errors.email}
             aria-describedby={state.errors.email ? 'email-error' : undefined}
@@ -280,7 +282,7 @@ export function OnboardingGate({ onComplete, isOpen }: OnboardingGateProps) {
         <div>
           <Label htmlFor="phone" className="text-sm font-medium text-fg">
             <span className="flex items-center gap-1">
-              Mobile (Optional)
+              {t('onboarding.phoneLabel')}
               <span className="text-xs text-fg-muted">+91</span>
             </span>
           </Label>
@@ -294,7 +296,7 @@ export function OnboardingGate({ onComplete, isOpen }: OnboardingGateProps) {
                 updateField('phone', cleaned);
               }}
               onBlur={() => state.formData.phone && validatePhone(state.formData.phone)}
-              placeholder="XXXXXXXXXX"
+              placeholder={t('onboarding.phonePlaceholder')}
               inputMode="numeric"
               className="pl-10"
               aria-invalid={!!state.errors.phone}
@@ -305,11 +307,11 @@ export function OnboardingGate({ onComplete, isOpen }: OnboardingGateProps) {
           {state.errors.phone && (
             <p id="phone-error" className="mt-1 text-sm text-error" role="alert">{state.errors.phone}</p>
           )}
-          <p className="text-xs text-fg-muted mt-1">We&apos;ll send a 6-digit OTP to verify. No password needed.</p>
+          <p className="text-xs text-fg-muted mt-1">{t('onboarding.phoneHint')}</p>
         </div>
 
         <div>
-          <Label className="text-sm font-medium text-fg">Gender / Style</Label>
+          <Label className="text-sm font-medium text-fg">{t('onboarding.genderLabel')}</Label>
           <div className="grid grid-cols-3 gap-3 mt-2" role="radiogroup" aria-label="Gender">
             {(['male', 'female', 'unisex'] as const).map(g => (
               <Button
@@ -320,7 +322,7 @@ export function OnboardingGate({ onComplete, isOpen }: OnboardingGateProps) {
                 onClick={() => updateField('gender', g)}
                 className="capitalize"
               >
-                {g === 'male' ? 'Male' : g === 'female' ? 'Female' : 'Unisex / All'}
+                {g === 'male' ? t('onboarding.genderMale') : g === 'female' ? t('onboarding.genderFemale') : t('onboarding.genderUnisex')}
               </Button>
             ))}
           </div>
@@ -337,8 +339,7 @@ export function OnboardingGate({ onComplete, isOpen }: OnboardingGateProps) {
             aria-invalid={!!state.errors.consent}
           />
           <Label htmlFor="consent" className="text-sm text-fg mt-1">
-            I agree to the <a href="/privacy" className="underline hover:text-brand" target="_blank" rel="noopener">Privacy Note</a>.
-            My photos and data stay on my device.{' '}
+            {t('onboarding.consentLabel')}
             <Shield className="w-3.5 h-3.5 inline text-success" />
           </Label>
         </div>
@@ -349,10 +350,10 @@ export function OnboardingGate({ onComplete, isOpen }: OnboardingGateProps) {
 
       <div className="flex gap-3">
         <Button variant="outline" onClick={prevStep} className="flex-1">
-          <ArrowLeft className="w-4 h-4 mr-2" /> Back
+          <ArrowLeft className="w-4 h-4 mr-2" /> {t('onboarding.back')}
         </Button>
         <Button variant="primary" onClick={handleSubmit} disabled={submitting} className="flex-1">
-          {submitting ? <Loader2 className="w-4 h-4 animate-spin" /> : <>Continue <ArrowRight className="w-4 h-4 ml-2" /></>}
+          {submitting ? <Loader2 className="w-4 h-4 animate-spin" /> : <> {t('onboarding.continue')} <ArrowRight className="w-4 h-4 ml-2" /></>}
         </Button>
       </div>
     </div>
@@ -365,10 +366,10 @@ export function OnboardingGate({ onComplete, isOpen }: OnboardingGateProps) {
           <div className="w-16 h-16 rounded-2xl bg-success/10 flex items-center justify-center mx-auto">
             <Shield className="w-8 h-8 text-success" />
           </div>
-          <h2 className="text-2xl font-semibold text-fg">Profile Created!</h2>
+          <h2 className="text-2xl font-semibold text-fg">{t('onboarding.completeTitle')}</h2>
           <p className="text-fg-muted">No phone verification needed. Your profile is ready.</p>
           <Button variant="primary" onClick={handleSubmit} disabled={submitting} className="max-w-xs mx-auto">
-            {submitting ? <Loader2 className="w-4 h-4 animate-spin" /> : 'Enter DeepColor'}
+            {submitting ? <Loader2 className="w-4 h-4 animate-spin" /> : t('onboarding.enterDeepColor')}
           </Button>
         </div>
       );
@@ -377,13 +378,13 @@ export function OnboardingGate({ onComplete, isOpen }: OnboardingGateProps) {
     return (
       <div className="space-y-6">
         <div className="text-center">
-          <h2 className="text-2xl font-semibold text-fg">Verify Your Phone</h2>
+          <h2 className="text-2xl font-semibold text-fg">{t('onboarding.verifyPhoneTitle')}</h2>
           <p className="text-fg-muted mt-1">
-            We sent a 6-digit code to <strong>{state.formData.phone.replace(/(\d{5})(\d{5})/, '+91 $1 $2')}</strong>
+            {t('onboarding.verifyPhoneSubtitle')} <strong>{state.formData.phone.replace(/(\d{5})(\d{5})/, '+91 $1 $2')}</strong>
           </p>
         </div>
 
-        <div className="flex gap-3 justify-center" role="group" aria-label="OTP code">
+        <div className="flex gap-3 justify-center" role="group" aria-label={t('onboarding.otpDigitsLabel')}>
           {Array.from({ length: 6 }).map((_, i) => (
             <Input
               key={i}
@@ -395,7 +396,7 @@ export function OnboardingGate({ onComplete, isOpen }: OnboardingGateProps) {
               maxLength={1}
               inputMode="numeric"
               className="w-12 h-14 text-center text-2xl font-mono"
-              aria-label={`Digit ${i + 1}`}
+              aria-label={`${t('onboarding.otpDigitsLabel')} ${i + 1}`}
               autoFocus={i === 0}
             />
           ))}
@@ -404,12 +405,12 @@ export function OnboardingGate({ onComplete, isOpen }: OnboardingGateProps) {
         {state.otpState && (
           <p className="text-center text-sm text-fg-muted">
             {state.otpState.resendCooldown > 0
-              ? `Resend in ${state.otpState.resendCooldown}s`
+              ? `${t('onboarding.resendIn')} ${state.otpState.resendCooldown}s`
               : (
                 <>
                   Didn&apos;t receive it?{' '}
                   <Button variant="ghost" size="sm" onClick={handleResendOtp} className="p-0 h-auto">
-                    Resend code
+                    {t('onboarding.resendCode')}
                   </Button>
                 </>
               )}
@@ -423,17 +424,17 @@ export function OnboardingGate({ onComplete, isOpen }: OnboardingGateProps) {
             onClick={handleOtpVerify}
             disabled={otpDigits.some(d => !d) || submitting}
           >
-            {submitting ? <Loader2 className="w-4 h-4 animate-spin" /> : 'Verify & Continue'}
+            {submitting ? <Loader2 className="w-4 h-4 animate-spin" /> : t('onboarding.verifyAndContinue')}
           </Button>
           <Button variant="ghost" onClick={prevStep} className="w-full">
-            <ArrowLeft className="w-4 h-4 mr-2" /> Change number or go back
+            <ArrowLeft className="w-4 h-4 mr-2" /> {t('onboarding.changeNumber')}
           </Button>
         </div>
 
         {OTP_CONFIG.DEMO_OTP_ENABLED && state.otpPhone && state.otpState && (
           <Alert className="border-warning/30 bg-warning/5">
             <AlertDescription className="flex items-center justify-between">
-              <span className="text-sm">Demo mode: Check the toast for the OTP code</span>
+              <span className="text-sm">{t('onboarding.demoModeOTP')}</span>
               <code className="font-mono text-lg tracking-widest bg-canvas px-2 py-1 rounded">
                 {otpDigits.join('') || '••••••'}
               </code>
@@ -449,10 +450,10 @@ export function OnboardingGate({ onComplete, isOpen }: OnboardingGateProps) {
       <div className="w-20 h-20 rounded-2xl bg-success/10 flex items-center justify-center mx-auto">
         <Sparkles className="w-10 h-10 text-success" />
       </div>
-      <h2 className="text-2xl font-semibold text-fg">You&apos;re All Set!</h2>
-      <p className="text-fg-muted">Welcome to DeepColor. Let&apos;s find your colors.</p>
+      <h2 className="text-2xl font-semibold text-fg">{t('onboarding.completeTitle')}</h2>
+      <p className="text-fg-muted">{t('onboarding.completeSubtitle')}</p>
       <Button variant="primary" onClick={handleSubmit} disabled={submitting} className="max-w-xs mx-auto">
-        {submitting ? <Loader2 className="w-4 h-4 animate-spin" /> : 'Enter DeepColor'}
+        {submitting ? <Loader2 className="w-4 h-4 animate-spin" /> : t('onboarding.enterDeepColor')}
       </Button>
     </div>
   );

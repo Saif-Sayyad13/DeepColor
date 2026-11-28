@@ -27,8 +27,10 @@ import {
 } from 'lucide-react';
 import { formatPhoneDisplay } from '@/hooks/use-profile';
 import { OnboardingGate } from '@/components/features/OnboardingGate';
+import { useI18n } from '@/lib/i18n';
 
 export function ProfileSwitcher() {
+  const { t } = useI18n();
   const {
     profiles,
     activeProfile,
@@ -153,7 +155,7 @@ export function ProfileSwitcher() {
                 </div>
                 {activeProfile.isDemo && (
                   <span className="text-xs px-2 py-0.5 bg-brand/10 text-brand rounded-full">
-                    Demo
+                    {t('profile.demoBadge')}
                   </span>
                 )}
               </DropdownMenuLabel>
@@ -166,7 +168,7 @@ export function ProfileSwitcher() {
                 inset
               >
                 <Settings className="w-4 h-4" />
-                Edit Profile
+                {t('profile.editProfileMenu')}
               </DropdownMenuItem>
 
               {activeProfile.isDemo && (
@@ -176,7 +178,7 @@ export function ProfileSwitcher() {
                   inset
                 >
                   <RotateCcw className="w-4 h-4" />
-                  Reset Demo
+                  {t('profile.resetDemoMenu')}
                 </DropdownMenuItem>
               )}
 
@@ -187,11 +189,11 @@ export function ProfileSwitcher() {
                 inset
               >
                 {exportingProfileId === activeProfile.id ? (
-                  <>Exporting... <Loader2 className="w-4 h-4 animate-spin" /></>
+                  <> {t('profile.exporting')} <Loader2 className="w-4 h-4 animate-spin" /></>
                 ) : (
                   <>
                     <span className="w-4 h-4" />
-                    Export My Data
+                    {t('profile.exportDataMenu')}
                   </>
                 )}
               </DropdownMenuItem>
@@ -202,7 +204,7 @@ export function ProfileSwitcher() {
                 inset
               >
                 <Trash2 className="w-4 h-4" />
-                Delete All My Data
+                {t('profile.deleteAllData')}
               </DropdownMenuItem>
 
               <DropdownMenuSeparator />
@@ -210,7 +212,7 @@ export function ProfileSwitcher() {
           )}
 
           <DropdownMenuLabel className="px-2 py-1 text-xs font-medium text-fg-muted">
-            Switch Account
+            {t('profile.switchAccount')}
           </DropdownMenuLabel>
 
           {profiles.map(profile => (
@@ -227,7 +229,7 @@ export function ProfileSwitcher() {
               </Avatar>
               <div className="flex-1 min-w-0">
                 <p className="text-sm font-medium text-fg truncate">
-                  {profile.name} {profile.isDemo && <span className="text-xs text-fg-muted ml-1">(Demo)</span>}
+                  {profile.name} {profile.isDemo && <span className="text-xs text-fg-muted ml-1">({t('profile.demoBadge')})</span>}
                 </p>
                 <p className="text-xs text-fg-muted truncate">{profile.email}</p>
               </div>
@@ -239,7 +241,7 @@ export function ProfileSwitcher() {
 
           {profiles.length === 0 && (
             <DropdownMenuLabel className="px-2 py-2 text-center text-fg-muted">
-              No profiles yet
+              {t('profile.noProfiles')}
             </DropdownMenuLabel>
           )}
 
@@ -251,7 +253,7 @@ export function ProfileSwitcher() {
             inset
           >
             <Plus className="w-4 h-4" />
-            Add Profile / Sign In
+            {t('profile.addProfileMenu')}
           </DropdownMenuItem>
 
           {activeProfile && (
@@ -267,7 +269,7 @@ export function ProfileSwitcher() {
                 inset
               >
                 <LogOut className="w-4 h-4" />
-                Sign Out
+                {t('profile.signOut')}
               </DropdownMenuItem>
             </>
           )}
@@ -283,11 +285,11 @@ export function ProfileSwitcher() {
           aria-labelledby="edit-profile-title"
         >
           <div className="w-full max-w-md bg-canvas-elevated rounded-2xl shadow-xl p-6 animate-zoom-in">
-            <h2 id="edit-profile-title" className="text-xl font-semibold text-fg mb-4">Edit Profile</h2>
+            <h2 id="edit-profile-title" className="text-xl font-semibold text-fg mb-4">{t('profile.editProfileTitle')}</h2>
 
             <div className="space-y-4">
               <div>
-                <Label htmlFor="edit-name" className="text-sm font-medium text-fg">Name</Label>
+                <Label htmlFor="edit-name" className="text-sm font-medium text-fg">{t('profile.nameLabel')}</Label>
                 <Input
                   id="edit-name"
                   value={editForm.name}
@@ -298,7 +300,7 @@ export function ProfileSwitcher() {
               </div>
 
               <div>
-                <Label className="text-sm font-medium text-fg">Gender / Style</Label>
+                <Label className="text-sm font-medium text-fg">{t('profile.genderLabel')}</Label>
                 <div className="grid grid-cols-3 gap-2 mt-2" role="radiogroup">
                   {(['male', 'female', 'unisex'] as const).map(g => (
                     <Button
@@ -309,7 +311,7 @@ export function ProfileSwitcher() {
                       onClick={() => setEditForm(prev => ({ ...prev, gender: g }))}
                       className="capitalize text-sm"
                     >
-                      {g === 'male' ? 'Male' : g === 'female' ? 'Female' : 'All'}
+                      {g === 'male' ? t('profile.genderMale') : g === 'female' ? t('profile.genderFemale') : t('profile.genderAll')}
                     </Button>
                   ))}
                 </div>
@@ -318,10 +320,10 @@ export function ProfileSwitcher() {
 
             <div className="flex gap-3 mt-6">
               <Button variant="outline" onClick={() => setEditingProfileId(null)} className="flex-1">
-                Cancel
+                {t('profile.cancel')}
               </Button>
               <Button variant="primary" onClick={handleSaveEdit} className="flex-1">
-                Save
+                {t('profile.save')}
               </Button>
             </div>
           </div>
@@ -337,17 +339,16 @@ export function ProfileSwitcher() {
           aria-labelledby="delete-title"
         >
           <div className="w-full max-w-md bg-canvas-elevated rounded-2xl shadow-xl p-6 animate-zoom-in">
-            <h2 id="delete-title" className="text-xl font-semibold text-fg mb-2">Delete Profile?</h2>
+            <h2 id="delete-title" className="text-xl font-semibold text-fg mb-2">{t('profile.deleteConfirmTitle')}</h2>
             <p className="text-fg-muted mb-6">
-              This will permanently delete the profile and all its data (analyses, wardrobe, preferences).
-              This cannot be undone.
+              {t('profile.deleteConfirmMessage')}
             </p>
             <div className="flex gap-3">
               <Button variant="outline" onClick={() => setDeletingProfileId(null)} className="flex-1">
-                Cancel
+                {t('profile.cancel')}
               </Button>
               <Button variant="danger" onClick={handleConfirmDelete} className="flex-1">
-                Delete Permanently
+                {t('profile.deletePermanently')}
               </Button>
             </div>
           </div>

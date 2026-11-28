@@ -24,14 +24,17 @@ import {
   Layers,
 } from 'lucide-react';
 
+import type { Gender } from '@/types';
+
 interface OccasionOutfitsProps {
   wardrobeItems: any[];
   skinDepth: string;
   undertone: string;
   contrastLevel: string;
+  gender?: Gender;
 }
 
-export function OccasionOutfits({ wardrobeItems, skinDepth, undertone, contrastLevel }: OccasionOutfitsProps) {
+export function OccasionOutfits({ wardrobeItems, skinDepth, undertone, contrastLevel, gender = 'unisex' }: OccasionOutfitsProps) {
   const {
     selectedOccasion,
     setSelectedOccasion,
@@ -42,7 +45,7 @@ export function OccasionOutfits({ wardrobeItems, skinDepth, undertone, contrastL
     clearRecommendations,
     occasions,
     getOccasionConfig,
-  } = useOccasion(wardrobeItems, skinDepth as any, undertone as any, contrastLevel as any);
+  } = useOccasion(wardrobeItems, skinDepth as any, undertone as any, contrastLevel as any, gender);
 
   const [expandedOutfit, setExpandedOutfit] = React.useState<string | null>(null);
   const [showStoreSuggestions, setShowStoreSuggestions] = React.useState<string | null>(null);

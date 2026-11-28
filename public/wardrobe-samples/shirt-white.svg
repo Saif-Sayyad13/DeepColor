@@ -1,0 +1,5 @@
+<svg width="300" height="400" xmlns="http://www.w3.org/2000/svg">
+  <rect width="300" height="400" fill="#FFFFFF"/>
+  <rect width="300" height="400" fill="none" stroke="#DDD" stroke-width="2"/>
+  <text x="150" y="200" text-anchor="middle" font-family="system-ui" font-size="24" fill="#333">White Shirt</text>
+</svg>

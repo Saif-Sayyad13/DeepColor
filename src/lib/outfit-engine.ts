@@ -1,5 +1,7 @@
-import type { GarmentItem, OutfitRecommendation, Occasion, SkinDepth, Undertone, ContrastLevel, GarmentCategory, OccasionConfig } from '@/types';
-import { OCCASIONS, OUTFIT_SCORING_WEIGHTS } from '@/lib/constants';
+import type { GarmentItem, OutfitRecommendation, Occasion, SkinDepth, Undertone, ContrastLevel, GarmentCategory, OccasionConfig, Gender } from '@/types';
+import { OUTFIT_SCORING_WEIGHTS } from '@/lib/constants';
+import { MALE_OCCASION_TEMPLATES, FEMALE_OCCASION_TEMPLATES, CATALOG_ITEMS } from '@/lib/constants';
+import { OCCASIONS } from '@/types';
 import { SKIN_DEPTHS, UNDERTONES } from '@/types';
 import { hexToHsl, getComplementaryColor, getAnalogousColors, getMonochromaticColors } from '@/lib/color-theory';
 
@@ -148,18 +150,31 @@ function calculateColorTheoryScore(topColor: string, bottomColor: string): numbe
   return 50 + contrast * 20; // Base score with contrast bonus
 }
 
+// Get gender-specific occasion template
+function getOccasionTemplate(occasion: Occasion, gender: Gender): typeof MALE_OCCASION_TEMPLATES[0] | undefined {
+  if (gender === 'male') {
+    return MALE_OCCASION_TEMPLATES.find(t => t.occasion === occasion);
+  } else if (gender === 'female') {
+    return FEMALE_OCCASION_TEMPLATES.find(t => t.occasion === occasion);
+  }
+  // For unisex, prefer male template as default
+  return MALE_OCCASION_TEMPLATES.find(t => t.occasion === occasion);
+}
+
 function calculateOccasionFitScore(
   top: GarmentItem | null,
   bottom: GarmentItem | null,
   layer: GarmentItem | null,
   footwear: GarmentItem | null,
-  occasionConfig: OccasionConfig
+  occasionConfig: OccasionConfig,
+  occasionTemplate: typeof MALE_OCCASION_TEMPLATES[0] | undefined,
+  gender: Gender
 ): number {
   let score = 50;
   const items = [top, bottom, layer, footwear].filter(Boolean) as GarmentItem[];
   const categories = items.map(i => i.category);
 
-  // Check required items
+  // Check required items from base config
   for (const required of occasionConfig.requiredItems) {
     if (categories.includes(required)) {
       score += 10;
@@ -202,6 +217,28 @@ function calculateOccasionFitScore(
   if (occasionConfig.formality >= 4) {
     if (layer) score += 5;
     if (footwear) score += 5;
+  }
+
+  // Bonus for matching occasion template colors (gender-aware)
+  if (occasionTemplate && occasionTemplate.slots) {
+    const templateSlots = occasionTemplate.slots;
+    const itemMap = new Map(items.map(i => [i.category, i]));
+
+    for (const [category, templateSlot] of Object.entries(templateSlots)) {
+      if (templateSlot && itemMap.has(category as GarmentCategory)) {
+        const item = itemMap.get(category as GarmentCategory)!;
+        // Check if the item color is close to template color
+        const itemHsl = hexToHsl(item.dominantColor);
+        const templateHsl = hexToHsl(templateSlot.color);
+        if (itemHsl && templateHsl) {
+          const hueDiff = Math.abs(itemHsl.h - templateHsl.h);
+          const normalizedDiff = hueDiff > 180 ? 360 - hueDiff : hueDiff;
+          if (normalizedDiff <= 30) {
+            score += 8; // Color matches template
+          }
+        }
+      }
+    }
   }
 
   return Math.max(0, Math.min(100, score));
@@ -270,24 +307,41 @@ function generateStoreSuggestions(
   footwear: GarmentItem | null,
   occasionConfig: OccasionConfig,
   skinDepth: SkinDepth,
-  undertone: Undertone
-): { category: GarmentCategory; color: string; reason: string }[] {
-  const suggestions: { category: GarmentCategory; color: string; reason: string }[] = [];
+  undertone: Undertone,
+  gender: Gender
+): { category: GarmentCategory; color: string; reason: string; catalogItem?: typeof CATALOG_ITEMS[0] }[] {
+  const suggestions: { category: GarmentCategory; color: string; reason: string; catalogItem?: typeof CATALOG_ITEMS[0] }[] = [];
   const categories: GarmentCategory[] = ['top', 'bottom', 'layer', 'footwear'];
   const items = { top, bottom, layer, footwear };
 
   const skinInfo = SKIN_DEPTHS[skinDepth];
   const glowColors = skinInfo.palette.glow;
 
+  // Filter catalog items by gender
+  const genderCatalog = CATALOG_ITEMS.filter(item =>
+    item.gender.includes(gender) || item.gender.includes('unisex')
+  );
+
   for (const category of categories) {
     if (!items[category] && occasionConfig.requiredItems.includes(category)) {
-      // Suggest a glow color for missing required item
-      const suggestedColor = glowColors[Math.floor(Math.random() * glowColors.length)];
-      suggestions.push({
-        category,
-        color: suggestedColor,
-        reason: `Add a ${category} in your glow color to complete this ${occasionConfig.name.toLowerCase()} look`,
-      });
+      // First try to find a matching catalog item
+      const catalogMatch = genderCatalog.find(c => c.category === category);
+      if (catalogMatch) {
+        suggestions.push({
+          category,
+          color: catalogMatch.hex,
+          reason: `Add ${catalogMatch.name} (₹${catalogMatch.priceRangeINR.min.toLocaleString()}–${catalogMatch.priceRangeINR.max.toLocaleString()}) to complete this ${occasionConfig.name.toLowerCase()} look`,
+          catalogItem: catalogMatch,
+        });
+      } else {
+        // Fallback to glow color
+        const suggestedColor = glowColors[Math.floor(Math.random() * glowColors.length)];
+        suggestions.push({
+          category,
+          color: suggestedColor,
+          reason: `Add a ${category} in your glow color to complete this ${occasionConfig.name.toLowerCase()} look`,
+        });
+      }
     }
   }
 
@@ -300,9 +354,12 @@ export function generateOutfitRecommendations(
   undertone: Undertone,
   contrastLevel: ContrastLevel,
   occasion: Occasion,
+  gender: Gender = 'unisex',
   maxResults = 5
 ): OutfitRecommendation[] {
   const occasionConfig = OCCASIONS[occasion];
+  const occasionTemplate = getOccasionTemplate(occasion, gender);
+
   const tops = wardrobeItems.filter(i => i.category === 'top');
   const bottoms = wardrobeItems.filter(i => i.category === 'bottom');
   const layers = wardrobeItems.filter(i => i.category === 'layer');
@@ -334,7 +391,7 @@ export function generateOutfitRecommendations(
 
           const colorTheoryScore = calculateColorTheoryScore(top.dominantColor, bottom.dominantColor);
 
-          const occasionFitScore = calculateOccasionFitScore(top, bottom, layerItem, footwearItem, occasionConfig);
+          const occasionFitScore = calculateOccasionFitScore(top, bottom, layerItem, footwearItem, occasionConfig, occasionTemplate, gender);
 
           const overallScore =
             skinHarmonyScore * OUTFIT_SCORING_WEIGHTS.skinHarmony +
@@ -349,7 +406,7 @@ export function generateOutfitRecommendations(
 
           const storeSuggestions = generateStoreSuggestions(
             top, bottom, layerItem, footwearItem,
-            occasionConfig, skinDepth, undertone
+            occasionConfig, skinDepth, undertone, gender
           );
 
           scoredOutfits.push({

@@ -25,6 +25,7 @@ import {
   Download,
   Camera,
 } from 'lucide-react';
+import { useI18n } from '@/lib/i18n';
 
 interface MatchGarmentProps {
   wardrobeItems: GarmentItem[];
@@ -34,6 +35,7 @@ interface MatchGarmentProps {
 }
 
 export function MatchGarment({ wardrobeItems, skinDepth, undertone, onGarmentSelect }: MatchGarmentProps) {
+  const { t } = useI18n();
   const {
     selectedCategory,
     setSelectedCategory,
@@ -159,13 +161,13 @@ export function MatchGarment({ wardrobeItems, skinDepth, undertone, onGarmentSel
       />
       <Upload className="mx-auto h-12 w-12 text-fg-muted mb-4 opacity-50" />
       <h3 className="text-lg font-semibold text-fg mb-1">
-        {loading ? 'Processing...' : `Upload a ${getCategoryConfig(selectedCategory).label}`}
+        {loading ? t('matchGarment.uploadZoneProcessing') : `${t('matchGarment.uploadZoneTitle')} ${getCategoryConfig(selectedCategory).label}`}
       </h3>
       <p className="text-fg-muted text-sm mb-4">
-        Drag & drop or click to select an image
+        {t('matchGarment.uploadZoneDescription')}
       </p>
       <p className="text-fg-subtle text-xs">
-        We&apos;ll extract the dominant color automatically
+        {t('matchGarment.uploadZoneExtract')}
       </p>
     </div>
   );
@@ -173,18 +175,18 @@ export function MatchGarment({ wardrobeItems, skinDepth, undertone, onGarmentSel
   const renderColorPicker = () => (
     <div className="space-y-6">
       <div>
-        <label className="block text-sm font-medium text-fg mb-3">Pick a Color</label>
+        <label className="block text-sm font-medium text-fg mb-3">{t('matchGarment.pickColorLabel')}</label>
         <ColorPicker value={pickedColor || '#312E81'} onChange={setPickedColor} />
       </div>
 
       <div>
-        <label className="block text-sm font-medium text-fg mb-3">Or Choose from Your Wardrobe</label>
+        <label className="block text-sm font-medium text-fg mb-3">{t('matchGarment.wardrobeLabel')}</label>
         {filteredItems.length === 0 ? (
           <div className="text-center py-8 text-fg-muted">
             <Shirt className="mx-auto h-12 w-12 mb-3 opacity-30" />
-            <p>No {getCategoryConfig(selectedCategory).label.toLowerCase()} in wardrobe yet</p>
+            <p>{t('matchGarment.noItemsInWardrobe')} {getCategoryConfig(selectedCategory).label.toLowerCase()} in wardrobe yet</p>
             <Button variant="ghost" size="sm" className="mt-2" onClick={() => setActiveTab('wardrobe')}>
-              Add to Wardrobe
+              {t('matchGarment.addToWardrobe')}
             </Button>
           </div>
         ) : (
@@ -211,10 +213,8 @@ export function MatchGarment({ wardrobeItems, skinDepth, undertone, onGarmentSel
       return (
         <div className="text-center py-12 text-fg-muted">
           <Sparkles className="mx-auto h-16 w-16 mb-4 opacity-30" />
-          <h3 className="text-lg font-semibold text-fg mb-2">Select a Garment or Color</h3>
-          <p className="text-sm">
-            Upload a photo, pick from your wardrobe, or choose a color to find matching pieces
-          </p>
+          <h3 className="text-lg font-semibold text-fg mb-2">{t('matchGarment.selectGarmentOrColor')}</h3>
+          <p className="text-sm">{t('matchGarment.selectGarmentOrColorDesc')}</p>
         </div>
       );
     }
@@ -224,7 +224,7 @@ export function MatchGarment({ wardrobeItems, skinDepth, undertone, onGarmentSel
         <div className="text-center py-12">
           <div className="inline-flex items-center gap-2 text-fg-muted">
             <div className="w-6 h-6 border-2 border-brand border-t-transparent rounded-full animate-spin" />
-            <span>Analyzing colors...</span>
+            <span>{t('matchGarment.analyzingColors')}</span>
           </div>
         </div>
       );
@@ -234,8 +234,8 @@ export function MatchGarment({ wardrobeItems, skinDepth, undertone, onGarmentSel
       return (
         <div className="text-center py-12 text-fg-muted">
           <Box className="mx-auto h-16 w-16 mb-4 opacity-30" />
-          <h3 className="text-lg font-semibold text-fg mb-2">No Matches Found</h3>
-          <p className="text-sm">Add {getCategoryConfig(targetCat).label.toLowerCase()} to your wardrobe to see matches</p>
+          <h3 className="text-lg font-semibold text-fg mb-2">{t('matchGarment.noMatchesFound')}</h3>
+          <p className="text-sm">{t('matchGarment.addItemsToWardrobe')} {getCategoryConfig(targetCat).label.toLowerCase()} {t('matchGarment.toYourWardrobe') || 'to your wardrobe to see matches'}</p>
         </div>
       );
     }
@@ -245,10 +245,10 @@ export function MatchGarment({ wardrobeItems, skinDepth, undertone, onGarmentSel
         {/* Selected Garment Preview */}
         <div className="bg-canvas-sunken/50 rounded-xl p-4">
           <div className="flex items-center justify-between mb-3">
-            <h4 className="font-semibold text-fg">Your {selectedCategory === 'top' ? 'Shirt' : 'Pant'}</h4>
+            <h4 className="font-semibold text-fg">{t('matchGarment.yourItem')} {selectedCategory === 'top' ? t('matchGarment.shirt') || 'Shirt' : t('matchGarment.pant') || 'Pant'}</h4>
             <Button variant="ghost" size="sm" onClick={clearSelection}>
               <ChevronLeft className="h-4 w-4 mr-1" />
-              Change
+              {t('matchGarment.change')}
             </Button>
           </div>
           <div className="flex items-center gap-4">
@@ -282,11 +282,11 @@ export function MatchGarment({ wardrobeItems, skinDepth, undertone, onGarmentSel
         <div>
           <div className="flex items-center justify-between mb-4">
             <h4 className="font-semibold text-fg">
-              Best Matching {getCategoryConfig(targetCat).label}
+              {t('matchGarment.bestMatching')} {getCategoryConfig(targetCat).label}
               <span className="text-fg-muted text-normal font-normal ml-2">({matches.length})</span>
             </h4>
             <Badge variant="secondary" className="text-xs">
-              Sorted by Harmony + Skin Tone
+              {t('matchGarment.sortedByHarmony')}
             </Badge>
           </div>
 
@@ -311,7 +311,7 @@ export function MatchGarment({ wardrobeItems, skinDepth, undertone, onGarmentSel
           {matches.length > 9 && (
             <div className="text-center mt-4">
               <Button variant="ghost" size="sm">
-                Show {matches.length - 9} more matches
+                {t('matchGarment.showMoreMatches')} {matches.length - 9} more matches
               </Button>
             </div>
           )}
@@ -327,11 +327,11 @@ export function MatchGarment({ wardrobeItems, skinDepth, undertone, onGarmentSel
         <TabsList className="grid w-full grid-cols-2">
           <TabsTrigger value="top">
             <Shirt className="h-4 w-4 mr-2" />
-            Shirts / Tops
+            {t('matchGarment.shirtsTops')}
           </TabsTrigger>
           <TabsTrigger value="bottom">
             <Box className="h-4 w-4 mr-2" />
-            Pants / Bottoms
+            {t('matchGarment.pantsBottoms')}
           </TabsTrigger>
         </TabsList>
       </Tabs>
@@ -341,15 +341,15 @@ export function MatchGarment({ wardrobeItems, skinDepth, undertone, onGarmentSel
         <TabsList className="grid w-full grid-cols-3">
           <TabsTrigger value="picker">
             <Palette className="h-4 w-4 mr-2" />
-            Color Picker
+            {t('matchGarment.colorPicker')}
           </TabsTrigger>
           <TabsTrigger value="wardrobe">
             <Shirt className="h-4 w-4 mr-2" />
-            My Wardrobe
+            {t('matchGarment.myWardrobe')}
           </TabsTrigger>
           <TabsTrigger value="camera">
             <Sparkles className="h-4 w-4 mr-2" />
-            Camera
+            {t('matchGarment.camera')}
           </TabsTrigger>
         </TabsList>
 
@@ -360,22 +360,22 @@ export function MatchGarment({ wardrobeItems, skinDepth, undertone, onGarmentSel
         <TabsContent value="wardrobe" className="mt-4">
           <div className="space-y-4">
             <div className="flex items-center justify-between">
-              <h4 className="font-semibold text-fg">Your {getCategoryConfig(selectedCategory).label}</h4>
+              <h4 className="font-semibold text-fg">{t('matchGarment.yourItems')} {getCategoryConfig(selectedCategory).label}</h4>
               <Button variant="secondary" size="sm" onClick={() => setActiveTab('picker')}>
                 <Upload className="h-4 w-4 mr-1" />
-                Upload New
+                {t('matchGarment.uploadNew')}
               </Button>
             </div>
             {filteredItems.length === 0 ? (
               <Card className="p-8 text-center">
                 <Shirt className="mx-auto h-16 w-16 text-fg-muted/30 mb-4" />
-                <h4 className="font-medium text-fg mb-1">No {getCategoryConfig(selectedCategory).label} Yet</h4>
+                <h4 className="font-medium text-fg mb-1">{t('matchGarment.noItemsYet')} {getCategoryConfig(selectedCategory).label} {t('matchGarment.yet') || 'Yet'}</h4>
                 <p className="text-fg-muted text-sm mb-4">
-                  Add items to your wardrobe to quickly match them
+                  {t('matchGarment.addItemsToMatch')}
                 </p>
                 <Button onClick={() => setActiveTab('picker')}>
                   <Upload className="h-4 w-4 mr-1" />
-                  Upload First Item
+                  {t('matchGarment.uploadFirstItem')}
                 </Button>
               </Card>
             ) : (
@@ -401,9 +401,9 @@ export function MatchGarment({ wardrobeItems, skinDepth, undertone, onGarmentSel
             {!cameraExtractedColor ? (
               <Card className="p-6 text-center">
                 <Sparkles className="mx-auto h-12 w-12 text-brand mb-3" />
-                <h4 className="font-semibold text-fg mb-2">Scan Garment with Camera</h4>
+                <h4 className="font-semibold text-fg mb-2">{t('matchGarment.scanWithCamera')}</h4>
                 <p className="text-fg-muted text-sm mb-4">
-                  Take a photo of your {getCategoryConfig(selectedCategory).label.toLowerCase()} to extract its color instantly
+                  {t('matchGarment.takePhotoDesc')} {getCategoryConfig(selectedCategory).label.toLowerCase()} {t('matchGarment.toExtractColor')}
                 </p>
                 <Button
                   onClick={() => {
@@ -414,13 +414,13 @@ export function MatchGarment({ wardrobeItems, skinDepth, undertone, onGarmentSel
                   size="lg"
                 >
                   <Camera className="h-4 w-4" />
-                  Open Camera
+                  {t('matchGarment.openCamera')}
                 </Button>
               </Card>
             ) : (
               <Card className="p-6">
                 <div className="flex items-center justify-between mb-4">
-                  <h4 className="font-semibold text-fg">Captured Color</h4>
+                  <h4 className="font-semibold text-fg">{t('matchGarment.capturedColor')}</h4>
                   <Badge variant="secondary" className="text-xs">
                     {Math.round(cameraConfidence * 100)}% confidence
                   </Badge>
@@ -456,7 +456,7 @@ export function MatchGarment({ wardrobeItems, skinDepth, undertone, onGarmentSel
                     }}
                     className="flex-1"
                   >
-                    Retake
+                    {t('matchGarment.retake')}
                   </Button>
                   {showSaveToWardrobe && (
                     <Button
@@ -464,7 +464,7 @@ export function MatchGarment({ wardrobeItems, skinDepth, undertone, onGarmentSel
                       className="flex-1 gap-2"
                     >
                       <Save className="h-4 w-4" />
-                      Save to Wardrobe
+                      {t('matchGarment.saveToWardrobe')}
                     </Button>
                   )}
                   <Button
@@ -479,7 +479,7 @@ export function MatchGarment({ wardrobeItems, skinDepth, undertone, onGarmentSel
                     }}
                     className="flex-1"
                   >
-                    Use for Matching
+                    {t('matchGarment.useForMatching')}
                   </Button>
                 </div>
               </Card>
