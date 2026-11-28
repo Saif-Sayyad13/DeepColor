@@ -1,66 +1,63 @@
 import type { Metadata, Viewport } from 'next';
-import { Geist, Geist_Mono, Inter } from 'next/font/google';
+import { Geist, Geist_Mono } from 'next/font/google';
 import './globals.css';
-import { Providers } from '@/providers';
 
-const geist = Geist({
+const geistSans = Geist({
   subsets: ['latin'],
-  variable: '--font-geist',
+  variable: '--font-sans',
   display: 'swap',
-  weight: ['100', '200', '300', '400', '500', '600', '700', '800', '900'],
 });
 
 const geistMono = Geist_Mono({
   subsets: ['latin'],
-  variable: '--font-geist-mono',
+  variable: '--font-mono',
   display: 'swap',
-  weight: ['100', '200', '300', '400', '500', '600', '700', '800', '900'],
 });
 
-const inter = Inter({
-  subsets: ['latin'],
-  variable: '--font-inter',
-  display: 'swap',
-  weight: ['100', '200', '300', '400', '500', '600', '700', '800', '900'],
-});
+export const metadataBase = new URL('https://deepcolor.app');
 
 export const metadata: Metadata = {
-  metadataBase: new URL('https://deepcolor.app'),
-  title: 'DeepColor | CNN-Based Skin Tone Detection & Color Recommendation',
-  description: 'AI-powered skin tone analysis with personalized color palette recommendations. Built on IEEE-published research. 100% private, runs locally in your browser.',
-  keywords: ['skin tone detection', 'color recommendation', 'AI', 'CNN', 'personalized palette', 'fashion', 'beauty', 'color theory'],
-  authors: [{ name: 'Sakshi Nikam, Laxmi Aher, Saif Sayyad' }],
+  title: {
+    default: 'DeepColor — AI Fashion Stylist & Wardrobe Color Matching',
+    template: '%s | DeepColor',
+  },
+  description: 'Upload a selfie to get your exact skin tone analysis (depth, undertone, contrast). Build your digital wardrobe, match garments, and generate occasion-perfect outfits. 100% private, runs locally in your browser.',
+  keywords: ['skin tone analysis', 'color analysis', 'fashion stylist', 'wardrobe app', 'outfit generator', 'color matching', 'personal color analysis', 'AI fashion'],
+  authors: [{ name: 'DeepColor Team' }],
   creator: 'DeepColor Team',
-  publisher: 'G.H. Raisoni College of Engineering & Management',
+  publisher: 'DeepColor',
   robots: 'index, follow',
   openGraph: {
     type: 'website',
     locale: 'en_US',
     url: 'https://deepcolor.app',
-    title: 'DeepColor | AI Skin Tone Detection & Color Palette',
-    description: 'Upload a photo and get personalized color recommendations based on your skin tone. Powered by CNN-based AI research.',
     siteName: 'DeepColor',
+    title: 'DeepColor — AI Fashion Stylist & Wardrobe Color Matching',
+    description: 'Upload a selfie to get your exact skin tone analysis. Build your digital wardrobe and generate occasion-perfect outfits. 100% private, zero backend.',
     images: [
       {
         url: '/og-image.png',
         width: 1200,
         height: 630,
-        alt: 'DeepColor - AI Skin Tone Detection',
+        alt: 'DeepColor AI Fashion Stylist',
       },
     ],
   },
   twitter: {
     card: 'summary_large_image',
-    title: 'DeepColor | AI Skin Tone Detection',
-    description: 'Get personalized color recommendations based on your skin tone.',
+    title: 'DeepColor — AI Fashion Stylist',
+    description: 'Upload a selfie to get your exact skin tone analysis. Build your digital wardrobe and generate occasion-perfect outfits. 100% private, zero backend.',
     images: ['/og-image.png'],
   },
   icons: {
-    icon: '/favicon.ico',
-    shortcut: '/favicon-16x16.png',
-    apple: '/apple-touch-icon.png',
+    icon: '/icon-192.png',
+    shortcut: '/icon-192.png',
+    apple: '/icon-192.png',
   },
   manifest: '/site.webmanifest',
+  verification: {
+    google: 'google-site-verification-code',
+  },
 };
 
 export const viewport: Viewport = {
@@ -79,14 +76,12 @@ export default function RootLayout({
   children: React.ReactNode;
 }) {
   return (
-    <html lang="en" className={`${geist.variable} ${geistMono.variable} ${inter.variable}`} suppressHydrationWarning>
+    <html lang="en" className={`${geistSans.variable} ${geistMono.variable}`} suppressHydrationWarning>
       <head>
         <link rel="preconnect" href="https://fonts.googleapis.com" />
         <link rel="preconnect" href="https://fonts.gstatic.com" crossOrigin="anonymous" />
       </head>
-      <body className="min-h-screen bg-canvas text-fg antialiased font-sans">
-        <Providers>{children}</Providers>
-      </body>
+      <body className="min-h-screen bg-canvas text-fg antialiased">{children}</body>
     </html>
   );
 }
