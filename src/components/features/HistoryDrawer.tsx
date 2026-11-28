@@ -14,6 +14,15 @@ import type { AnalysisResult, SkinDepth, HistoryFilters } from '@/types';
 import { SKIN_DEPTHS, SKIN_DEPTH_ORDER } from '@/types';
 import * as DropdownMenu from '@radix-ui/react-dropdown-menu';
 
+/**
+ * Safely resolve skin depth key from analysis record, handling legacy 'skinTone' property
+ * and providing a guaranteed fallback to 'honey' with valid toneInfo.
+ */
+function getToneInfo(analysis: AnalysisResult): { hex: string; borderHex: string; name: string } {
+  const depthKey = (analysis.skinDepth ?? (analysis as any).skinTone ?? 'honey').toLowerCase() as SkinDepth;
+  return SKIN_DEPTHS[depthKey] ?? SKIN_DEPTHS.honey;
+}
+
 interface HistoryDrawerProps {
   isOpen: boolean;
   onClose: () => void;
@@ -200,7 +209,7 @@ export function HistoryDrawer({
                     </div>
                     <div className="space-y-2">
                       {items.map(analysis => {
-                        const toneInfo = SKIN_DEPTHS[analysis.skinDepth];
+                        const toneInfo = getToneInfo(analysis);
                         const isExpanded = expandedId === analysis.id;
 
                         return (

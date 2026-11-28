@@ -8,9 +8,11 @@ import { Button } from '@/components/ui/button';
 import { Card } from '@/components/ui/card';
 import { Badge } from '@/components/ui/badge';
 import { Tabs, TabsList, TabsTrigger, TabsContent } from '@/components/ui/tabs';
+import { CameraCapture } from '@/components/features/CameraCapture';
 import { cn } from '@/lib/utils';
 import type { GarmentItem, HarmonyMatch, GarmentCategory } from '@/types';
 import { GARMENT_CATEGORIES } from '@/types';
+import { extractGarmentColor } from '@/lib/garment-color';
 import {
   Upload,
   Palette,
@@ -19,6 +21,9 @@ import {
   ChevronLeft,
   ChevronRight,
   Box,
+  Save,
+  Download,
+  Camera,
 } from 'lucide-react';
 
 interface MatchGarmentProps {
@@ -45,6 +50,13 @@ export function MatchGarment({ wardrobeItems, skinDepth, undertone, onGarmentSel
 
   const [activeTab, setActiveTab] = React.useState<'picker' | 'wardrobe' | 'camera'>('picker');
   const [dragActive, setDragActive] = React.useState(false);
+  const [isCameraOpen, setIsCameraOpen] = React.useState(false);
+  const [cameraCategory, setCameraCategory] = React.useState<GarmentCategory>('top');
+  const [cameraExtractedColor, setCameraExtractedColor] = React.useState<string | null>(null);
+  const [cameraColorName, setCameraColorName] = React.useState<string | null>(null);
+  const [cameraPalette, setCameraPalette] = React.useState<string[]>([]);
+  const [cameraConfidence, setCameraConfidence] = React.useState<number>(0);
+  const [showSaveToWardrobe, setShowSaveToWardrobe] = React.useState(false);
 
   const filteredItems = wardrobeItems.filter(item => item.category === selectedCategory);
   const targetItems = wardrobeItems.filter(item => item.category === targetCategory);
@@ -82,6 +94,47 @@ export function MatchGarment({ wardrobeItems, skinDepth, undertone, onGarmentSel
     const file = e.target.files?.[0];
     if (file) handleFileUpload(file);
     e.target.value = '';
+  };
+
+  const handleCameraCapture = async (dataUrl: string, videoElement: HTMLVideoElement) => {
+    try {
+      // Extract garment color from captured image
+      const extracted = await extractGarmentColor(videoElement, cameraCategory);
+
+      // Set the extracted color as picked color
+      setPickedColor(extracted.dominantColor);
+      setCameraExtractedColor(extracted.dominantColor);
+      setCameraColorName(extracted.colorName);
+      setCameraPalette(extracted.palette);
+      setCameraConfidence(extracted.confidence);
+
+      // Show save to wardrobe option
+      setShowSaveToWardrobe(true);
+
+      // Clear any previously selected garment
+      clearSelection();
+    } catch (error) {
+      console.error('Failed to extract garment color:', error);
+    }
+  };
+
+  const handleSaveCameraToWardrobe = async () => {
+    if (!cameraExtractedColor || !cameraColorName) return;
+
+    // Create a blob from the data URL for saving
+    const response = await fetch(cameraExtractedColor);
+    const blob = await response.blob();
+    const file = new File([blob], `${cameraCategory}-${Date.now()}.jpg`, { type: 'image/jpeg' });
+
+    // Use the upload function from the hook
+    await uploadGarment(file, cameraCategory);
+
+    // Reset state
+    setShowSaveToWardrobe(false);
+    setCameraExtractedColor(null);
+    setCameraColorName(null);
+    setCameraPalette([]);
+    setCameraConfidence(0);
   };
 
   const renderUploadZone = () => (
@@ -344,13 +397,101 @@ export function MatchGarment({ wardrobeItems, skinDepth, undertone, onGarmentSel
         </TabsContent>
 
         <TabsContent value="camera" className="mt-4">
-          <Card className="p-8 text-center">
-            <Sparkles className="mx-auto h-16 w-16 text-brand mb-4" />
-            <h4 className="font-semibold text-fg mb-2">Camera Capture Coming Soon</h4>
-            <p className="text-fg-muted text-sm">
-              Take a photo of your garment to extract its color instantly
-            </p>
-          </Card>
+          <div className="space-y-4">
+            {!cameraExtractedColor ? (
+              <Card className="p-6 text-center">
+                <Sparkles className="mx-auto h-12 w-12 text-brand mb-3" />
+                <h4 className="font-semibold text-fg mb-2">Scan Garment with Camera</h4>
+                <p className="text-fg-muted text-sm mb-4">
+                  Take a photo of your {getCategoryConfig(selectedCategory).label.toLowerCase()} to extract its color instantly
+                </p>
+                <Button
+                  onClick={() => {
+                    setCameraCategory(selectedCategory);
+                    setIsCameraOpen(true);
+                  }}
+                  className="gap-2"
+                  size="lg"
+                >
+                  <Camera className="h-4 w-4" />
+                  Open Camera
+                </Button>
+              </Card>
+            ) : (
+              <Card className="p-6">
+                <div className="flex items-center justify-between mb-4">
+                  <h4 className="font-semibold text-fg">Captured Color</h4>
+                  <Badge variant="secondary" className="text-xs">
+                    {Math.round(cameraConfidence * 100)}% confidence
+                  </Badge>
+                </div>
+                <div className="flex items-center gap-4 mb-4">
+                  <div
+                    className="w-20 h-20 rounded-xl border border-border flex-shrink-0"
+                    style={{ backgroundColor: cameraExtractedColor }}
+                  />
+                  <div>
+                    <p className="font-medium text-fg">{cameraColorName || 'Custom Color'}</p>
+                    <p className="text-sm font-mono text-fg-muted">{cameraExtractedColor}</p>
+                    <div className="flex gap-1 mt-2">
+                      {cameraPalette.slice(0, 5).map((c, i) => (
+                        <span
+                          key={i}
+                          className="w-6 h-6 rounded border border-border"
+                          style={{ backgroundColor: c }}
+                        />
+                      ))}
+                    </div>
+                  </div>
+                </div>
+                <div className="flex gap-3">
+                  <Button
+                    variant="secondary"
+                    onClick={() => {
+                      setCameraExtractedColor(null);
+                      setCameraColorName(null);
+                      setCameraPalette([]);
+                      setCameraConfidence(0);
+                      setShowSaveToWardrobe(false);
+                    }}
+                    className="flex-1"
+                  >
+                    Retake
+                  </Button>
+                  {showSaveToWardrobe && (
+                    <Button
+                      onClick={handleSaveCameraToWardrobe}
+                      className="flex-1 gap-2"
+                    >
+                      <Save className="h-4 w-4" />
+                      Save to Wardrobe
+                    </Button>
+                  )}
+                  <Button
+                    variant="outline"
+                    onClick={() => {
+                      clearSelection();
+                      setCameraExtractedColor(null);
+                      setCameraColorName(null);
+                      setCameraPalette([]);
+                      setCameraConfidence(0);
+                      setShowSaveToWardrobe(false);
+                    }}
+                    className="flex-1"
+                  >
+                    Use for Matching
+                  </Button>
+                </div>
+              </Card>
+            )}
+          </div>
+
+          <CameraCapture
+            isOpen={isCameraOpen}
+            onClose={() => setIsCameraOpen(false)}
+            onCapture={handleCameraCapture}
+            facingMode="environment"
+          />
         </TabsContent>
       </Tabs>
 

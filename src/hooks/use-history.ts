@@ -3,6 +3,22 @@ import type { AnalysisResult, HistoryFilters, SkinDepth } from '@/types';
 import { getAllAnalyses, getRecentAnalyses, deleteAnalysis, clearAllAnalyses, saveAnalysis } from '@/lib/db';
 import { generateId } from '@/lib/utils';
 
+/**
+ * Normalize legacy skinTone/skinDepth property from stored records
+ * Legacy v1 records used 'skinTone', v2+ uses 'skinDepth'
+ */
+function normalizeSkinDepth(record: any): SkinDepth {
+  const raw = record?.skinDepth ?? record?.skinTone ?? 'honey';
+  const normalized = String(raw).toLowerCase();
+  const validDepths: SkinDepth[] = ['ivory', 'sand', 'honey', 'caramel', 'espresso'];
+  return validDepths.includes(normalized as SkinDepth) ? normalized as SkinDepth : 'honey';
+}
+
+function normalizeAnalysis(record: any): AnalysisResult {
+  const skinDepth = normalizeSkinDepth(record);
+  return { ...record, skinDepth };
+}
+
 export function useHistory() {
   const [analyses, setAnalyses] = useState<AnalysisResult[]>([]);
   const [loading, setLoading] = useState(true);
@@ -20,7 +36,9 @@ export function useHistory() {
     setLoading(true);
     try {
       const data = await getAllAnalyses();
-      setAnalyses(data.sort((a, b) => b.timestamp - a.timestamp));
+      // Additional safety normalization in case db layer is bypassed
+      const normalized = data.map(normalizeAnalysis);
+      setAnalyses(normalized.sort((a, b) => b.timestamp - a.timestamp));
     } catch (error) {
       console.error('Failed to load analyses:', error);
     } finally {

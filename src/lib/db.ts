@@ -5,6 +5,22 @@ interface StoredAnalysis extends AnalysisResult {
   favorite: boolean;
 }
 
+/**
+ * Normalize legacy skinTone/skinDepth property from stored records
+ * Legacy v1 records used 'skinTone', v2+ uses 'skinDepth'
+ */
+function normalizeSkinDepth(record: any): SkinDepth {
+  const raw = record?.skinDepth ?? record?.skinTone ?? 'honey';
+  const normalized = String(raw).toLowerCase();
+  const validDepths: SkinDepth[] = ['ivory', 'sand', 'honey', 'caramel', 'espresso'];
+  return validDepths.includes(normalized as SkinDepth) ? normalized as SkinDepth : 'honey';
+}
+
+function normalizeAnalysis(record: any): AnalysisResult {
+  const skinDepth = normalizeSkinDepth(record);
+  return { ...record, skinDepth };
+}
+
 // Use a minimal schema to satisfy idb's type requirements
 type DeepColorDB = {
   analyses: {
@@ -70,23 +86,26 @@ export async function saveAnalysis(analysis: AnalysisResult): Promise<void> {
 
 export async function getAnalysis(id: string): Promise<AnalysisResult | undefined> {
   const db = await getDB();
-  return db.get('analyses', id);
+  const record = await db.get('analyses', id);
+  return record ? normalizeAnalysis(record) : undefined;
 }
 
 export async function getAllAnalyses(): Promise<AnalysisResult[]> {
   const db = await getDB();
-  return db.getAllFromIndex('analyses', 'by-timestamp');
+  const records = await db.getAllFromIndex('analyses', 'by-timestamp');
+  return records.map(normalizeAnalysis);
 }
 
 export async function getAnalysesBySkinDepth(skinDepth: SkinDepth): Promise<AnalysisResult[]> {
   const db = await getDB();
-  return db.getAllFromIndex('analyses', 'by-skinDepth', skinDepth);
+  const records = await db.getAllFromIndex('analyses', 'by-skinDepth', skinDepth);
+  return records.map(normalizeAnalysis);
 }
 
 export async function getRecentAnalyses(limit = 20): Promise<AnalysisResult[]> {
   const db = await getDB();
   const all = await db.getAllFromIndex('analyses', 'by-timestamp');
-  return all.sort((a, b) => b.timestamp - a.timestamp).slice(0, limit);
+  return all.map(normalizeAnalysis).sort((a, b) => b.timestamp - a.timestamp).slice(0, limit);
 }
 
 export async function deleteAnalysis(id: string): Promise<void> {

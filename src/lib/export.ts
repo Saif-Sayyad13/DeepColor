@@ -2,6 +2,15 @@ import type { AnalysisResult, ExportOptions, SkinDepth } from '@/types';
 import { SKIN_DEPTHS } from '@/types';
 import { formatDate, generateId, hexToRgb, getTextColorForBackground } from '@/lib/utils';
 
+/**
+ * Safely resolve skin depth key from analysis record, handling legacy 'skinTone' property
+ * and providing a guaranteed fallback to 'honey' with valid toneInfo.
+ */
+function getToneInfo(analysis: AnalysisResult): { hex: string; borderHex: string; name: string } {
+  const depthKey = (analysis.skinDepth ?? (analysis as any).skinTone ?? 'honey').toLowerCase() as SkinDepth;
+  return SKIN_DEPTHS[depthKey] ?? SKIN_DEPTHS.honey;
+}
+
 export function exportToJSON(analyses: AnalysisResult[], options: ExportOptions): string {
   const data = analyses.map(analysis => ({
     id: analysis.id,
@@ -38,7 +47,7 @@ export function exportToCSV(analyses: AnalysisResult[]): string {
   const rows = analyses.map(analysis => [
     analysis.id,
     formatDate(analysis.timestamp),
-    SKIN_DEPTHS[analysis.skinDepth].name,
+    getToneInfo(analysis).name,
     (analysis.confidence * 100).toFixed(1) + '%',
     analysis.palette.primary.join('; '),
     analysis.palette.secondary.join('; '),
@@ -76,7 +85,7 @@ export async function exportToPNG(
   ctx.fillText('DeepColor Analysis Report', width / 2, 60);
 
   // Skin tone badge
-  const toneInfo = SKIN_DEPTHS[analysis.skinDepth];
+  const toneInfo = getToneInfo(analysis);
   ctx.fillStyle = toneInfo.hex;
   ctx.fillRect(width / 2 - 150, 90, 300, 80);
   ctx.fillStyle = getTextColorForBackground(toneInfo.hex);
@@ -193,7 +202,7 @@ export async function exportToPDF(
   pdf.text('DeepColor Analysis Report', width / 2, 60, { align: 'center' });
 
   // Skin tone badge
-  const toneInfo = SKIN_DEPTHS[analysis.skinDepth];
+  const toneInfo = getToneInfo(analysis);
   pdf.setFillColor(toneInfo.hex);
   pdf.roundedRect(width / 2 - 150, 90, 300, 80, 12, 12, 'F');
   pdf.setTextColor(getTextColorForBackground(toneInfo.hex));
@@ -291,7 +300,7 @@ export async function exportToStoryCard(
   canvas.height = height;
   const ctx = canvas.getContext('2d')!;
 
-  const toneInfo = SKIN_DEPTHS[analysis.skinDepth];
+  const toneInfo = getToneInfo(analysis);
   const undertoneInfo = analysis.undertone ? {
     cool: { name: 'Cool', hex: '#6366F1' },
     warm: { name: 'Warm', hex: '#F59E0B' },

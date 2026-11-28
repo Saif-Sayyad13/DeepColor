@@ -8,9 +8,11 @@ import { Card } from '@/components/ui/card';
 import { Badge } from '@/components/ui/badge';
 import { Tabs, TabsList, TabsTrigger, TabsContent } from '@/components/ui/tabs';
 import { Dialog, DialogTrigger, DialogContent, DialogHeader, DialogTitle, DialogDescription, DialogFooter } from '@/components/ui/dialog';
+import { CameraCapture } from '@/components/features/CameraCapture';
 import { cn } from '@/lib/utils';
 import type { GarmentItem, GarmentCategory } from '@/types';
 import { GARMENT_CATEGORIES, SAMPLE_WARDROBE_ITEMS } from '@/lib/constants';
+import { extractGarmentColor, generateThumbnail } from '@/lib/garment-color';
 import {
   Upload,
   Plus,
@@ -57,6 +59,15 @@ export function Wardrobe({ skinDepth, undertone }: WardrobeProps) {
   const [uploadTags, setUploadTags] = React.useState('');
   const [dragActive, setDragActive] = React.useState<string | null>(null);
   const [showConfirmDelete, setShowConfirmDelete] = React.useState<string | null>(null);
+
+  // Camera capture state
+  const [isCameraOpen, setIsCameraOpen] = React.useState(false);
+  const [cameraCategory, setCameraCategory] = React.useState<GarmentCategory>('top');
+  const [cameraExtractedColor, setCameraExtractedColor] = React.useState<string | null>(null);
+  const [cameraColorName, setCameraColorName] = React.useState<string | null>(null);
+  const [cameraPalette, setCameraPalette] = React.useState<string[]>([]);
+  const [cameraConfidence, setCameraConfidence] = React.useState<number>(0);
+  const [cameraDataUrl, setCameraDataUrl] = React.useState<string | null>(null);
 
   const filteredItems = activeCategory === 'all' ? items : items.filter(i => i.category === activeCategory);
   const favoriteItems = items.filter(i => i.favorite);
@@ -113,6 +124,52 @@ export function Wardrobe({ skinDepth, undertone }: WardrobeProps) {
       setShowEditDialog(null);
       setUploadName('');
       setUploadTags('');
+    }
+  };
+
+  const handleCameraCapture = async (dataUrl: string, videoElement: HTMLVideoElement) => {
+    try {
+      const extracted = await extractGarmentColor(videoElement, cameraCategory);
+
+      setCameraExtractedColor(extracted.dominantColor);
+      setCameraColorName(extracted.colorName);
+      setCameraPalette(extracted.palette);
+      setCameraConfidence(extracted.confidence);
+      setCameraDataUrl(dataUrl);
+
+      // Pre-fill upload dialog
+      setUploadName(extracted.colorName);
+      setUploadCategory(cameraCategory);
+      setUploadTags('');
+    } catch (error) {
+      console.error('Failed to extract garment color:', error);
+    }
+  };
+
+  const handleSaveCameraToWardrobe = async () => {
+    if (!cameraDataUrl || !cameraExtractedColor || !cameraColorName) return;
+
+    try {
+      // Convert data URL to blob
+      const response = await fetch(cameraDataUrl);
+      const blob = await response.blob();
+      const file = new File([blob], `${cameraCategory}-${Date.now()}.jpg`, { type: 'image/jpeg' });
+
+      // Use the addItem function from the hook
+      const item = await addItem(file, cameraCategory, cameraColorName, []);
+
+      if (item) {
+        // Reset camera state
+        setCameraExtractedColor(null);
+        setCameraColorName(null);
+        setCameraPalette([]);
+        setCameraConfidence(0);
+        setCameraDataUrl(null);
+        setIsCameraOpen(false);
+        setShowUploadDialog(false);
+      }
+    } catch (error) {
+      console.error('Failed to save camera capture to wardrobe:', error);
     }
   };
 
@@ -311,57 +368,205 @@ export function Wardrobe({ skinDepth, undertone }: WardrobeProps) {
             <DialogContent className="max-w-md">
               <DialogHeader>
                 <DialogTitle>Add to Wardrobe</DialogTitle>
-                <DialogDescription>Upload a photo of your garment</DialogDescription>
+                <DialogDescription>Upload a photo or scan with camera</DialogDescription>
               </DialogHeader>
               <div className="space-y-4 py-4">
-                <div>
-                  <label className="block text-sm font-medium mb-2">Category</label>
-                  <select
-                    value={uploadCategory}
-                    onChange={(e) => setUploadCategory(e.target.value as GarmentCategory)}
-                    className="w-full px-3 py-2 bg-canvas-sunken border border-border rounded-lg focus:border-brand focus:outline-none focus:ring-1 focus:ring-brand"
-                  >
-                    {(['top', 'bottom', 'layer', 'footwear'] as GarmentCategory[]).map(cat => (
-                      <option key={cat} value={cat}>{GARMENT_CATEGORIES[cat].label}</option>
-                    ))}
-                  </select>
-                </div>
-                <div>
-                  <label className="block text-sm font-medium mb-2">Name (optional)</label>
-                  <input
-                    type="text"
-                    value={uploadName}
-                    onChange={(e) => setUploadName(e.target.value)}
-                    placeholder="e.g., Navy Button-Down"
-                    className="w-full px-3 py-2 bg-canvas-sunken border border-border rounded-lg focus:border-brand focus:outline-none focus:ring-1 focus:ring-brand"
-                  />
-                </div>
-                <div>
-                  <label className="block text-sm font-medium mb-2">Tags (comma separated)</label>
-                  <input
-                    type="text"
-                    value={uploadTags}
-                    onChange={(e) => setUploadTags(e.target.value)}
-                    placeholder="e.g., work, cotton, formal"
-                    className="w-full px-3 py-2 bg-canvas-sunken border border-border rounded-lg focus:border-brand focus:outline-none focus:ring-1 focus:ring-brand"
-                  />
-                </div>
-                <div className="border-2 border-dashed border-border rounded-xl p-6 text-center">
-                  <input
-                    type="file"
-                    accept="image/*"
-                    onChange={(e) => {
-                      const file = e.target.files?.[0];
-                      if (file) handleFileUpload(file);
+                {/* Input method tabs */}
+                <div className="flex gap-2" role="tablist">
+                  <button
+                    role="tab"
+                    aria-selected={!isCameraOpen}
+                    onClick={() => {
+                      setIsCameraOpen(false);
+                      setCameraExtractedColor(null);
+                      setCameraColorName(null);
+                      setCameraPalette([]);
+                      setCameraConfidence(0);
+                      setCameraDataUrl(null);
                     }}
-                    className="absolute inset-0 w-full h-full opacity-0 cursor-pointer"
-                  />
-                  <Upload className="mx-auto h-10 w-10 text-fg-muted mb-2 opacity-50" />
-                  <p className="text-fg-muted text-sm">Drop image here or click to select</p>
+                    className={cn(
+                      'flex-1 py-2 px-3 rounded-lg text-sm font-medium transition-colors',
+                      !isCameraOpen
+                        ? 'bg-brand text-brand-fg'
+                        : 'bg-canvas-sunken text-fg-muted hover:bg-canvas-sunken/50 hover:text-fg'
+                    )}
+                  >
+                    <Upload className="h-4 w-4 mr-1 inline" />
+                    Gallery
+                  </button>
+                  <button
+                    role="tab"
+                    aria-selected={isCameraOpen}
+                    onClick={() => {
+                      setCameraCategory(uploadCategory);
+                      setIsCameraOpen(true);
+                    }}
+                    className={cn(
+                      'flex-1 py-2 px-3 rounded-lg text-sm font-medium transition-colors',
+                      isCameraOpen
+                        ? 'bg-brand text-brand-fg'
+                        : 'bg-canvas-sunken text-fg-muted hover:bg-canvas-sunken/50 hover:text-fg'
+                    )}
+                  >
+                    <Camera className="h-4 w-4 mr-1 inline" />
+                    Scan
+                  </button>
                 </div>
+
+                {!isCameraOpen ? (
+                  <>
+                    <div>
+                      <label className="block text-sm font-medium mb-2">Category</label>
+                      <select
+                        value={uploadCategory}
+                        onChange={(e) => setUploadCategory(e.target.value as GarmentCategory)}
+                        className="w-full px-3 py-2 bg-canvas-sunken border border-border rounded-lg focus:border-brand focus:outline-none focus:ring-1 focus:ring-brand"
+                      >
+                        {(['top', 'bottom', 'layer', 'footwear'] as GarmentCategory[]).map(cat => (
+                          <option key={cat} value={cat}>{GARMENT_CATEGORIES[cat].label}</option>
+                        ))}
+                      </select>
+                    </div>
+                    <div>
+                      <label className="block text-sm font-medium mb-2">Name (optional)</label>
+                      <input
+                        type="text"
+                        value={uploadName}
+                        onChange={(e) => setUploadName(e.target.value)}
+                        placeholder="e.g., Navy Button-Down"
+                        className="w-full px-3 py-2 bg-canvas-sunken border border-border rounded-lg focus:border-brand focus:outline-none focus:ring-1 focus:ring-brand"
+                      />
+                    </div>
+                    <div>
+                      <label className="block text-sm font-medium mb-2">Tags (comma separated)</label>
+                      <input
+                        type="text"
+                        value={uploadTags}
+                        onChange={(e) => setUploadTags(e.target.value)}
+                        placeholder="e.g., work, cotton, formal"
+                        className="w-full px-3 py-2 bg-canvas-sunken border border-border rounded-lg focus:border-brand focus:outline-none focus:ring-1 focus:ring-brand"
+                      />
+                    </div>
+                    <div className="border-2 border-dashed border-border rounded-xl p-6 text-center">
+                      <input
+                        type="file"
+                        accept="image/*"
+                        onChange={(e) => {
+                          const file = e.target.files?.[0];
+                          if (file) handleFileUpload(file);
+                        }}
+                        className="absolute inset-0 w-full h-full opacity-0 cursor-pointer"
+                      />
+                      <Upload className="mx-auto h-10 w-10 text-fg-muted mb-2 opacity-50" />
+                      <p className="text-fg-muted text-sm">Drop image here or click to select</p>
+                    </div>
+                  </>
+                ) : (
+                  <>
+                    <div>
+                      <label className="block text-sm font-medium mb-2">Category</label>
+                      <select
+                        value={cameraCategory}
+                        onChange={(e) => setCameraCategory(e.target.value as GarmentCategory)}
+                        className="w-full px-3 py-2 bg-canvas-sunken border border-border rounded-lg focus:border-brand focus:outline-none focus:ring-1 focus:ring-brand"
+                      >
+                        {(['top', 'bottom', 'layer', 'footwear'] as GarmentCategory[]).map(cat => (
+                          <option key={cat} value={cat}>{GARMENT_CATEGORIES[cat].label}</option>
+                        ))}
+                      </select>
+                    </div>
+
+                    {!cameraExtractedColor ? (
+                      <div className="border-2 border-dashed border-border rounded-xl p-6 text-center">
+                        <Camera className="mx-auto h-12 w-12 text-brand mb-3 opacity-50" />
+                        <h4 className="font-medium text-fg mb-1">Scan Your Garment</h4>
+                        <p className="text-fg-muted text-sm mb-4">
+                          Position your {GARMENT_CATEGORIES[cameraCategory].label.toLowerCase()} in the frame
+                        </p>
+                        <Button
+                          onClick={() => setIsCameraOpen(true)}
+                          className="gap-2"
+                          size="lg"
+                        >
+                          <Camera className="h-4 w-4" />
+                          Open Camera
+                        </Button>
+                      </div>
+                    ) : (
+                      <div className="space-y-4">
+                        <div className="bg-canvas-sunken rounded-xl p-4">
+                          <div className="flex items-center gap-4 mb-3">
+                            <div
+                              className="w-16 h-16 rounded-lg border border-border flex-shrink-0"
+                              style={{ backgroundColor: cameraExtractedColor }}
+                            />
+                            <div className="flex-1">
+                              <p className="font-medium text-fg">Detected: {cameraColorName}</p>
+                              <p className="text-sm font-mono text-fg-muted">{cameraExtractedColor}</p>
+                              <p className="text-xs text-fg-subtle mt-1">{Math.round(cameraConfidence * 100)}% confidence</p>
+                            </div>
+                          </div>
+                          <div className="flex gap-1">
+                            {cameraPalette.slice(0, 5).map((c, i) => (
+                              <span
+                                key={i}
+                                className="w-8 h-8 rounded border border-border flex-shrink-0"
+                                style={{ backgroundColor: c }}
+                              />
+                            ))}
+                          </div>
+                        </div>
+                        <div>
+                          <label className="block text-sm font-medium mb-2">Name</label>
+                          <input
+                            type="text"
+                            value={uploadName}
+                            onChange={(e) => setUploadName(e.target.value)}
+                            placeholder="e.g., Navy Button-Down"
+                            className="w-full px-3 py-2 bg-canvas-sunken border border-border rounded-lg focus:border-brand focus:outline-none focus:ring-1 focus:ring-brand"
+                          />
+                        </div>
+                        <div>
+                          <label className="block text-sm font-medium mb-2">Tags (comma separated)</label>
+                          <input
+                            type="text"
+                            value={uploadTags}
+                            onChange={(e) => setUploadTags(e.target.value)}
+                            placeholder="e.g., work, cotton, formal"
+                            className="w-full px-3 py-2 bg-canvas-sunken border border-border rounded-lg focus:border-brand focus:outline-none focus:ring-1 focus:ring-brand"
+                          />
+                        </div>
+                        <div className="flex gap-2">
+                          <Button variant="outline" onClick={() => {
+                            setIsCameraOpen(false);
+                            setCameraExtractedColor(null);
+                            setCameraColorName(null);
+                            setCameraPalette([]);
+                            setCameraConfidence(0);
+                            setCameraDataUrl(null);
+                          }} className="flex-1">
+                            Retake
+                          </Button>
+                          <Button onClick={handleSaveCameraToWardrobe} className="flex-1 gap-2">
+                            <Check className="h-4 w-4" />
+                            Save to Wardrobe
+                          </Button>
+                        </div>
+                      </div>
+                    )}
+                  </>
+                )}
               </div>
               <DialogFooter>
-                <Button variant="ghost" onClick={() => setShowUploadDialog(false)}>Cancel</Button>
+                <Button variant="ghost" onClick={() => {
+                  setShowUploadDialog(false);
+                  setIsCameraOpen(false);
+                  setCameraExtractedColor(null);
+                  setCameraColorName(null);
+                  setCameraPalette([]);
+                  setCameraConfidence(0);
+                  setCameraDataUrl(null);
+                }}>Cancel</Button>
                 <Button onClick={() => setShowUploadDialog(false)}>Done</Button>
               </DialogFooter>
             </DialogContent>
@@ -500,6 +705,14 @@ export function Wardrobe({ skinDepth, undertone }: WardrobeProps) {
           </DialogFooter>
         </DialogContent>
       </Dialog>
+
+      {/* Camera Capture Modal */}
+      <CameraCapture
+        isOpen={isCameraOpen}
+        onClose={() => setIsCameraOpen(false)}
+        onCapture={handleCameraCapture}
+        facingMode="environment"
+      />
     </div>
   );
 }
