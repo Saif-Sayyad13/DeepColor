@@ -1,6 +1,7 @@
 'use client';
 
 import * as React from 'react';
+import { useState } from 'react';
 import Link from 'next/link';
 import { Card } from '@/components/ui/card';
 import {
@@ -17,6 +18,7 @@ import {
   CheckCircle,
   Globe,
   ExternalLink,
+  X,
 } from 'lucide-react';
 import { cn } from '@/lib/utils';
 
@@ -70,6 +72,7 @@ const btnSm = 'h-8 px-3 text-xs';
 const btnLg = 'h-12 px-6 text-base';
 
 export default function LandingPage() {
+  const [showDemo, setShowDemo] = useState(false);
 
   return (
     <div className="min-h-screen bg-canvas text-fg antialiased">
@@ -138,7 +141,7 @@ export default function LandingPage() {
 
             <div className="flex flex-col sm:flex-row items-center justify-center gap-4 animate-slide-in-from-bottom" style={{ animationDelay: '200ms' }}>
               <Link href="/?demo=male" className={cn(btnPrimary, btnLg, 'w-full sm:w-auto gap-2')}>
-                <span>Try Male Demo (Aarav) <ArrowRight className="w-4 h-4" /></span>
+                <span>Try Male Demo (Aman) <ArrowRight className="w-4 h-4" /></span>
               </Link>
               <Link href="/?demo=female" className={cn(btnSecondary, btnLg, 'w-full sm:w-auto gap-2')}>
                 <span>Try Female Demo (Ananya) <ArrowRight className="w-4 h-4" /></span>
@@ -441,8 +444,7 @@ export default function LandingPage() {
               <h4 className="font-semibold text-fg">Legal</h4>
               <ul className="space-y-2 text-sm text-fg-muted">
                 <li>© 2025 DeepColor Team</li>
-                <li>Sakshi Nikam, Laxmi Aher, Saif Sayyad</li>
-                <li>G.H. Raisoni College of Engineering & Management</li>
+                <li>Saif Sayyad</li>
                 <li>MIT License — Open Source</li>
               </ul>
             </div>
@@ -452,6 +454,59 @@ export default function LandingPage() {
             <p>Made with precision in Pune, India. 🇮🇳</p>
           </div>
         </div></footer>
+
+      {/* Demo Modal */}
+      {showDemo && (
+        <div
+          className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/50 backdrop-blur-sm animate-in fade-in"
+          role="dialog"
+          aria-modal="true"
+          aria-labelledby="demo-modal-title"
+          onClick={() => setShowDemo(false)}
+        >
+          <div
+            className="w-full max-w-md bg-canvas-elevated rounded-2xl border border-border shadow-xl animate-in zoom-in-95"
+            onClick={(e) => e.stopPropagation()}
+          >
+            <div className="flex items-center justify-between p-4 border-b border-border">
+              <h2 id="demo-modal-title" className="text-lg font-semibold text-fg">
+                Try DeepColor Demo
+              </h2>
+              <button
+                className="text-fg-muted hover:text-fg transition-colors p-1 rounded-lg hover:bg-canvas-sunken"
+                onClick={() => setShowDemo(false)}
+                aria-label="Close demo modal"
+              >
+                <X className="w-5 h-5" />
+              </button>
+            </div>
+            <div className="p-4 space-y-3">
+              <p className="text-sm text-fg-muted text-center">
+                Choose a pre-loaded profile to instantly experience DeepColor
+              </p>
+              <Link
+                href="/?demo=male"
+                className={cn(btnPrimary, 'w-full justify-center')}
+                onClick={() => setShowDemo(false)}
+              >
+                <Sparkles className="w-4 h-4 mr-2" />
+                Try Male Demo (Aman)
+              </Link>
+              <Link
+                href="/?demo=female"
+                className={cn(btnSecondary, 'w-full justify-center')}
+                onClick={() => setShowDemo(false)}
+              >
+                <Sparkles className="w-4 h-4 mr-2" />
+                Try Female Demo (Ananya)
+              </Link>
+              <p className="text-xs text-fg-subtle text-center">
+                No account needed • Runs locally • Works offline
+              </p>
+            </div>
+          </div>
+        </div>
+      )}
     </div>
   );
 }
