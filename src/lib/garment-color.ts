@@ -1,4 +1,5 @@
 import { GARMENT_EXTRACTION_CONFIG, INDIAN_COLOR_NAMES, HARMONY_TYPES } from '@/lib/constants';
+import { resolveToDrawable } from '@/lib/model';
 
 // ---- Color Space Helpers ----
 export function srgbToLinear(c: number): number {
@@ -209,23 +210,14 @@ export async function extractGarmentColor(
   const canvas = document.createElement('canvas');
   const ctx = canvas.getContext('2d', { willReadFrequently: true })!;
 
-  let sourceWidth: number, sourceHeight: number;
-  if (imageElement instanceof HTMLVideoElement) {
-    sourceWidth = imageElement.videoWidth;
-    sourceHeight = imageElement.videoHeight;
-  } else if (imageElement instanceof HTMLImageElement) {
-    sourceWidth = imageElement.naturalWidth;
-    sourceHeight = imageElement.naturalHeight;
-  } else {
-    sourceWidth = imageElement.width;
-    sourceHeight = imageElement.height;
-  }
+  // Use shared resolver for safe image handling
+  const { element, width: sourceWidth, height: sourceHeight } = await resolveToDrawable(imageElement);
 
   const sampleSize = GARMENT_EXTRACTION_CONFIG.sampleSize;
   const scale = Math.min(sampleSize / sourceWidth, sampleSize / sourceHeight);
   canvas.width = Math.round(sourceWidth * scale);
   canvas.height = Math.round(sourceHeight * scale);
-  ctx.drawImage(imageElement, 0, 0, canvas.width, canvas.height);
+  ctx.drawImage(element, 0, 0, canvas.width, canvas.height);
 
   // Center crop
   const cropRatio = GARMENT_EXTRACTION_CONFIG.centerCropRatio;
@@ -694,30 +686,21 @@ export function getHarmonyMatches(
   return result.sort((a, b) => b.score - a.score).slice(0, 10);
 }
 
-export function generateThumbnail(
+export async function generateThumbnail(
   imageElement: HTMLImageElement | HTMLCanvasElement | HTMLVideoElement,
   maxSize = 200
-): string {
+): Promise<string> {
   const canvas = document.createElement('canvas');
   const ctx = canvas.getContext('2d')!;
 
-  let sourceWidth: number, sourceHeight: number;
-  if (imageElement instanceof HTMLVideoElement) {
-    sourceWidth = imageElement.videoWidth;
-    sourceHeight = imageElement.videoHeight;
-  } else if (imageElement instanceof HTMLImageElement) {
-    sourceWidth = imageElement.naturalWidth;
-    sourceHeight = imageElement.naturalHeight;
-  } else {
-    sourceWidth = imageElement.width;
-    sourceHeight = imageElement.height;
-  }
+  // Use shared resolver for safe image handling
+  const { element, width: sourceWidth, height: sourceHeight } = await resolveToDrawable(imageElement);
 
   const scale = Math.min(maxSize / sourceWidth, maxSize / sourceHeight, 1);
   canvas.width = Math.round(sourceWidth * scale);
   canvas.height = Math.round(sourceHeight * scale);
 
-  ctx.drawImage(imageElement, 0, 0, canvas.width, canvas.height);
+  ctx.drawImage(element, 0, 0, canvas.width, canvas.height);
 
   return canvas.toDataURL('image/jpeg', 0.8);
 }

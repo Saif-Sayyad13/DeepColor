@@ -157,6 +157,7 @@ type DeepColorDB = DBSchema & {
 
 let dbPromise: Promise<IDBPDatabase<DeepColorDB>> | null = null;
 let indexedDBAvailable: boolean | null = null;
+let indexedDBBlocked = false;
 
 async function checkIndexedDBAvailable(): Promise<boolean> {
   if (indexedDBAvailable !== null) return indexedDBAvailable;
@@ -173,51 +174,82 @@ async function checkIndexedDBAvailable(): Promise<boolean> {
   return indexedDBAvailable;
 }
 
+// Timeout wrapper for IndexedDB operations
+async function withTimeout<T>(promise: Promise<T>, ms: number, fallback: T): Promise<T> {
+  return Promise.race([
+    promise,
+    new Promise<T>((resolve) => setTimeout(() => resolve(fallback), ms)),
+  ]);
+}
+
 export async function getDB(): Promise<IDBPDatabase<DeepColorDB> | null> {
   const available = await checkIndexedDBAvailable();
-  if (!available) return null;
+  if (!available || indexedDBBlocked) return null;
 
   if (!dbPromise) {
-    dbPromise = openDB<DeepColorDB>(DB_NAME, DB_VERSION, {
-      upgrade(db, oldVersion) {
-        // v1 -> v2: add profileId indexes and profiles store
-        if (oldVersion < 1) {
-          const analysisStore = db.createObjectStore('analyses', { keyPath: 'id' });
-          analysisStore.createIndex('by-timestamp', 'timestamp');
-          analysisStore.createIndex('by-skinDepth', 'skinDepth');
-          analysisStore.createIndex('by-favorite', 'favorite');
-          analysisStore.createIndex('by-profile', 'profileId');
+    dbPromise = (async () => {
+      try {
+        // Use a short timeout for the initial connection to detect blocking
+        const db = await withTimeout(
+          openDB<DeepColorDB>(DB_NAME, DB_VERSION, {
+            upgrade(db, oldVersion) {
+              // v1 -> v2: add profileId indexes and profiles store
+              if (oldVersion < 1) {
+                const analysisStore = db.createObjectStore('analyses', { keyPath: 'id' });
+                analysisStore.createIndex('by-timestamp', 'timestamp');
+                analysisStore.createIndex('by-skinDepth', 'skinDepth');
+                analysisStore.createIndex('by-favorite', 'favorite');
+                analysisStore.createIndex('by-profile', 'profileId');
 
-          const wardrobeStore = db.createObjectStore('wardrobe', { keyPath: 'id' });
-          wardrobeStore.createIndex('by-category', 'category');
-          wardrobeStore.createIndex('by-uploadedAt', 'uploadedAt');
-          wardrobeStore.createIndex('by-profile', 'profileId');
+                const wardrobeStore = db.createObjectStore('wardrobe', { keyPath: 'id' });
+                wardrobeStore.createIndex('by-category', 'category');
+                wardrobeStore.createIndex('by-uploadedAt', 'uploadedAt');
+                wardrobeStore.createIndex('by-profile', 'profileId');
 
-          const telemetryStore = db.createObjectStore('telemetry', { keyPath: 'id', autoIncrement: true });
-          telemetryStore.createIndex('by-timestamp', 'timestamp');
-          telemetryStore.createIndex('by-profile', 'profileId');
+                const telemetryStore = db.createObjectStore('telemetry', { keyPath: 'id', autoIncrement: true });
+                telemetryStore.createIndex('by-timestamp', 'timestamp');
+                telemetryStore.createIndex('by-profile', 'profileId');
 
-          const prefsStore = db.createObjectStore('preferences', { keyPath: 'id' });
-          prefsStore.createIndex('by-id', 'id');
+                const prefsStore = db.createObjectStore('preferences', { keyPath: 'id' });
+                prefsStore.createIndex('by-id', 'id');
+              }
+              if (oldVersion < 2) {
+                // Add profiles store
+                if (!db.objectStoreNames.contains('profiles')) {
+                  const profileStore = db.createObjectStore('profiles', { keyPath: 'id' });
+                  profileStore.createIndex('by-email', 'email');
+                  profileStore.createIndex('by-active', 'lastActiveAt');
+                }
+              }
+            },
+            blocked() {
+              console.warn('IndexedDB upgrade blocked');
+              indexedDBBlocked = true;
+            },
+            blocking() {
+              console.warn('IndexedDB blocking other connections');
+            },
+          }),
+          2000, // 2 second timeout
+          null as any
+        );
+
+        if (!db) {
+          indexedDBBlocked = true;
+          return null;
         }
-        if (oldVersion < 2) {
-          // Add profiles store
-          if (!db.objectStoreNames.contains('profiles')) {
-            const profileStore = db.createObjectStore('profiles', { keyPath: 'id' });
-            profileStore.createIndex('by-email', 'email');
-            profileStore.createIndex('by-active', 'lastActiveAt');
-          }
-        }
-      },
-      blocked() {
-        console.warn('IndexedDB upgrade blocked');
-      },
-      blocking() {
-        console.warn('IndexedDB blocking other connections');
-      },
-    });
+
+        return db;
+      } catch (error) {
+        console.warn('IndexedDB connection failed, falling back to localStorage:', error);
+        indexedDBBlocked = true;
+        return null;
+      }
+    })();
   }
-  return dbPromise;
+
+  // Also add timeout to the promise itself
+  return withTimeout(dbPromise, 2000, null);
 }
 
 // --- localStorage Fallback ---

@@ -17,6 +17,82 @@ let modelPromise: Promise<{
 
 let session: any = null;
 
+// ---- Shared Image Loader Helper ----
+/**
+ * Resolves any image source to a drawable CanvasImageSource with dimensions.
+ * Handles: data URLs, blob URLs, /samples/... paths, HTMLImageElement, HTMLCanvasElement, HTMLVideoElement, ImageBitmap, ImageData
+ */
+export async function resolveToDrawable(
+  source: HTMLImageElement | HTMLCanvasElement | HTMLVideoElement | ImageBitmap | ImageData | string
+): Promise<{ element: CanvasImageSource; width: number; height: number }> {
+  // String sources (data URL, blob URL, relative path)
+  if (typeof source === 'string') {
+    const img = new Image();
+    img.crossOrigin = 'anonymous';
+    img.src = source;
+    await new Promise<void>((resolve, reject) => {
+      img.onload = () => resolve();
+      img.onerror = () => reject(new Error(`Failed to load image: ${source}`));
+    });
+    // Decode for better performance (optional, may fail in some browsers)
+    try {
+      await img.decode();
+    } catch {
+      // Ignore decode errors
+    }
+    if (img.naturalWidth === 0 || img.naturalHeight === 0) {
+      throw new Error('Image has zero dimensions');
+    }
+    return { element: img, width: img.naturalWidth, height: img.naturalHeight };
+  }
+
+  // HTMLImageElement - wait for complete if needed
+  if (source instanceof HTMLImageElement) {
+    if (!source.complete || source.naturalWidth === 0) {
+      await new Promise<void>((resolve, reject) => {
+        source.onload = () => resolve();
+        source.onerror = () => reject(new Error('Image failed to load'));
+        // If already loaded but not complete (edge case)
+        if (source.complete) resolve();
+      });
+    }
+    // Handle SVG images that may not have naturalWidth/naturalHeight set
+    const width = source.naturalWidth || source.width || 512;
+    const height = source.naturalHeight || source.height || 512;
+    if (width === 0 || height === 0) {
+      throw new Error('Image has zero dimensions');
+    }
+    return { element: source, width, height };
+  }
+
+  // HTMLCanvasElement
+  if (source instanceof HTMLCanvasElement) {
+    return { element: source, width: source.width, height: source.height };
+  }
+
+  // HTMLVideoElement
+  if (source instanceof HTMLVideoElement) {
+    return { element: source, width: source.videoWidth, height: source.videoHeight };
+  }
+
+  // ImageBitmap
+  if (typeof ImageBitmap !== 'undefined' && source instanceof ImageBitmap) {
+    return { element: source, width: source.width, height: source.height };
+  }
+
+  // ImageData - draw to temporary canvas
+  if (source instanceof ImageData) {
+    const canvas = document.createElement('canvas');
+    canvas.width = source.width;
+    canvas.height = source.height;
+    const ctx = canvas.getContext('2d')!;
+    ctx.putImageData(source, 0, 0);
+    return { element: canvas, width: canvas.width, height: canvas.height };
+  }
+
+  throw new Error('Unsupported image source type');
+}
+
 async function checkModelExists(): Promise<boolean> {
   try {
     const response = await fetch(MODEL_CONFIG.modelPath, { method: 'HEAD', cache: 'no-cache' });
@@ -382,24 +458,15 @@ async function sampleSkinPixelsRobust(
   ita: number;
   hueAngle: number;
 } | null> {
+  // Use shared resolver to handle all image source types safely
+  const { element, width: sourceWidth, height: sourceHeight } = await resolveToDrawable(imageElement);
+
   const canvas = document.createElement('canvas');
   const ctx = canvas.getContext('2d', { willReadFrequently: true })!;
 
-  let sourceWidth: number, sourceHeight: number;
-  if (imageElement instanceof HTMLVideoElement) {
-    sourceWidth = imageElement.videoWidth;
-    sourceHeight = imageElement.videoHeight;
-  } else if (imageElement instanceof HTMLImageElement) {
-    sourceWidth = imageElement.naturalWidth;
-    sourceHeight = imageElement.naturalHeight;
-  } else {
-    sourceWidth = imageElement.width;
-    sourceHeight = imageElement.height;
-  }
-
   canvas.width = sourceWidth;
   canvas.height = sourceHeight;
-  ctx.drawImage(imageElement, 0, 0, sourceWidth, sourceHeight);
+  ctx.drawImage(element, 0, 0, sourceWidth, sourceHeight);
 
   const imageData = ctx.getImageData(0, 0, sourceWidth, sourceHeight);
 
@@ -787,17 +854,8 @@ export async function analyzeImage(
   const canvas = document.createElement('canvas');
   const ctx = canvas.getContext('2d')!;
 
-  let sourceWidth: number, sourceHeight: number;
-  if (imageElement instanceof HTMLVideoElement) {
-    sourceWidth = imageElement.videoWidth;
-    sourceHeight = imageElement.videoHeight;
-  } else if (imageElement instanceof HTMLImageElement) {
-    sourceWidth = imageElement.naturalWidth;
-    sourceHeight = imageElement.naturalHeight;
-  } else {
-    sourceWidth = imageElement.width;
-    sourceHeight = imageElement.height;
-  }
+  // Use shared resolver for safe image handling
+  const { element, width: sourceWidth, height: sourceHeight } = await resolveToDrawable(imageElement);
 
   if (detectedFace) {
     const padding = 0.2;
@@ -808,11 +866,11 @@ export async function analyzeImage(
 
     canvas.width = MODEL_CONFIG.inputSize;
     canvas.height = MODEL_CONFIG.inputSize;
-    ctx.drawImage(imageElement, sx, sy, sw, sh, 0, 0, MODEL_CONFIG.inputSize, MODEL_CONFIG.inputSize);
+    ctx.drawImage(element, sx, sy, sw, sh, 0, 0, MODEL_CONFIG.inputSize, MODEL_CONFIG.inputSize);
   } else {
     canvas.width = MODEL_CONFIG.inputSize;
     canvas.height = MODEL_CONFIG.inputSize;
-    ctx.drawImage(imageElement, 0, 0, MODEL_CONFIG.inputSize, MODEL_CONFIG.inputSize);
+    ctx.drawImage(element, 0, 0, MODEL_CONFIG.inputSize, MODEL_CONFIG.inputSize);
   }
 
   const inputTensor = await preprocessImage(canvas);
@@ -878,28 +936,19 @@ export async function analyzeImagePixelBased(
 }> {
   const startTime = performance.now();
 
-  // Draw to canvas for pixel access
+  // Draw to canvas for pixel access - use shared resolver
   const canvas = document.createElement('canvas');
   const ctx = canvas.getContext('2d', { willReadFrequently: true })!;
 
-  let sourceWidth: number, sourceHeight: number;
-  if (imageElement instanceof HTMLVideoElement) {
-    sourceWidth = imageElement.videoWidth;
-    sourceHeight = imageElement.videoHeight;
-  } else if (imageElement instanceof HTMLImageElement) {
-    sourceWidth = imageElement.naturalWidth;
-    sourceHeight = imageElement.naturalHeight;
-  } else {
-    sourceWidth = imageElement.width;
-    sourceHeight = imageElement.height;
-  }
+  // Use shared resolver for safe image handling
+  const { element, width: sourceWidth, height: sourceHeight } = await resolveToDrawable(imageElement);
 
   // Downscale to max 512px for speed
   const maxDim = 512;
   const scale = Math.min(maxDim / sourceWidth, maxDim / sourceHeight, 1);
   canvas.width = Math.round(sourceWidth * scale);
   canvas.height = Math.round(sourceHeight * scale);
-  ctx.drawImage(imageElement, 0, 0, canvas.width, canvas.height);
+  ctx.drawImage(element, 0, 0, canvas.width, canvas.height);
 
   const imageData = ctx.getImageData(0, 0, canvas.width, canvas.height);
 
@@ -922,7 +971,7 @@ export async function analyzeImagePixelBased(
 
   // Robust skin sampling with WB
   const sampleResult = await sampleSkinPixelsRobust(
-    { width: canvas.width, height: canvas.height, getContext: () => ctx } as any,
+    canvas,
     scaledFaceBox
   );
 

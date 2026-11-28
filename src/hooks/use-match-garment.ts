@@ -81,7 +81,7 @@ export function useMatchGarment(
       });
 
       const { dominantColor, colorName, palette, confidence } = await extractGarmentColor(img, category);
-      const thumbnailDataUrl = generateThumbnail(img);
+      const thumbnailDataUrl = await generateThumbnail(img);
 
       const garment: GarmentItem = {
         id: generateId(),

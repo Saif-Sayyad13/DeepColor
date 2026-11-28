@@ -110,7 +110,7 @@ export function useAnalyzer(profileId?: string) {
     imageDataUrl: string
   ) => {
     if (!imageElement || !imageDataUrl) {
-      setState(prev => ({ ...prev, error: 'No image to analyze' }));
+      setState(prev => ({ ...prev, error: 'No image to analyze', isAnalyzing: false }));
       return;
     }
 
@@ -201,6 +201,14 @@ export function useAnalyzer(profileId?: string) {
         error: error instanceof Error ? error.message : 'Analysis failed',
         isAnalyzing: false,
       }));
+    } finally {
+      // Guarantee isAnalyzing is reset even if an unexpected error escapes the catch block
+      setState(prev => {
+        if (prev.isAnalyzing) {
+          return { ...prev, isAnalyzing: false };
+        }
+        return prev;
+      });
     }
   }, [setStage, profileId]);
 

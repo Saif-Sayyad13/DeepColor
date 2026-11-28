@@ -2,6 +2,8 @@
 
 import * as React from 'react';
 import { useWardrobe } from '@/hooks/use-wardrobe';
+import { useI18n } from '@/lib/i18n';
+import { toast } from 'sonner';
 import { GarmentSwatch } from '@/components/ui/garment-swatch';
 import { Button } from '@/components/ui/button';
 import { Card } from '@/components/ui/card';
@@ -35,6 +37,7 @@ interface WardrobeProps {
 }
 
 export function Wardrobe({ skinDepth, undertone }: WardrobeProps) {
+  const { t } = useI18n();
   const {
     items,
     loading,
@@ -89,6 +92,7 @@ export function Wardrobe({ skinDepth, undertone }: WardrobeProps) {
       setShowUploadDialog(false);
       setUploadName('');
       setUploadTags('');
+      toast.success(t('wardrobe.itemAdded'), { description: item.name });
     }
   };
 
@@ -124,6 +128,7 @@ export function Wardrobe({ skinDepth, undertone }: WardrobeProps) {
       setShowEditDialog(null);
       setUploadName('');
       setUploadTags('');
+      toast.success(t('wardrobe.itemUpdated'));
     }
   };
 
@@ -143,6 +148,7 @@ export function Wardrobe({ skinDepth, undertone }: WardrobeProps) {
       setUploadTags('');
     } catch (error) {
       console.error('Failed to extract garment color:', error);
+      toast.error(t('wardrobe.cameraError'));
     }
   };
 
@@ -167,15 +173,18 @@ export function Wardrobe({ skinDepth, undertone }: WardrobeProps) {
         setCameraDataUrl(null);
         setIsCameraOpen(false);
         setShowUploadDialog(false);
+        toast.success(t('wardrobe.itemAdded'), { description: item.name });
       }
     } catch (error) {
       console.error('Failed to save camera capture to wardrobe:', error);
+      toast.error(t('wardrobe.saveError'));
     }
   };
 
   const handleDelete = async (id: string) => {
     await removeItem(id);
     setShowConfirmDelete(null);
+    toast.success(t('wardrobe.itemDeleted'));
   };
 
   const renderUploadZone = (category: GarmentCategory) => (
@@ -622,7 +631,9 @@ export function Wardrobe({ skinDepth, undertone }: WardrobeProps) {
         <>
           {viewMode === 'grid' ? (
             <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 xl:grid-cols-6 gap-4">
-              {filteredItems.map(renderItemCard)}
+              {filteredItems.map(item => (
+                <div key={item.id}>{renderItemCard(item)}</div>
+              ))}
             </div>
           ) : (
             <div className="overflow-x-auto">
@@ -637,7 +648,9 @@ export function Wardrobe({ skinDepth, undertone }: WardrobeProps) {
                   </tr>
                 </thead>
                 <tbody>
-                  {filteredItems.map(renderItemRow)}
+                  {filteredItems.map(item => (
+                    <React.Fragment key={item.id}>{renderItemRow(item)}</React.Fragment>
+                  ))}
                 </tbody>
               </table>
             </div>

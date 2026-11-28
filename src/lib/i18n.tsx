@@ -122,6 +122,10 @@ export type TranslationKey =
   | 'wardrobe.loadSamples'
   | 'wardrobe.itemUploaded'
   | 'wardrobe.itemDeleted'
+  | 'wardrobe.itemAdded'
+  | 'wardrobe.itemUpdated'
+  | 'wardrobe.cameraError'
+  | 'wardrobe.saveError'
   | 'wardrobe.category'
   | 'wardrobe.color'
   | 'wardrobe.tags'
@@ -440,6 +444,10 @@ export const translationsEn: Translations = {
   'wardrobe.loadSamples': 'Load Sample Wardrobe',
   'wardrobe.itemUploaded': 'Item added to wardrobe',
   'wardrobe.itemDeleted': 'Item removed from wardrobe',
+  'wardrobe.itemAdded': 'Item added to wardrobe',
+  'wardrobe.itemUpdated': 'Item updated',
+  'wardrobe.cameraError': 'Failed to capture garment color',
+  'wardrobe.saveError': 'Failed to save to wardrobe',
   'wardrobe.category': 'Category',
   'wardrobe.color': 'Color',
   'wardrobe.tags': 'Tags',
@@ -757,6 +765,10 @@ export const translationsHi: Translations = {
   'wardrobe.loadSamples': 'नमूना वार्डरोब लोड करें',
   'wardrobe.itemUploaded': 'आइटम वार्डरोब में जोड़ा गया',
   'wardrobe.itemDeleted': 'आइटम वार्डरोब से हटाया गया',
+  'wardrobe.itemAdded': 'आइटम वार्डरोब में जोड़ा गया',
+  'wardrobe.itemUpdated': 'आइटम अपडेट किया गया',
+  'wardrobe.cameraError': 'कैप्चर करने में विफल',
+  'wardrobe.saveError': 'वार्डरोब में सेव करने में विफल',
   'wardrobe.category': 'श्रेणी',
   'wardrobe.color': 'रंग',
   'wardrobe.tags': 'टैग्स',
@@ -1074,6 +1086,10 @@ export const translationsHinglish: Translations = {
   'wardrobe.loadSamples': 'Sample wardrobe load karein',
   'wardrobe.itemUploaded': 'Item wardrobe mein add ho gaya',
   'wardrobe.itemDeleted': 'Item wardrobe se delete ho gaya',
+  'wardrobe.itemAdded': 'Item wardrobe mein add ho gaya',
+  'wardrobe.itemUpdated': 'Item update ho gaya',
+  'wardrobe.cameraError': 'Garment color capture failed',
+  'wardrobe.saveError': 'Wardrobe mein save failed',
   'wardrobe.category': 'Category',
   'wardrobe.color': 'Color',
   'wardrobe.tags': 'Tags',
