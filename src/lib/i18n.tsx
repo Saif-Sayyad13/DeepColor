@@ -319,7 +319,15 @@ export type TranslationKey =
   | 'success.profileUpdated'
   | 'success.dataExported'
   | 'success.otpSent'
-  | 'success.otpVerified';
+  | 'success.otpVerified'
+  // Chat
+  | 'chat.title'
+  | 'chat.open'
+  | 'chat.close'
+  | 'chat.placeholder'
+  | 'chat.suggestions'
+  | 'chat.disclaimer'
+  | 'chat.noAnalysis';
 
 export type Translations = Record<TranslationKey, string>;
 
@@ -642,6 +650,14 @@ export const translationsEn: Translations = {
   'success.dataExported': 'Data exported successfully',
   'success.otpSent': 'OTP sent successfully',
   'success.otpVerified': 'Phone verified successfully',
+  // Chat
+  'chat.title': 'Ask Stylist AI',
+  'chat.open': 'Ask Stylist AI',
+  'chat.close': 'Close chat',
+  'chat.placeholder': 'Ask about colors, outfits, occasions...',
+  'chat.suggestions': 'Quick questions:',
+  'chat.disclaimer': 'AI responses are deterministic suggestions based on your profile. No external API calls.',
+  'chat.noAnalysis': 'Run skin analysis for personalized advice',
 };
 
 // ---- Hindi Translations ----
@@ -963,6 +979,14 @@ export const translationsHi: Translations = {
   'success.dataExported': 'डेटा सफलतापूर्वक निर्यात किया गया',
   'success.otpSent': 'OTP सफलतापूर्वक भेजा गया',
   'success.otpVerified': 'फोन सफलतापूर्वक सत्यापित',
+  // Chat
+  'chat.title': 'स्टाइलिस्ट AI से पूछें',
+  'chat.open': 'स्टाइलिस्ट AI से पूछें',
+  'chat.close': 'चैट बंद करें',
+  'chat.placeholder': 'रंगों, आउटफिट, अवसरों के बारे में पूछें...',
+  'chat.suggestions': 'त्वरित प्रश्न:',
+  'chat.disclaimer': 'AI प्रतिक्रियाएं आपकी प्रोफाइल के आधार पर निर्धारित सुझाव हैं। कोई बाहरी API कॉल नहीं।',
+  'chat.noAnalysis': 'व्यक्तिगत सलाह के लिए स्किन विश्लेषण चलाएं',
 };
 
 // ---- Hinglish Translations ----
@@ -1284,6 +1308,14 @@ export const translationsHinglish: Translations = {
   'success.dataExported': 'Data successfully export hua',
   'success.otpSent': 'OTP successfully bheja gaya',
   'success.otpVerified': 'Phone successfully verify hua',
+  // Chat
+  'chat.title': 'Stylist AI se puchho',
+  'chat.open': 'Stylist AI se puchho',
+  'chat.close': 'Chat band karein',
+  'chat.placeholder': 'Colors, outfits, occasions ke baare mein puchhein...',
+  'chat.suggestions': 'Quick questions:',
+  'chat.disclaimer': 'AI responses aapki profile ke basis par deterministic suggestions hain. Koi external API calls nahi.',
+  'chat.noAnalysis': 'Personalized advice ke liye skin analysis chalayein',
 };
 
 // ---- Translation Map ----
