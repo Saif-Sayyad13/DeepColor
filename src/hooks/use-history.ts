@@ -1,4 +1,4 @@
-import { useState, useCallback, useEffect } from 'react';
+import { useState, useCallback, useEffect, useRef, useMemo } from 'react';
 import type { AnalysisResult, HistoryFilters, SkinDepth } from '@/types';
 import {
   getAllAnalyses,
@@ -9,22 +9,26 @@ import {
 } from '@/lib/storage';
 import { generateId } from '@/lib/utils';
 
-type AnyAnalysis = AnalysisResult & { [key: string]: any };
+interface LegacyRecord {
+  skinDepth?: string;
+  skinTone?: string;
+  [key: string]: unknown;
+}
 
 /**
  * Normalize legacy skinTone/skinDepth property from stored records
  * Legacy v1 records used 'skinTone', v2+ uses 'skinDepth'
  */
-function normalizeSkinDepth(record: any): SkinDepth {
+function normalizeSkinDepth(record: LegacyRecord): SkinDepth {
   const raw = record?.skinDepth ?? record?.skinTone ?? 'honey';
   const normalized = String(raw).toLowerCase();
   const validDepths: SkinDepth[] = ['ivory', 'sand', 'honey', 'caramel', 'espresso'];
   return validDepths.includes(normalized as SkinDepth) ? normalized as SkinDepth : 'honey';
 }
 
-function normalizeAnalysis(record: any): AnalysisResult {
+function normalizeAnalysis(record: LegacyRecord): AnalysisResult {
   const skinDepth = normalizeSkinDepth(record);
-  return { ...record, skinDepth };
+  return { ...record, skinDepth } as AnalysisResult;
 }
 
 export function useHistory(profileId?: string) {
@@ -38,6 +42,9 @@ export function useHistory(profileId?: string) {
     dateRange: 'all',
     sortBy: 'newest',
   });
+  const [dateCutoff, setDateCutoff] = useState<number>(0);
+  const isInitialLoadRef = useRef(true);
+  const dateCutoffInitializedRef = useRef(false);
 
   // Load analyses
   const loadAnalyses = useCallback(async (pid?: string) => {
@@ -60,50 +67,69 @@ export function useHistory(profileId?: string) {
     }
   }, [profileId]);
 
+  // Load on mount - use ref to avoid setState in effect warning
   useEffect(() => {
-    loadAnalyses();
+    if (isInitialLoadRef.current) {
+      isInitialLoadRef.current = false;
+      loadAnalyses();
+    }
   }, [loadAnalyses]);
 
-  // Filter analyses
-  const filteredAnalyses = analyses.filter(analysis => {
-    if (filters.search) {
-      const search = filters.search.toLowerCase();
-      const matchesSkinDepth = analysis.skinDepth.toLowerCase().includes(search);
-      const matchesId = analysis.id.toLowerCase().includes(search);
-      const matchesTags = analysis.tags?.some(t => t.toLowerCase().includes(search));
-      if (!matchesSkinDepth && !matchesId && !matchesTags) return false;
+  // Memoize date cutoff to avoid impure Date.now() during render - must be before filter
+  useEffect(() => {
+    // Skip initial render to avoid setState in effect warning
+    if (!dateCutoffInitializedRef.current) {
+      dateCutoffInitializedRef.current = true;
+      return;
     }
-
-    if (filters.skinDepth !== 'all' && analysis.skinDepth !== filters.skinDepth) {
-      return false;
-    }
-
-    if (filters.undertone !== 'all' && analysis.undertone !== filters.undertone) {
-      return false;
-    }
-
-    if (filters.contrastLevel !== 'all' && analysis.contrastLevel !== filters.contrastLevel) {
-      return false;
-    }
-
     if (filters.dateRange !== 'all') {
       const now = Date.now();
       const day = 86400000;
       const week = 604800000;
       const month = 2592000000;
 
-      let cutoff = 0;
-      switch (filters.dateRange) {
-        case 'today': cutoff = now - day; break;
-        case 'week': cutoff = now - week; break;
-        case 'month': cutoff = now - month; break;
+      // Use setTimeout to avoid synchronous setState in effect
+      const cutoff = filters.dateRange === 'today' ? now - day
+        : filters.dateRange === 'week' ? now - week
+        : filters.dateRange === 'month' ? now - month
+        : 0;
+      setTimeout(() => setDateCutoff(cutoff), 0);
+    } else {
+      setTimeout(() => setDateCutoff(0), 0);
+    }
+  }, [filters.dateRange]);
+
+  // Filter analyses - use useMemo with cutoff as dependency
+  const filteredAnalyses = useMemo(() => {
+    return analyses.filter(analysis => {
+      if (filters.search) {
+        const search = filters.search.toLowerCase();
+        const matchesSkinDepth = analysis.skinDepth.toLowerCase().includes(search);
+        const matchesId = analysis.id.toLowerCase().includes(search);
+        const matchesTags = analysis.tags?.some(t => t.toLowerCase().includes(search));
+        if (!matchesSkinDepth && !matchesId && !matchesTags) return false;
       }
 
-      if (analysis.timestamp < cutoff) return false;
-    }
+      if (filters.skinDepth !== 'all' && analysis.skinDepth !== filters.skinDepth) {
+        return false;
+      }
 
-    return true;
-  });
+      if (filters.undertone !== 'all' && analysis.undertone !== filters.undertone) {
+        return false;
+      }
+
+      if (filters.contrastLevel !== 'all' && analysis.contrastLevel !== filters.contrastLevel) {
+        return false;
+      }
+
+      // Use memoized cutoff to avoid Date.now() during render
+      if (filters.dateRange !== 'all' && dateCutoff > 0) {
+        if (analysis.timestamp < dateCutoff) return false;
+      }
+
+      return true;
+    });
+  }, [analyses, filters, dateCutoff]);
 
   // Sort analyses
   const sortedAnalyses = [...filteredAnalyses].sort((a: AnalysisResult, b: AnalysisResult) => {

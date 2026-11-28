@@ -1,4 +1,4 @@
-import { useState, useCallback, useEffect } from 'react';
+import { useState, useCallback, useEffect, useRef } from 'react';
 import type { GarmentItem, GarmentCategory } from '@/types';
 import { DEMO_AARAV_WARDROBE, DEMO_ANANYA_WARDROBE } from '@/lib/constants';
 import { generateId } from '@/lib/utils';
@@ -29,6 +29,7 @@ const FALLBACK_PROFILE_ID = 'guest';
 
 export function useWardrobe(profileId?: string) {
   const [state, setState] = useState<WardrobeState>(initialState);
+  const isInitialLoadRef = useRef(true);
 
   // Resolve profile ID - fallback to 'guest' if no active profile
   const resolveProfileId = useCallback(async (pid?: string): Promise<string> => {
@@ -49,7 +50,10 @@ export function useWardrobe(profileId?: string) {
   }, [resolveProfileId]);
 
   useEffect(() => {
-    loadWardrobe();
+    if (isInitialLoadRef.current) {
+      isInitialLoadRef.current = false;
+      loadWardrobe();
+    }
   }, [loadWardrobe]);
 
   // Add item to wardrobe

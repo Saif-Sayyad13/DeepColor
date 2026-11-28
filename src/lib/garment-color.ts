@@ -205,7 +205,7 @@ export interface ExtractedGarmentColor {
 // ---- Main Extraction ----
 export async function extractGarmentColor(
   imageElement: HTMLImageElement | HTMLCanvasElement | HTMLVideoElement,
-  category: 'top' | 'bottom' | 'layer' | 'footwear'
+  _category: 'top' | 'bottom' | 'layer' | 'footwear'
 ): Promise<ExtractedGarmentColor> {
   const canvas = document.createElement('canvas');
   const ctx = canvas.getContext('2d', { willReadFrequently: true })!;
@@ -421,8 +421,6 @@ export async function extractGarmentColor(
   for (let c = 0; c < k; c++) {
     if (clusterMap[c] !== -1) continue;
     let mergedL = centroids[c].L, mergedA = centroids[c].a, mergedB = centroids[c].b;
-    const mergedWeight = 0;
-    const count = 0;
 
     for (let c2 = c; c2 < k; c2++) {
       if (c2 === c || clusterMap[c2] !== -1) continue;

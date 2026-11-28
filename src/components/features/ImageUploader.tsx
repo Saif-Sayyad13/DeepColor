@@ -84,6 +84,7 @@ export function ImageUploader({
       <div className={cn('relative', className)}>
         <Card className="overflow-hidden">
           <div className="relative aspect-[4/3]">
+            {/* eslint-disable-next-line @next/next/no-img-element -- blob URL, not optimizable */}
             <img
               src={currentImage}
               alt="Uploaded image"
@@ -206,6 +207,7 @@ export function ImageUploader({
               )}
               aria-label={`${t('skinAnalysis.trySample')} ${sample.name}`}
             >
+              {/* eslint-disable-next-line @next/next/no-img-element -- local static asset */}
               <img
                 src={sample.src}
                 alt={sample.alt}

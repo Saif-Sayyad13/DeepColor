@@ -43,10 +43,6 @@ export function ColorSwatch({
   const SizeClass = sizeClasses[size];
   const LabelSizeClass = labelSizeClasses[size];
 
-  const handleCopy = React.useCallback(() => {
-    navigator.clipboard.writeText(color.toUpperCase());
-  }, [color]);
-
   return (
     <div
       className={cn('group flex flex-col items-center gap-2', className)}

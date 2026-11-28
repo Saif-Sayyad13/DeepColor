@@ -1,4 +1,4 @@
-import type { Language, SkinDepth, Undertone, ContrastLevel, GarmentCategory, Occasion, Gender } from '@/types';
+import type { Language } from '@/types';
 import React, { useState, useEffect, createContext, useContext, ReactNode } from 'react';
 
 // ---- Translation Keys ----
@@ -1304,19 +1304,18 @@ interface I18nContextType {
 const I18nContext = createContext<I18nContextType | undefined>(undefined);
 
 export function I18nProvider({ children, initialLanguage = 'en' }: { children: ReactNode; initialLanguage?: Language }) {
-  const [language, setLanguage] = useState<Language>(initialLanguage);
-
-  // Load saved language from localStorage
-  useEffect(() => {
+  const [language, setLanguage] = useState<Language>(() => {
+    if (typeof window === 'undefined') return initialLanguage;
     try {
       const saved = localStorage.getItem('deepcolor_language') as Language | null;
       if (saved && ['en', 'hi', 'hinglish'].includes(saved)) {
-        setLanguage(saved);
+        return saved;
       }
     } catch {
       // Ignore localStorage errors
     }
-  }, []);
+    return initialLanguage;
+  });
 
   // Save language to localStorage
   useEffect(() => {

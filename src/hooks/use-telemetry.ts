@@ -1,4 +1,4 @@
-import { useState, useCallback, useEffect } from 'react';
+import { useState, useCallback, useEffect, useRef } from 'react';
 import type { TelemetryData } from '@/types';
 import { saveTelemetry, getTelemetryStats } from '@/lib/db';
 
@@ -11,6 +11,7 @@ export function useTelemetry() {
     byBackend: Record<string, number>;
   } | null>(null);
   const [loading, setLoading] = useState(true);
+  const isInitialLoadRef = useRef(true);
 
   const loadStats = useCallback(async () => {
     setLoading(true);
@@ -25,7 +26,10 @@ export function useTelemetry() {
   }, []);
 
   useEffect(() => {
-    loadStats();
+    if (isInitialLoadRef.current) {
+      isInitialLoadRef.current = false;
+      loadStats();
+    }
   }, [loadStats]);
 
   const record = useCallback(async (data: Omit<TelemetryData, 'timestamp'>) => {

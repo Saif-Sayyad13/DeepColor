@@ -13,35 +13,42 @@ describe('Skin Tone Classifier Thresholds', () => {
 
     it('should classify Ivory for high ITA° (>55°)', () => {
       // High L*, low b* -> high ITA°
+      // ITA° = atan((85-50)/5) = atan(7) ≈ 81.9°
       const result = classifyFromLab({ medianL: 85, medianA: 2, medianB: 5, featureL: 85 });
       expect(result.skinDepth).toBe('ivory');
     });
 
     it('should classify Sand for medium-high ITA° (41°-55°)', () => {
-      const result = classifyFromLab({ medianL: 75, medianA: 5, medianB: 15, featureL: 75 });
+      // ITA° = atan((70-50)/20) = atan(1) = 45° → Sand (41-55°)
+      const result = classifyFromLab({ medianL: 70, medianA: 5, medianB: 20, featureL: 70 });
       expect(result.skinDepth).toBe('sand');
     });
 
     it('should classify Honey for medium ITA° (28°-41°)', () => {
-      const result = classifyFromLab({ medianL: 65, medianA: 8, medianB: 25, featureL: 65 });
+      // ITA° = atan((67-50)/25) = atan(0.68) ≈ 34.2° → Honey (28-41°)
+      const result = classifyFromLab({ medianL: 67, medianA: 8, medianB: 25, featureL: 67 });
       expect(result.skinDepth).toBe('honey');
     });
 
     it('should classify Caramel for medium-low ITA° (10°-28°)', () => {
-      const result = classifyFromLab({ medianL: 50, medianA: 12, medianB: 30, featureL: 50 });
+      // ITA° = atan((59-50)/25) = atan(0.36) ≈ 20° → Caramel (10-28°)
+      const result = classifyFromLab({ medianL: 59, medianA: 12, medianB: 25, featureL: 59 });
       expect(result.skinDepth).toBe('caramel');
     });
 
-    it('should classify Espresso for low ITA° (<10°)', () => {
-      const result = classifyFromLab({ medianL: 30, medianA: 8, medianB: 15, featureL: 30 });
+    it('should classify Espresso for low ITA° (-30° to 10°)', () => {
+      // ITA° = atan((45-50)/15) = atan(-0.33) ≈ -18.3° → Espresso (-30 to 10°)
+      const result = classifyFromLab({ medianL: 45, medianA: 8, medianB: 15, featureL: 45 });
       expect(result.skinDepth).toBe('espresso');
     });
   });
 
   describe('Hue Angle Thresholds (Undertone)', () => {
     it('should have correct hue angle boundaries', () => {
-      expect(HUE_THRESHOLDS.cool_max).toBeLessThan(HUE_THRESHOLDS.warm_min);
-      expect(HUE_THRESHOLDS.warm_max).toBeLessThan(HUE_THRESHOLDS.olive_min);
+      // cool_max == warm_min == 20 (boundary between cool and warm/neutral)
+      expect(HUE_THRESHOLDS.cool_max).toBeLessThanOrEqual(HUE_THRESHOLDS.warm_min);
+      // warm_max == olive_min == 68 (boundary between warm and olive)
+      expect(HUE_THRESHOLDS.warm_max).toBeLessThanOrEqual(HUE_THRESHOLDS.olive_min);
     });
 
     it('should classify Cool for hue ~340-20°', () => {
@@ -63,8 +70,9 @@ describe('Skin Tone Classifier Thresholds', () => {
     });
 
     it('should classify Neutral for intermediate hues', () => {
-      // Neutral: balanced a* and b*
-      const result = classifyFromLab({ medianL: 60, medianA: 5, medianB: 10, featureL: 60 });
+      // Neutral: balanced a* and b* → hue ~45° (not olive which needs hue 62-160°)
+      // a=10, b=10 → hue = atan2(10,10) = 45°
+      const result = classifyFromLab({ medianL: 60, medianA: 10, medianB: 10, featureL: 60 });
       expect(['neutral', 'warm']).toContain(result.undertone);
     });
   });
@@ -81,8 +89,9 @@ describe('Skin Tone Classifier Thresholds', () => {
     });
 
     it('should classify High contrast for high featureL spread', () => {
-      // High contrast: featureL much higher than medianL
-      const result = classifyFromLab({ medianL: 45, medianA: 5, medianB: 15, featureL: 70 });
+      // High contrast: medianL (skin) much higher than featureL (hair/eyes)
+      // e.g., light skin (L=70) with dark hair (L=25) -> contrast = 45
+      const result = classifyFromLab({ medianL: 70, medianA: 5, medianB: 15, featureL: 25 });
       expect(result.contrastLevel).toBe('high');
     });
   });

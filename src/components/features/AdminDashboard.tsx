@@ -593,7 +593,9 @@ function StorageBar({ label, size, color }: { label: string; size: number; color
   );
 }
 
-function ProfileDetailCard({ profile, expanded, onToggle }: { profile: any; expanded: boolean; onToggle: () => void }) {
+import type { UserProfile } from '@/types';
+
+function ProfileDetailCard({ profile, expanded, onToggle }: { profile: UserProfile; expanded: boolean; onToggle: () => void }) {
   return (
     <Card className="overflow-hidden">
       <div className="p-4 flex items-center justify-between cursor-pointer" onClick={onToggle}>
