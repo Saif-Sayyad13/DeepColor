@@ -1,5 +1,6 @@
 import type { SkinDepth, Undertone, ContrastLevel } from '@/types';
 import type { FaceDetectionResult } from '@/lib/face-detection';
+import type { InferenceSession } from 'onnxruntime-web';
 import {
   MODEL_CONFIG,
   ITA_THRESHOLDS,
@@ -10,12 +11,12 @@ import {
 import { getFaceEllipse, pointInEllipse } from '@/lib/face-detection';
 
 let modelPromise: Promise<{
-  model: any;
+  model: InferenceSession;
   backend: 'webgpu' | 'wasm';
   loadTime: number;
 }> | null = null;
 
-let session: any = null;
+let session: InferenceSession | null = null;
 
 // ---- Shared Image Loader Helper ----
 /**
@@ -111,7 +112,7 @@ async function getOnnxRuntime() {
 }
 
 export async function loadModel(): Promise<{
-  model: any;
+  model: InferenceSession;
   backend: 'webgpu' | 'wasm';
   loadTime: number;
 }> {
@@ -191,7 +192,7 @@ export async function preprocessImage(
 }
 
 export async function runInference(
-  session: any,
+  session: InferenceSession,
   inputTensor: Float32Array
 ): Promise<{ scores: Record<SkinDepth, number>; predictedClass: SkinDepth; confidence: number }> {
   const inputName = session.inputNames[0];
@@ -627,24 +628,52 @@ export function classifyFromLab(params: {
   let maxDepth: SkinDepth = depthLabels[0];
   for (const d of depthLabels) if (depthScores[d] > depthScores[maxDepth]) maxDepth = d;
 
-  // Undertone via hue angle
+  // Undertone via hue angle - check olive FIRST (most specific), then cool, neutral, warm
   const undertoneScores: Record<Undertone, number> = { cool: 0, warm: 0, neutral: 0, olive: 0 };
   const h = (hueAngle + 360) % 360;
 
-  if (h < HUE_THRESHOLDS.coolMax) undertoneScores.cool = 1;
-  else if (h < HUE_THRESHOLDS.neutralMax) undertoneScores.neutral = 1;
-  else undertoneScores.warm = 1;
+  // Olive: greenish cast (hue 70-160°) AND low a* (<= 11)
+  // Check first to avoid misclassifying cool tones
+  const isOlive = h >= HUE_THRESHOLDS.oliveMinHue && h <= 160 && medianA <= HUE_THRESHOLDS.oliveMaxA;
 
-  // Olive override
-  if (h >= HUE_THRESHOLDS.oliveMinHue && medianA <= HUE_THRESHOLDS.oliveMaxA) {
+  if (isOlive) {
     undertoneScores.olive = 1;
-    undertoneScores.warm = 0.3;
-    undertoneScores.neutral = 0.1;
+    undertoneScores.warm = 0.3;  // Olive is warm-adjacent
+  } else {
+    // Cool: blue/pink undertones - hue near 0° (330-360°) OR low positive (0-20°)
+    // In CIELAB: cool = positive a* (red), negative b* (blue) → hue ~330-360°
+    const isCool = h < HUE_THRESHOLDS.coolMax || h >= 330;
+
+    if (isCool) {
+      undertoneScores.cool = 1;
+    } else if (h < HUE_THRESHOLDS.warmMin) {
+      // Neutral: transition zone (20-20° = boundary)
+      undertoneScores.neutral = 1;
+    } else if (h < HUE_THRESHOLDS.warmMax) {
+      // Warm: yellow/golden undertones (20-68°)
+      undertoneScores.warm = 1;
+    } else {
+      // Between warm and olive (68-68° = boundary)
+      undertoneScores.neutral = 1;
+    }
   }
 
-  // Soft boundaries
-  if (h >= HUE_THRESHOLDS.coolMax - 3 && h < HUE_THRESHOLDS.coolMax + 3) { undertoneScores.neutral += 0.3; undertoneScores.cool = 0.7; }
-  if (h >= HUE_THRESHOLDS.neutralMax - 3 && h < HUE_THRESHOLDS.neutralMax + 3) { undertoneScores.warm += 0.3; undertoneScores.neutral = 0.7; }
+  // Soft boundaries (only apply when not olive)
+  if (!isOlive) {
+    // Cool boundary at coolMax (20°) and wraparound (330°)
+    if (h >= HUE_THRESHOLDS.coolMax - 3 && h < HUE_THRESHOLDS.coolMax + 3) { undertoneScores.neutral += 0.3; undertoneScores.cool = 0.7; }
+    if (h >= 327 && h < 333) { undertoneScores.neutral += 0.3; undertoneScores.cool = 0.7; }
+    // Warm/olive boundary at warmMax/oliveMin (68°)
+    if (h >= HUE_THRESHOLDS.warmMax - 3 && h < HUE_THRESHOLDS.warmMax + 3) { undertoneScores.neutral += 0.3; undertoneScores.warm = 0.7; }
+  }
+
+  // Normalize undertone scores so they sum to 1.0
+  const undertoneSum = Object.values(undertoneScores).reduce((a, b) => a + b, 0);
+  if (undertoneSum > 0) {
+    for (const k of Object.keys(undertoneScores) as Undertone[]) {
+      undertoneScores[k] = undertoneScores[k] / undertoneSum;
+    }
+  }
 
   const undertoneLabels: Undertone[] = ['cool', 'warm', 'neutral', 'olive'];
   let maxUndertone = undertoneLabels[0];
@@ -659,6 +688,14 @@ export function classifyFromLab(params: {
   // Soft boundaries
   if (contrast >= CONTRAST_THRESHOLDS.lowMax - 2 && contrast < CONTRAST_THRESHOLDS.lowMax + 2) { contrastScores.medium += 0.3; contrastScores.low = 0.7; }
   if (contrast >= CONTRAST_THRESHOLDS.mediumMax - 2 && contrast < CONTRAST_THRESHOLDS.mediumMax + 2) { contrastScores.high += 0.3; contrastScores.medium = 0.7; }
+
+  // Normalize contrast scores
+  const contrastSum = Object.values(contrastScores).reduce((a, b) => a + b, 0);
+  if (contrastSum > 0) {
+    for (const k of Object.keys(contrastScores) as ContrastLevel[]) {
+      contrastScores[k] = contrastScores[k] / contrastSum;
+    }
+  }
 
   const contrastLabels: ContrastLevel[] = ['low', 'medium', 'high'];
   let maxContrast = contrastLabels[0];
@@ -837,7 +874,7 @@ export async function analyzeImage(
   }
 
   // Try ONNX model
-  let modelResult: { model: any; backend: 'webgpu' | 'wasm'; loadTime: number } | null = null;
+  let modelResult: { model: InferenceSession; backend: 'webgpu' | 'wasm'; loadTime: number } | null = null;
   let usePixelAnalysis = false;
 
   try {

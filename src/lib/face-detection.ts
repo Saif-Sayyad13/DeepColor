@@ -168,7 +168,6 @@ async function detectWithFaceDetectorAPI(
 
     const face = faces[0];
     const box = face.boundingBox;
-    const { width, height } = getElementDimensions(imageElement);
 
     return {
       x: box.x,

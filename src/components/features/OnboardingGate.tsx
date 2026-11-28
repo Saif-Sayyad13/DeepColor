@@ -34,43 +34,10 @@ export function OnboardingGate({ onComplete, isOpen }: OnboardingGateProps) {
   const [submitting, setSubmitting] = React.useState(false);
   const [otpDigits, setOtpDigits] = React.useState<string[]>(['', '', '', '', '', '']);
   const otpInputsRef = React.useRef<Array<HTMLInputElement | null>>([]);
+  const handleSubmitRef = React.useRef<() => Promise<void>>();
+  const demoAutoSubmittedRef = React.useRef<Set<string>>(new Set());
 
-  // Effect for auto-submitting demo profiles - must be unconditional for hooks rules
-  React.useEffect(() => {
-    if (isOpen && (state.step === 'demo-male' || state.step === 'demo-female')) {
-      handleSubmit();
-    }
-  }, [isOpen, state.step]);
-
-  if (!isOpen) return null;
-
-  const handleOtpChange = (index: number, value: string) => {
-    if (!/^\d*$/.test(value)) return;
-    const newDigits = [...otpDigits];
-    newDigits[index] = value.slice(0, 1);
-    setOtpDigits(newDigits);
-
-    if (value.length === 1 && index < 5) {
-      otpInputsRef.current[index + 1]?.focus();
-    }
-  };
-
-  const handleOtpKeyDown = (index: number, e: React.KeyboardEvent) => {
-    if (e.key === 'Backspace' && !otpDigits[index] && index > 0) {
-      otpInputsRef.current[index - 1]?.focus();
-    }
-  };
-
-  const handleOtpPaste = (e: React.ClipboardEvent) => {
-    e.preventDefault();
-    const paste = e.clipboardData.getData('text').replace(/\D/g, '').slice(0, 6);
-    const newDigits = paste.split('').map((d, i) => i < 6 ? d : '');
-    while (newDigits.length < 6) newDigits.push('');
-    setOtpDigits(newDigits);
-    otpInputsRef.current[Math.min(paste.length, 5)]?.focus();
-  };
-
-  const handleSubmit = async () => {
+  const handleSubmit = React.useCallback(async () => {
     if (!validateStep(state.step)) return;
 
     setSubmitting(true);
@@ -115,6 +82,52 @@ export function OnboardingGate({ onComplete, isOpen }: OnboardingGateProps) {
     } finally {
       setSubmitting(false);
     }
+  }, [state.step, state.formData, validateStep, nextStep, switchProfile, onComplete, sendOtp, addProfile]);
+
+  // Update ref after render to avoid "Cannot access refs during render" error
+  React.useLayoutEffect(() => {
+    handleSubmitRef.current = handleSubmit;
+  }, [handleSubmit]);
+
+  // Effect for auto-submitting demo profiles - track submitted steps to avoid re-submission
+  React.useEffect(() => {
+    if (!isOpen) return;
+    const step = state.step;
+    if ((step === 'demo-male' || step === 'demo-female') && !demoAutoSubmittedRef.current.has(step)) {
+      demoAutoSubmittedRef.current.add(step);
+      // Defer to avoid synchronous state update in effect
+      setTimeout(() => {
+        handleSubmitRef.current?.();
+      }, 0);
+    }
+  }, [isOpen, state.step]);
+
+  if (!isOpen) return null;
+
+  const handleOtpChange = (index: number, value: string) => {
+    if (!/^\d*$/.test(value)) return;
+    const newDigits = [...otpDigits];
+    newDigits[index] = value.slice(0, 1);
+    setOtpDigits(newDigits);
+
+    if (value.length === 1 && index < 5) {
+      otpInputsRef.current[index + 1]?.focus();
+    }
+  };
+
+  const handleOtpKeyDown = (index: number, e: React.KeyboardEvent) => {
+    if (e.key === 'Backspace' && !otpDigits[index] && index > 0) {
+      otpInputsRef.current[index - 1]?.focus();
+    }
+  };
+
+  const handleOtpPaste = (e: React.ClipboardEvent) => {
+    e.preventDefault();
+    const paste = e.clipboardData.getData('text').replace(/\D/g, '').slice(0, 6);
+    const newDigits = paste.split('').map((d, i) => i < 6 ? d : '');
+    while (newDigits.length < 6) newDigits.push('');
+    setOtpDigits(newDigits);
+    otpInputsRef.current[Math.min(paste.length, 5)]?.focus();
   };
 
   const handleOtpVerify = async () => {

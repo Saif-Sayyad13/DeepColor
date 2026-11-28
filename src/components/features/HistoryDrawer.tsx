@@ -5,9 +5,7 @@ import { X, Download, Trash2, Filter, Search, ChevronDown, Tag, Calendar, ArrowU
 import { Button } from '@/components/ui/button';
 import { Card } from '@/components/ui/card';
 import { ScrollArea } from '@/components/ui/scroll-area';
-import { Badge } from '@/components/ui/badge';
-import { Separator } from '@/components/ui/separator';
-import { cn, formatRelativeTime, getTextColorForBackground } from '@/lib/utils';
+import { cn, formatRelativeTime } from '@/lib/utils';
 import { ColorSwatch } from '@/components/features/ColorSwatch';
 import { ToneBadge } from '@/components/features/ToneBadge';
 import type { AnalysisResult, SkinDepth, HistoryFilters } from '@/types';
@@ -18,8 +16,8 @@ import * as DropdownMenu from '@radix-ui/react-dropdown-menu';
  * Safely resolve skin depth key from analysis record, handling legacy 'skinTone' property
  * and providing a guaranteed fallback to 'honey' with valid toneInfo.
  */
-function getToneInfo(analysis: AnalysisResult): { hex: string; borderHex: string; name: string } {
-  const depthKey = (analysis.skinDepth ?? (analysis as any).skinTone ?? 'honey').toLowerCase() as SkinDepth;
+function getToneInfo(analysis: AnalysisResult & { skinTone?: string }): { hex: string; borderHex: string; name: string } {
+  const depthKey = (analysis.skinDepth ?? analysis.skinTone ?? 'honey').toLowerCase() as SkinDepth;
   return SKIN_DEPTHS[depthKey] ?? SKIN_DEPTHS.honey;
 }
 

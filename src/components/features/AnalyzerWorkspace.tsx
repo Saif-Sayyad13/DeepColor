@@ -35,10 +35,8 @@ import {
   ChevronLeft,
   ChevronRight,
   Box,
-  BarChart3,
 } from 'lucide-react';
 import { ProfileSwitcher } from '@/components/features/ProfileSwitcher';
-import { AdminDashboard } from '@/components/features/AdminDashboard';
 import { useI18n } from '@/lib/i18n';
 
 export function AnalyzerWorkspace() {
@@ -96,11 +94,11 @@ export function AnalyzerWorkspace() {
   const [commandPaletteOpen, setCommandPaletteOpen] = React.useState(false);
   const [samples, setSamples] = React.useState<SampleImage[]>([...SAMPLE_IMAGES] as SampleImage[]);
   const [lastInferenceTime, setLastInferenceTime] = React.useState(0);
-  const [activeTab, setActiveTab] = React.useState<'skin' | 'match' | 'wardrobe' | 'occasion' | 'admin'>('skin');
+  const [activeTab, setActiveTab] = React.useState<'skin' | 'match' | 'wardrobe' | 'occasion'>('skin');
   const [bestOutfit, setBestOutfit] = React.useState<OutfitRecommendation | null>(null);
 
   // Wrapper function for Tabs compatibility
-  const handleTabChange = (value: string) => setActiveTab(value as 'skin' | 'match' | 'wardrobe' | 'occasion' | 'admin');
+  const handleTabChange = (value: string) => setActiveTab(value as 'skin' | 'match' | 'wardrobe' | 'occasion');
 
   // Wrap setFilters to accept Partial<HistoryFilters>
   const handleFiltersChange = React.useCallback((partialFilters: Partial<typeof filters>) => {
@@ -193,7 +191,6 @@ export function AnalyzerWorkspace() {
     { id: 'match', label: t('nav.matchGarment'), icon: Shirt },
     { id: 'wardrobe', label: t('nav.myWardrobe'), icon: Box },
     { id: 'occasion', label: t('nav.occasionOutfits'), icon: Sparkles },
-    { id: 'admin', label: 'Admin', icon: BarChart3 },
   ];
 
   return (
@@ -431,15 +428,6 @@ export function AnalyzerWorkspace() {
                 />
               </div>
             </Card>
-          </div>
-        </TabsContent>
-
-        {/* Admin Tab */}
-        <TabsContent value="admin" className={activeTab === 'admin' ? 'block' : 'hidden'}>
-          <div className="space-y-6">
-            <div className="p-6">
-              <AdminDashboard />
-            </div>
           </div>
         </TabsContent>
         </main>

@@ -1,11 +1,13 @@
 import { test, expect } from '@playwright/test';
+import * as fs from 'fs';
+import * as path from 'path';
 
 test.setTimeout(180000);
 
 test('DeepColor Skin Analysis and Wardrobe upload', async ({ page }) => {
   const errors: string[] = [];
   const consoleMessages: string[] = [];
-  
+
   // Capture console errors
   page.on('console', msg => {
     if (msg.type() === 'error') {
@@ -13,15 +15,13 @@ test('DeepColor Skin Analysis and Wardrobe upload', async ({ page }) => {
     }
     consoleMessages.push(`${msg.type()}: ${msg.text()}`);
   });
-  
+
   page.on('pageerror', error => {
     errors.push(`Page error: ${error.message}`);
   });
-  
+
   // Create test images
-  const fs = require('fs');
-  const path = require('path');
-  
+
   // Create a simple test face image (SVG with skin tones)
   const faceSvg = `
     <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 400 400">

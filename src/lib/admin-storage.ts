@@ -404,7 +404,7 @@ export async function getAllAnalytics() {
   }
 }
 
-function calculateModelStats(telemetry: any[]): any {
+function calculateModelStats(telemetry: Array<Record<string, unknown>>): Record<string, unknown> {
   if (telemetry.length === 0) {
     return {
       totalInferences: 0,

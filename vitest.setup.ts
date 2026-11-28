@@ -1,19 +1,26 @@
 import '@testing-library/jest-dom';
 import { vi } from 'vitest';
 
-// Mock localStorage
-const localStorageMock = {
-  getItem: vi.fn(),
-  setItem: vi.fn(),
-  removeItem: vi.fn(),
-  clear: vi.fn(),
+// Real localStorage implementation for tests (jsdom's is limited)
+const createLocalStorageMock = () => {
+  const store: Record<string, string> = {};
+  return {
+    getItem: vi.fn((key: string) => store[key] ?? null),
+    setItem: vi.fn((key: string, value: string) => { store[key] = value; }),
+    removeItem: vi.fn((key: string) => { delete store[key]; }),
+    clear: vi.fn(() => { Object.keys(store).forEach(k => delete store[k]); }),
+    get length() { return Object.keys(store).length; },
+    key: vi.fn((index: number) => Object.keys(store)[index] ?? null),
+  };
 };
-Object.defineProperty(window, 'localStorage', { value: localStorageMock });
 
-// Mock IndexedDB
+const localStorageMock = createLocalStorageMock();
+Object.defineProperty(window, 'localStorage', { value: localStorageMock, writable: true });
+
+// Mock IndexedDB - return a mock that fails availability check so localStorage fallback is used
 const indexedDBMock = {
-  open: vi.fn(),
-  deleteDatabase: vi.fn(),
+  open: vi.fn(() => Promise.reject(new Error('IndexedDB not available in tests'))),
+  deleteDatabase: vi.fn(() => Promise.resolve(undefined)),
 };
 Object.defineProperty(window, 'indexedDB', { value: indexedDBMock });
 

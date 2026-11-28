@@ -3,7 +3,7 @@ import { OUTFIT_SCORING_WEIGHTS } from '@/lib/constants';
 import { MALE_OCCASION_TEMPLATES, FEMALE_OCCASION_TEMPLATES, CATALOG_ITEMS } from '@/lib/constants';
 import { OCCASIONS } from '@/types';
 import { SKIN_DEPTHS, UNDERTONES } from '@/types';
-import { hexToHsl, getComplementaryColor, getAnalogousColors, getMonochromaticColors } from '@/lib/color-theory';
+import { hexToHsl } from '@/lib/color-theory';
 
 interface ScoredOutfit {
   top: GarmentItem | null;

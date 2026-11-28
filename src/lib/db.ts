@@ -9,16 +9,16 @@ interface StoredAnalysis extends AnalysisResult {
  * Normalize legacy skinTone/skinDepth property from stored records
  * Legacy v1 records used 'skinTone', v2+ uses 'skinDepth'
  */
-function normalizeSkinDepth(record: any): SkinDepth {
+function normalizeSkinDepth(record: Record<string, unknown>): SkinDepth {
   const raw = record?.skinDepth ?? record?.skinTone ?? 'honey';
   const normalized = String(raw).toLowerCase();
   const validDepths: SkinDepth[] = ['ivory', 'sand', 'honey', 'caramel', 'espresso'];
   return validDepths.includes(normalized as SkinDepth) ? normalized as SkinDepth : 'honey';
 }
 
-function normalizeAnalysis(record: any): AnalysisResult {
+function normalizeAnalysis(record: Record<string, unknown>): AnalysisResult {
   const skinDepth = normalizeSkinDepth(record);
-  return { ...record, skinDepth };
+  return { ...record, skinDepth } as AnalysisResult;
 }
 
 // Use a minimal schema to satisfy idb's type requirements

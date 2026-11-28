@@ -1,5 +1,5 @@
 import { useState, useCallback, useEffect } from 'react';
-import type { GarmentItem, HarmonyMatch, GarmentCategory } from '@/types';
+import type { GarmentItem, HarmonyMatch, GarmentCategory, SkinDepth, Undertone } from '@/types';
 import { extractGarmentColor, generateThumbnail } from '@/lib/garment-color';
 import { calculateHarmonyMatches } from '@/lib/outfit-engine';
 import { generateId } from '@/lib/utils';
@@ -24,10 +24,48 @@ const initialState: MatchGarmentState = {
 
 export function useMatchGarment(
   wardrobeItems: GarmentItem[],
-  skinDepth?: string,
-  undertone?: string
+  skinDepth?: SkinDepth,
+  undertone?: Undertone
 ) {
   const [state, setState] = useState<MatchGarmentState>(initialState);
+
+  // Calculate matches for a picked color - declared first to avoid hoisting issues
+  const calculateMatchesForColor = useCallback((
+    color: string,
+    items: GarmentItem[],
+    sd?: SkinDepth,
+    ut?: Undertone
+  ) => {
+    const targetCategory = state.selectedCategory === 'top' ? 'bottom' : 'top';
+    const matches = calculateHarmonyMatches(
+      color,
+      'Picked Color',
+      targetCategory,
+      items,
+      sd,
+      ut
+    );
+    setState(prev => ({ ...prev, matches }));
+  }, [state.selectedCategory]);
+
+  // Calculate matches for a garment - declared first to avoid hoisting issues
+  const calculateMatchesForGarment = useCallback((
+    garment: GarmentItem,
+    items: GarmentItem[],
+    sd?: SkinDepth,
+    ut?: Undertone
+  ) => {
+    const targetCategory = garment.category === 'top' ? 'bottom' : 'top';
+    const matches = calculateHarmonyMatches(
+      garment.dominantColor,
+      garment.name,
+      targetCategory,
+      items,
+      sd,
+      ut
+    );
+    setState(prev => ({ ...prev, matches }));
+  }, []);
 
   // Set selected category (top or bottom)
   const setSelectedCategory = useCallback((category: GarmentCategory) => {
@@ -52,7 +90,7 @@ export function useMatchGarment(
     if (color) {
       calculateMatchesForColor(color, wardrobeItems, skinDepth, undertone);
     }
-  }, [wardrobeItems, skinDepth, undertone]);
+  }, [wardrobeItems, skinDepth, undertone, calculateMatchesForColor]);
 
   // Set selected garment from wardrobe
   const setSelectedGarment = useCallback((garment: GarmentItem | null) => {
@@ -65,7 +103,7 @@ export function useMatchGarment(
     if (garment) {
       calculateMatchesForGarment(garment, wardrobeItems, skinDepth, undertone);
     }
-  }, [wardrobeItems, skinDepth, undertone]);
+  }, [wardrobeItems, skinDepth, undertone, calculateMatchesForGarment]);
 
   // Upload garment image and extract color
   const uploadGarment = useCallback(async (file: File, category: GarmentCategory) => {
@@ -111,45 +149,7 @@ export function useMatchGarment(
       setState(prev => ({ ...prev, loading: false, error: 'Failed to process garment image' }));
       return null;
     }
-  }, [wardrobeItems, skinDepth, undertone]);
-
-  // Calculate matches for a picked color
-  const calculateMatchesForColor = useCallback((
-    color: string,
-    items: GarmentItem[],
-    skinDepth?: string,
-    undertone?: string
-  ) => {
-    const targetCategory = state.selectedCategory === 'top' ? 'bottom' : 'top';
-    const matches = calculateHarmonyMatches(
-      color,
-      'Picked Color',
-      targetCategory,
-      items,
-      skinDepth as any,
-      undertone as any
-    );
-    setState(prev => ({ ...prev, matches }));
-  }, [state.selectedCategory]);
-
-  // Calculate matches for a garment
-  const calculateMatchesForGarment = useCallback((
-    garment: GarmentItem,
-    items: GarmentItem[],
-    skinDepth?: string,
-    undertone?: string
-  ) => {
-    const targetCategory = garment.category === 'top' ? 'bottom' : 'top';
-    const matches = calculateHarmonyMatches(
-      garment.dominantColor,
-      garment.name,
-      targetCategory,
-      items,
-      skinDepth as any,
-      undertone as any
-    );
-    setState(prev => ({ ...prev, matches }));
-  }, []);
+  }, [wardrobeItems, skinDepth, undertone, calculateMatchesForGarment]);
 
   // Clear selection
   const clearSelection = useCallback(() => {

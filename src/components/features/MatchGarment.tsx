@@ -2,7 +2,7 @@
 
 import * as React from 'react';
 import { useMatchGarment } from '@/hooks/use-match-garment';
-import { GarmentSwatch, ColorPicker, HarmonyScore } from '@/components/ui/garment-swatch';
+import { GarmentSwatch, ColorPicker } from '@/components/ui/garment-swatch';
 import { OutfitPreviewCard } from '@/components/ui/outfit-preview-card';
 import { Button } from '@/components/ui/button';
 import { Card } from '@/components/ui/card';
@@ -10,7 +10,7 @@ import { Badge } from '@/components/ui/badge';
 import { Tabs, TabsList, TabsTrigger, TabsContent } from '@/components/ui/tabs';
 import { CameraCapture } from '@/components/features/CameraCapture';
 import { cn } from '@/lib/utils';
-import type { GarmentItem, HarmonyMatch, GarmentCategory } from '@/types';
+import type { GarmentItem, GarmentCategory } from '@/types';
 import { GARMENT_CATEGORIES } from '@/types';
 import { extractGarmentColor } from '@/lib/garment-color';
 import {
@@ -19,10 +19,8 @@ import {
   Shirt,
   Sparkles,
   ChevronLeft,
-  ChevronRight,
   Box,
   Save,
-  Download,
   Camera,
 } from 'lucide-react';
 import { useI18n } from '@/lib/i18n';
@@ -31,10 +29,9 @@ interface MatchGarmentProps {
   wardrobeItems: GarmentItem[];
   skinDepth?: string;
   undertone?: string;
-  onGarmentSelect?: (garment: GarmentItem) => void;
 }
 
-export function MatchGarment({ wardrobeItems, skinDepth, undertone, onGarmentSelect }: MatchGarmentProps) {
+export function MatchGarment({ wardrobeItems, skinDepth, undertone }: MatchGarmentProps) {
   const { t } = useI18n();
   const {
     selectedCategory,
@@ -61,7 +58,6 @@ export function MatchGarment({ wardrobeItems, skinDepth, undertone, onGarmentSel
   const [showSaveToWardrobe, setShowSaveToWardrobe] = React.useState(false);
 
   const filteredItems = wardrobeItems.filter(item => item.category === selectedCategory);
-  const targetItems = wardrobeItems.filter(item => item.category === targetCategory);
   const targetCat = targetCategory as GarmentCategory;
 
   const getCategoryConfig = (category: GarmentCategory) => GARMENT_CATEGORIES[category];
@@ -138,39 +134,6 @@ export function MatchGarment({ wardrobeItems, skinDepth, undertone, onGarmentSel
     setCameraPalette([]);
     setCameraConfidence(0);
   };
-
-  const renderUploadZone = () => (
-    <div
-      className={cn(
-        'relative border-2 border-dashed rounded-2xl p-8 text-center transition-all duration-200',
-        'hover:border-brand/50',
-        dragActive && 'border-brand bg-brand/5',
-        loading && 'opacity-50 pointer-events-none'
-      )}
-      onDragOver={handleDragOver}
-      onDragLeave={handleDragLeave}
-      onDrop={handleDrop}
-    >
-      <input
-        type="file"
-        accept="image/*"
-        onChange={handleFileSelect}
-        className="absolute inset-0 w-full h-full opacity-0 cursor-pointer"
-        disabled={loading}
-        aria-label={`Upload ${getCategoryConfig(selectedCategory).label.toLowerCase()} image`}
-      />
-      <Upload className="mx-auto h-12 w-12 text-fg-muted mb-4 opacity-50" />
-      <h3 className="text-lg font-semibold text-fg mb-1">
-        {loading ? t('matchGarment.uploadZoneProcessing') : `${t('matchGarment.uploadZoneTitle')} ${getCategoryConfig(selectedCategory).label}`}
-      </h3>
-      <p className="text-fg-muted text-sm mb-4">
-        {t('matchGarment.uploadZoneDescription')}
-      </p>
-      <p className="text-fg-subtle text-xs">
-        {t('matchGarment.uploadZoneExtract')}
-      </p>
-    </div>
-  );
 
   const renderColorPicker = () => (
     <div className="space-y-6">

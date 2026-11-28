@@ -34,6 +34,7 @@ export function CameraCapture({
   const [error, setError] = React.useState<string | null>(null);
   const [permissionDenied, setPermissionDenied] = React.useState(false);
   const [isVideoReady, setIsVideoReady] = React.useState(false);
+  const streamRef = React.useRef<MediaStream | null>(null);
 
   // Start camera when opened
   React.useEffect(() => {
@@ -49,7 +50,10 @@ export function CameraCapture({
           video: { facingMode, width: { ideal: 1280 }, height: { ideal: 720 } },
           audio: false,
         });
-        if (mounted) setStream(mediaStream);
+        if (mounted) {
+          setStream(mediaStream);
+          streamRef.current = mediaStream;
+        }
       } catch (err) {
         console.error('Camera access denied:', err);
         if (mounted) {
@@ -63,7 +67,7 @@ export function CameraCapture({
 
     return () => {
       mounted = false;
-      stopCamera(stream, setStream);
+      stopCamera(streamRef.current, setStream);
     };
   }, [isOpen, facingMode]);
 

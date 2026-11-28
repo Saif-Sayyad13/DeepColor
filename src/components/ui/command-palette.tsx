@@ -3,15 +3,13 @@
 import * as React from 'react';
 import { Search, Keyboard, ChevronRight } from 'lucide-react';
 import { cn } from '@/lib/utils';
-import { Button } from '@/components/ui/button';
 import { ScrollArea } from '@/components/ui/scroll-area';
 import type { CommandPaletteItem, ShortcutAction } from '@/types';
-import { getCommandPaletteItems, getDefaultShortcuts, formatShortcut } from '@/lib/shortcuts';
+import { getCommandPaletteItems, getDefaultShortcuts } from '@/lib/shortcuts';
 
 interface CommandPaletteProps {
   isOpen: boolean;
   onClose: () => void;
-  onAction?: (action: CommandPaletteItem) => void;
   customItems?: CommandPaletteItem[];
   customShortcuts?: ShortcutAction[];
 }
@@ -19,7 +17,6 @@ interface CommandPaletteProps {
 export function CommandPalette({
   isOpen,
   onClose,
-  onAction,
   customItems = [],
   customShortcuts = [],
 }: CommandPaletteProps) {
@@ -89,18 +86,17 @@ export function CommandPalette({
     return () => document.removeEventListener('keydown', handleKeyDown);
   }, [isOpen, onClose, filteredItems, selectedIndex]);
 
-  // Reset selection when query changes
-  React.useEffect(() => {
-    setSelectedIndex(0);
-  }, [query]);
-
-  // Focus input on open
+  // Focus input on open - track previous open state to avoid synchronous setState
   const inputRef = React.useRef<HTMLInputElement>(null);
+  const wasOpenRef = React.useRef(false);
   React.useEffect(() => {
-    if (isOpen) {
+    if (isOpen && !wasOpenRef.current) {
+      wasOpenRef.current = true;
       inputRef.current?.focus();
       setQuery('');
       setSelectedIndex(0);
+    } else if (!isOpen) {
+      wasOpenRef.current = false;
     }
   }, [isOpen]);
 
@@ -112,9 +108,7 @@ export function CommandPalette({
     }
   }, [selectedIndex]);
 
-  if (!isOpen) return null;
-
-  // Group items by section
+  // Group items by section (must be before early return for hooks rules)
   const groupedItems = React.useMemo(() => {
     const groups: Record<string, CommandPaletteItem[]> = {};
     filteredItems.forEach(item => {

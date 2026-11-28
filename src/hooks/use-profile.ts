@@ -18,8 +18,23 @@ import { OTP_CONFIG } from '@/lib/constants';
 import { generateId } from '@/lib/utils';
 
 // --- Demo OTP Provider ---
+interface OtpRecord {
+  code: string;
+  expiresAt: number;
+}
+
 class DemoOtpProvider {
-  private sentCodes = new Map<string, { code: string; expiresAt: number }>();
+  private sentCodes = new Map<string, OtpRecord>();
+
+  // Test helper to clear codes
+  clearCodes(): void {
+    this.sentCodes.clear();
+  }
+
+  // Test helper to get codes (for verification in tests)
+  getCodes(): ReadonlyMap<string, OtpRecord> {
+    return this.sentCodes;
+  }
 
   async send(phone: string): Promise<void> {
     const code = Array.from({ length: 6 }, () => Math.floor(Math.random() * 10)).join('');
@@ -164,6 +179,12 @@ export function useProfile() {
       setError(e instanceof Error ? e.message : 'Failed to switch profile');
       return false;
     }
+  }, []);
+
+  // Helper to get profile by email - defined before use in addProfile
+  const getProfileByEmail = useCallback(async (email: string): Promise<UserProfile | undefined> => {
+    const all = await getProfiles();
+    return all.find(p => p.email.toLowerCase() === email.toLowerCase());
   }, []);
 
   // Create new profile
@@ -322,12 +343,6 @@ export function useProfile() {
     await refreshProfiles();
   }, [refreshProfiles]);
 
-  // Helper to get profile by email
-  async function getProfileByEmail(email: string): Promise<UserProfile | undefined> {
-    const all = await getProfiles();
-    return all.find(p => p.email.toLowerCase() === email.toLowerCase());
-  }
-
   return {
     profiles,
     activeProfile,
@@ -390,7 +405,7 @@ export function useOnboarding() {
     error: undefined,
   });
 
-  const updateField = useCallback((field: keyof OnboardingState['formData'], value: any) => {
+  const updateField = useCallback((field: keyof OnboardingState['formData'], value: string | Gender | boolean) => {
     setState(prev => ({
       ...prev,
       formData: { ...prev.formData, [field]: value },

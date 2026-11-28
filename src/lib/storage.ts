@@ -20,19 +20,19 @@ export const SCHEMA_VERSION = 2;
  * Normalize legacy skinTone/skinDepth property from stored records
  * Legacy v1 records used 'skinTone', v2+ uses 'skinDepth'
  */
-export function normalizeSkinDepth(record: any): SkinDepth {
+export function normalizeSkinDepth(record: Record<string, unknown>): SkinDepth {
   const raw = record?.skinDepth ?? record?.skinTone ?? 'honey';
   const normalized = String(raw).toLowerCase();
   const validDepths: SkinDepth[] = ['ivory', 'sand', 'honey', 'caramel', 'espresso'];
   return validDepths.includes(normalized as SkinDepth) ? normalized as SkinDepth : 'honey';
 }
 
-export function normalizeAnalysis(record: any): AnalysisResult {
+export function normalizeAnalysis(record: Record<string, unknown>): AnalysisResult {
   const skinDepth = normalizeSkinDepth(record);
-  return { ...record, skinDepth, profileId: record.profileId || 'legacy' };
+  return { ...record, skinDepth, profileId: record.profileId || 'legacy' } as AnalysisResult;
 }
 
-export function normalizeProfile(record: any): UserProfile {
+export function normalizeProfile(record: Record<string, unknown>): UserProfile {
   return {
     id: record.id || generateId(),
     name: record.name || 'User',
@@ -146,13 +146,83 @@ interface StoredPreferences {
 }
 
 // Use a type that satisfies DBSchema without strict value checking
-// We use 'unknown' for DBTypes and cast at usage sites
+// We use proper types for DB values
+interface StoredProfile {
+  id: string;
+  name: string;
+  email: string;
+  phone?: string;
+  phoneVerified: boolean;
+  gender: 'male' | 'female' | 'unisex';
+  isDemo: boolean;
+  createdAt: number;
+  lastActiveAt: number;
+  preferences: {
+    theme: 'system' | 'light' | 'dark';
+    language: 'en' | 'hi' | 'hinglish';
+    reduceMotion: boolean;
+    autoSave: boolean;
+    cameraEnabled: boolean;
+  };
+}
+
+interface StoredAnalysis {
+  id: string;
+  timestamp: number;
+  profileId: string;
+  skinDepth: SkinDepth;
+  undertone: Undertone;
+  contrastLevel: ContrastLevel;
+  confidence: number;
+  allScores: {
+    depth: Record<SkinDepth, number>;
+    undertone: Record<Undertone, number>;
+    contrast: Record<ContrastLevel, number>;
+  };
+  palette: {
+    primary: string[];
+    secondary: string[];
+    neutrals: string[];
+    glow: string[];
+    avoid: string[];
+    all: string[];
+  };
+  favorite: boolean;
+  source: 'pixel' | 'onnx';
+  imageData?: string;
+}
+
+interface StoredWardrobeItem {
+  id: string;
+  profileId: string;
+  category: GarmentCategory;
+  color: string;
+  colorName: string;
+  uploadedAt: number;
+  isSample: boolean;
+  tags?: string[];
+}
+
+interface StoredTelemetry {
+  id: number;
+  timestamp: number;
+  profileId: string;
+  event: string;
+  data: Record<string, unknown>;
+}
+
+interface StoredPreferences {
+  id: string;
+  activeProfileId: string | null;
+  schemaVersion: number;
+}
+
 type DeepColorDB = DBSchema & {
-  profiles: { key: string; value: any; indexes: { 'by-email': string; 'by-active': number } };
-  analyses: { key: string; value: any; indexes: { 'by-timestamp': number; 'by-skinDepth': string; 'by-profile': string; 'by-favorite': boolean } };
-  wardrobe: { key: string; value: any; indexes: { 'by-category': string; 'by-uploadedAt': number; 'by-profile': string } };
-  telemetry: { key: number; value: any; indexes: { 'by-timestamp': number; 'by-profile': string } };
-  preferences: { key: string; value: any; indexes: { 'by-id': string } };
+  profiles: { key: string; value: StoredProfile; indexes: { 'by-email': string; 'by-active': number } };
+  analyses: { key: string; value: StoredAnalysis; indexes: { 'by-timestamp': number; 'by-skinDepth': string; 'by-profile': string; 'by-favorite': boolean } };
+  wardrobe: { key: string; value: StoredWardrobeItem; indexes: { 'by-category': string; 'by-uploadedAt': number; 'by-profile': string } };
+  telemetry: { key: number; value: StoredTelemetry; indexes: { 'by-timestamp': number; 'by-profile': string } };
+  preferences: { key: string; value: StoredPreferences; indexes: { 'by-id': string } };
 };
 
 let dbPromise: Promise<IDBPDatabase<DeepColorDB>> | null = null;
@@ -231,7 +301,7 @@ export async function getDB(): Promise<IDBPDatabase<DeepColorDB> | null> {
             },
           }),
           2000, // 2 second timeout
-          null as any
+          null as IDBPDatabase<DeepColorDB> | null
         );
 
         if (!db) {
@@ -685,8 +755,7 @@ export async function saveTelemetry(data: TelemetryData): Promise<void> {
   const db = await getDB();
   if (db) {
     // id is auto-incremented, so we don't include it
-    const { id, ...dataWithoutId } = data as any;
-    await db.add('telemetry', { ...dataWithoutId, timestamp: Date.now() });
+    await db.add('telemetry', { ...data, timestamp: Date.now() });
   }
 }
 

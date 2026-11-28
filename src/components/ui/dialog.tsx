@@ -34,11 +34,12 @@ interface DialogTriggerProps {
 
 export function DialogTrigger({ asChild, children }: DialogTriggerProps) {
   if (asChild && React.isValidElement(children)) {
-    // eslint-disable-next-line @typescript-eslint/no-explicit-any
-    return React.cloneElement(children as any, {
+    const childProps = children.props as Record<string, unknown>;
+    return React.cloneElement(children, {
       onClick: (e: React.MouseEvent) => {
-        const childProps = children.props as any;
-        if (childProps.onClick) childProps.onClick(e);
+        if (typeof childProps.onClick === 'function') {
+          childProps.onClick(e);
+        }
       },
     });
   }

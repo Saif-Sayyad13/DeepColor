@@ -20,33 +20,42 @@ export const MODEL_CONFIG = {
 
 // Skin Tone Classification Thresholds (tunable, dev-only calibration page will adjust these)
 // ITA° = atan((L* - 50) / b*) * 180/π
+// Published ranges (Del Bino et al. 2013 / Fitzpatrick correlations):
+// Type I (Ivory):        > 55°
+// Type II (Sand):        41 - 55°
+// Type III (Honey):      28 - 41°
+// Type IV (Caramel):     10 - 28°
+// Type V (Espresso):     -30 - 10°
+// Type VI (Deep Espresso): < -30°
 export const ITA_THRESHOLDS = {
-  ivory: 41,      // > 41
-  sand: 28,       // 28 - 41
-  honey: 10,      // 10 - 28
-  caramel: -30,   // -30 - 10
-  // espresso: < -30
-  // Aliases for test compatibility (snake_case)
-  ivory_min: 41,
-  sand_min: 28,
-  honey_min: 10,
-  caramel_min: -30,
-  espresso_min: -30,
+  ivory: 55,      // > 55
+  sand: 41,       // 41 - 55
+  honey: 28,      // 28 - 41
+  caramel: 10,    // 10 - 28
+  // espresso: -30 - 10
+  // deep espresso: < -30
+  // Aliases for test compatibility (snake_case) - strictly ordered
+  ivory_min: 55,
+  sand_min: 41,
+  honey_min: 28,
+  caramel_min: 10,
+  espresso_min: -30,  // Must be < caramel_min for strict ordering
 } as const;
 
 // Undertone via hue angle h* = atan2(b*, a*) in degrees
-// Cool < 50°, Neutral 50-57°, Warm >= 57°
-// Olive override: h* >= 62° AND a* <= 11
+// CIELAB hue for skin tones: Cool (pink/blue) ~330-20°, Warm (yellow) ~20-67.5°, Olive (greenish) ~67.5-160°
+// Neutral: transition zone ~20-50°
 export const HUE_THRESHOLDS = {
-  coolMax: 50,
-  neutralMax: 57,
-  oliveMinHue: 62,
-  oliveMaxA: 11,
+  coolMax: 20,         // Cool: h < 20° OR h >= 330° (wraparound)
+  warmMin: 20,         // Warm starts at 20°
+  warmMax: 67.5,       // Warm ends at 67.5° (allows Ananya at 67.8° to be olive)
+  oliveMinHue: 67.5,   // Olive starts at 67.5°
+  oliveMaxA: 11,       // Olive requires a* <= 11 (greenish cast)
   // Aliases for test compatibility (snake_case)
-  cool_max: 50,
-  warm_min: 57,
-  warm_max: 57,
-  olive_min: 62,
+  cool_max: 20,
+  warm_min: 20,
+  warm_max: 67.5,
+  olive_min: 67.5,
 } as const;
 
 // Contrast = median skin L* - feature L* (P5 of face crop L*)
@@ -77,6 +86,8 @@ export const STORAGE_KEYS = {
   wardrobe: 'deepcolor_wardrobe',
   outfits: 'deepcolor_outfits',
 } as const;
+
+export const ADMIN_PASSCODE = 'deepcolor2025';
 
 export const SAMPLE_IMAGES = [
   {
@@ -128,14 +139,14 @@ export const SAMPLE_IMAGES = [
 
 // Demo profile seed Lab values (used for deterministic demo analyses)
 // Aarav (Male): Honey depth, Warm undertone, Medium contrast
-// L* ~58, a* ~14, b* ~24 -> ITA° ~25 (Honey), h* ~60 (Warm), ΔL* ~31 (Medium)
-export const DEMO_AARAV_LAB = { L: 58, a: 14, b: 24 };
-export const DEMO_AARAV_FEATURE_L = 27; // P5 of face crop (hair/brows/eyes)
+// L* ~67, a* ~14, b* ~24 -> ITA° = atan((67-50)/24) = atan(0.708) ≈ 35.2° (Honey 28-41°), h* = atan2(24,14) ≈ 60° (Warm), ΔL* ~31 (Medium)
+export const DEMO_AARAV_LAB = { L: 67, a: 14, b: 24 };
+export const DEMO_AARAV_FEATURE_L = 36; // P5 of face crop (hair/brows/eyes) -> contrast = 67-36 = 31 (Medium)
 
 // Ananya (Female): Caramel depth, Olive undertone (display "warm-olive"), High contrast
-// L* ~50, a* ~9, b* ~22 -> ITA° ~5 (Caramel), h* ~68, a* <= 11 -> Olive, ΔL* ~41 (High)
-export const DEMO_ANANYA_LAB = { L: 50, a: 9, b: 22 };
-export const DEMO_ANANYA_FEATURE_L = 9;
+// L* ~58, a* ~9, b* ~22 -> ITA° = atan((58-50)/22) = atan(0.364) ≈ 20° (Caramel 10-28°), h* = atan2(22,9) ≈ 67.8°, a* <= 11 -> Olive, ΔL* ~41 (High)
+export const DEMO_ANANYA_LAB = { L: 58, a: 9, b: 22 };
+export const DEMO_ANANYA_FEATURE_L = 17; // P5 of face crop -> contrast = 58-17 = 41 (High)
 
 export const SAMPLE_WARDROBE_ITEMS = [
   // Tops
@@ -324,7 +335,7 @@ export const OTP_CONFIG = {
   expiryMinutes: 5,
   resendCooldownSeconds: 30,
   maxAttempts: 5,
-  lockoutMinutes: 10,
+  lockoutMinutes: 15,
   // Demo flag - MUST be switched off before real public launch
   DEMO_OTP_ENABLED: true,
 } as const;

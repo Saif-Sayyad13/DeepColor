@@ -615,7 +615,7 @@ export function Wardrobe({ skinDepth, undertone }: WardrobeProps) {
           <h3 className="text-xl font-semibold text-fg mb-2">Your Wardrobe is Empty</h3>
           <p className="text-fg-muted mb-6 max-w-md mx-auto">
             Start building your digital closet by uploading photos of your clothes.
-            We'll automatically extract the dominant colors for outfit matching.
+            We&apos;ll automatically extract the dominant colors for outfit matching.
           </p>
           <div className="flex items-center justify-center gap-3">
             <Button onClick={() => setShowUploadDialog(true)} size="lg">

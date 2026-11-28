@@ -35,7 +35,8 @@ describe('Color Pipeline', () => {
 
     it('should convert blue to negative b*', () => {
       const lab = rgbToLab(0, 0, 255);
-      expect(lab.L).toBeLessThan(30);
+      // Pure blue in D65 sRGB has L* ≈ 32, not < 30
+      expect(lab.L).toBeCloseTo(32, 0);
       expect(lab.a).toBeGreaterThan(0);
       expect(lab.b).toBeLessThan(-50);
     });

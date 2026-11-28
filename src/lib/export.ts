@@ -6,8 +6,8 @@ import { formatDate, generateId, hexToRgb, getTextColorForBackground } from '@/l
  * Safely resolve skin depth key from analysis record, handling legacy 'skinTone' property
  * and providing a guaranteed fallback to 'honey' with valid toneInfo.
  */
-function getToneInfo(analysis: AnalysisResult): { hex: string; borderHex: string; name: string } {
-  const depthKey = (analysis.skinDepth ?? (analysis as any).skinTone ?? 'honey').toLowerCase() as SkinDepth;
+function getToneInfo(analysis: AnalysisResult & { skinTone?: string }): { hex: string; borderHex: string; name: string } {
+  const depthKey = (analysis.skinDepth ?? analysis.skinTone ?? 'honey').toLowerCase() as SkinDepth;
   return SKIN_DEPTHS[depthKey] ?? SKIN_DEPTHS.honey;
 }
 

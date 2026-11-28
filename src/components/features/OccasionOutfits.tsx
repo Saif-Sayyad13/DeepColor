@@ -8,7 +8,7 @@ import { Card } from '@/components/ui/card';
 import { Badge } from '@/components/ui/badge';
 import { Tabs, TabsList, TabsTrigger, TabsContent } from '@/components/ui/tabs';
 import { cn } from '@/lib/utils';
-import type { OutfitRecommendation, Occasion } from '@/types';
+import type { OutfitRecommendation, Occasion, GarmentItem, Gender } from '@/types';
 import { OCCASIONS, OCCASION_ORDER } from '@/lib/constants';
 import {
   Shirt,
@@ -24,10 +24,8 @@ import {
   Layers,
 } from 'lucide-react';
 
-import type { Gender } from '@/types';
-
 interface OccasionOutfitsProps {
-  wardrobeItems: any[];
+  wardrobeItems: GarmentItem[];
   skinDepth: string;
   undertone: string;
   contrastLevel: string;
@@ -43,9 +41,8 @@ export function OccasionOutfits({ wardrobeItems, skinDepth, undertone, contrastL
     error,
     generateOutfits,
     clearRecommendations,
-    occasions,
     getOccasionConfig,
-  } = useOccasion(wardrobeItems, skinDepth as any, undertone as any, contrastLevel as any, gender);
+  } = useOccasion(wardrobeItems, skinDepth, undertone, contrastLevel, gender);
 
   const [expandedOutfit, setExpandedOutfit] = React.useState<string | null>(null);
   const [showStoreSuggestions, setShowStoreSuggestions] = React.useState<string | null>(null);
@@ -84,7 +81,7 @@ export function OccasionOutfits({ wardrobeItems, skinDepth, undertone, contrastL
     return icons[iconName] || <Sparkles className="h-5 w-5" />;
   };
 
-  const renderOutfitCard = (outfit: OutfitRecommendation, index: number) => {
+  const renderOutfitCard = (outfit: OutfitRecommendation, _index: number) => {
     const isExpanded = expandedOutfit === outfit.id;
 
     return (
@@ -350,7 +347,7 @@ export function OccasionOutfits({ wardrobeItems, skinDepth, undertone, contrastL
   );
 }
 
-function GarmentDetailItem({ item, label, icon }: { item: any; label: string; icon: React.ReactNode }) {
+function GarmentDetailItem({ item, label, icon }: { item: GarmentItem; label: string; icon: React.ReactNode }) {
   const getTextColor = (hex: string) => {
     const rgb = hexToRgb(hex);
     if (!rgb) return '#0A0A0A';

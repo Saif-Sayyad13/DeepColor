@@ -134,7 +134,7 @@ export function LoadingAnalyzer({ stage, progress, className }: LoadingAnalyzerP
                     isCurrent && 'text-brand',
                     isPending && 'text-fg-subtle'
                   )}>
-                    {t(translations.label as any)}
+                    {t(translations.label as TranslationKey)}
                   </span>
                   {isCurrent && (
                     <span className="text-xs font-mono tabular-nums text-brand">
@@ -148,7 +148,7 @@ export function LoadingAnalyzer({ stage, progress, className }: LoadingAnalyzerP
                   isCurrent && 'text-brand/80',
                   isPending && 'text-fg-subtle'
                 )}>
-                  {t(translations.description as any)}
+                  {t(translations.description as TranslationKey)}
                 </p>
               </div>
 
