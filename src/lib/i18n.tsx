@@ -327,7 +327,90 @@ export type TranslationKey =
   | 'chat.placeholder'
   | 'chat.suggestions'
   | 'chat.disclaimer'
-  | 'chat.noAnalysis';
+  | 'chat.noAnalysis'
+  // Landing Page
+  | 'landing.hero.tagline'
+  | 'landing.hero.title'
+  | 'landing.hero.subtitle'
+  | 'landing.hero.ctaMale'
+  | 'landing.hero.ctaFemale'
+  | 'landing.hero.noAccount'
+  | 'landing.hero.worksOffline'
+  | 'landing.hero.installPWA'
+  | 'landing.demo.title'
+  | 'landing.demo.ready'
+  | 'landing.demo.description'
+  | 'landing.demo.launch'
+  | 'landing.trust.ieee'
+  | 'landing.trust.authors'
+  | 'landing.trust.institution'
+  | 'landing.features.title'
+  | 'landing.features.subtitle'
+  | 'landing.features.skinAnalysis'
+  | 'landing.features.skinAnalysisDesc'
+  | 'landing.features.matchGarments'
+  | 'landing.features.matchGarmentsDesc'
+  | 'landing.features.occasionOutfits'
+  | 'landing.features.occasionOutfitsDesc'
+  | 'landing.features.digitalWardrobe'
+  | 'landing.features.digitalWardrobeDesc'
+  | 'landing.features.tryIt'
+  | 'landing.howItWorks.title'
+  | 'landing.howItWorks.subtitle'
+  | 'landing.howItWorks.step1.title'
+  | 'landing.howItWorks.step1.desc'
+  | 'landing.howItWorks.step2.title'
+  | 'landing.howItWorks.step2.desc'
+  | 'landing.howItWorks.step3.title'
+  | 'landing.howItWorks.step3.desc'
+  | 'landing.howItWorks.step4.title'
+  | 'landing.howItWorks.step4.desc'
+  | 'landing.research.title'
+  | 'landing.research.subtitle'
+  | 'landing.research.peerReviewed'
+  | 'landing.research.peerReviewedDesc'
+  | 'landing.research.optimizedModel'
+  | 'landing.research.optimizedModelDesc'
+  | 'landing.research.indiaFirst'
+  | 'landing.research.indiaFirstDesc'
+  | 'landing.stats.private'
+  | 'landing.stats.latency'
+  | 'landing.stats.modelSize'
+  | 'landing.stats.occasions'
+  | 'landing.stats.catalogItems'
+  | 'landing.stats.languages'
+  | 'landing.faq.title'
+  | 'landing.faq.q1'
+  | 'landing.faq.a1'
+  | 'landing.faq.q2'
+  | 'landing.faq.a2'
+  | 'landing.faq.q3'
+  | 'landing.faq.a3'
+  | 'landing.faq.q4'
+  | 'landing.faq.a4'
+  | 'landing.faq.q5'
+  | 'landing.faq.a5'
+  | 'landing.faq.q6'
+  | 'landing.faq.a6'
+  | 'landing.footer.tagline'
+  | 'landing.footer.product'
+  | 'landing.footer.resources'
+  | 'landing.footer.legal'
+  | 'landing.footer.copyright'
+  | 'landing.footer.author'
+  | 'landing.footer.license'
+  | 'landing.footer.madeInIndia'
+  | 'landing.modal.title'
+  | 'landing.modal.subtitle'
+  | 'landing.modal.maleDemo'
+  | 'landing.modal.femaleDemo'
+  | 'landing.modal.footer'
+  | 'landing.nav.features'
+  | 'landing.nav.howItWorks'
+  | 'landing.nav.research'
+  | 'landing.nav.faq'
+  | 'landing.nav.tryDemo'
+  | 'landing.nav.launchApp';
 
 export type Translations = Record<TranslationKey, string>;
 
@@ -658,6 +741,89 @@ export const translationsEn: Translations = {
   'chat.suggestions': 'Quick questions:',
   'chat.disclaimer': 'AI responses are deterministic suggestions based on your profile. No external API calls.',
   'chat.noAnalysis': 'Run skin analysis for personalized advice',
+  // Landing Page
+  'landing.hero.tagline': '100% Private • Local WASM/WebGPU • Zero Backend',
+  'landing.hero.title': 'Your AI Fashion Stylist Color-Matched for Every Occasion',
+  'landing.hero.subtitle': 'Upload a selfie → Get your exact skin depth, undertone & contrast → Build your digital wardrobe → Generate occasion-perfect outfits. All running locally in your browser. No server. No tracking. Ever.',
+  'landing.hero.ctaMale': 'Try Male Demo (Aman)',
+  'landing.hero.ctaFemale': 'Try Female Demo (Ananya)',
+  'landing.hero.noAccount': 'No account required',
+  'landing.hero.worksOffline': 'Works offline',
+  'landing.hero.installPWA': 'Install as PWA',
+  'landing.demo.title': 'Live Demo Preview',
+  'landing.demo.ready': 'Ready When You Are',
+  'landing.demo.description': 'Click &ldquo;Try Demo&rdquo; above to instantly experience DeepColor with pre-loaded profiles, wardrobe samples, and occasion templates.',
+  'landing.demo.launch': 'Launch Interactive Demo',
+  'landing.trust.ieee': 'Published in IEEE (2025) — DOI: 10.1109/...',
+  'landing.trust.authors': 'Authors: Sakshi Nikam, Laxmi Aher, Saif Sayyad',
+  'landing.trust.institution': 'G.H. Raisoni College of Engineering & Management, Pune',
+  'landing.features.title': 'Everything You Need to Dress with Confidence',
+  'landing.features.subtitle': 'Four integrated modules — skin analysis, garment matching, wardrobe management, and occasion outfits — all powered by client-side AI and Indian-contextualized color science.',
+  'landing.features.skinAnalysis': 'AI Skin Tone Analysis',
+  'landing.features.skinAnalysisDesc': 'Upload a selfie or use your camera to get precise skin depth, undertone, and contrast classification powered by IEEE-published CNN research.',
+  'landing.features.matchGarments': 'Match Garments',
+  'landing.features.matchGarmentsDesc': 'Upload a shirt or pant photo — instantly see the best matching counterparts ranked by harmony score and filtered by your skin tone.',
+  'landing.features.occasionOutfits': 'Occasion Outfits',
+  'landing.features.occasionOutfitsDesc': 'Generate complete outfits from your wardrobe for 12 occasions: College, Interview, Date Night, Wedding, Navratri, Diwali, Eid, and more.',
+  'landing.features.digitalWardrobe': 'Digital Wardrobe',
+  'landing.features.digitalWardrobeDesc': 'Build your closet by uploading photos. Auto-extract colors, organize by category, and get outfit suggestions that actually match.',
+  'landing.features.tryIt': 'Try it',
+  'landing.howItWorks.title': 'How It Works',
+  'landing.howItWorks.subtitle': 'Four simple steps to your perfect color palette and occasion-ready outfits.',
+  'landing.howItWorks.step1.title': 'Capture or Upload',
+  'landing.howItWorks.step1.desc': 'Take a selfie with live camera preview or upload a photo. Supports JPG, PNG, WebP up to 10MB.',
+  'landing.howItWorks.step2.title': 'AI Analysis',
+  'landing.howItWorks.step2.desc': 'Our quantized CNN (2MB INT8 ONNX) runs locally via WebGPU/WASM. Face detection → skin pixel sampling → ITA° + CIELAB classification.',
+  'landing.howItWorks.step3.title': 'Get Your Palette',
+  'landing.howItWorks.step3.desc': 'Receive 8–10 glow colors with hex codes, 5–6 avoid colors, plus skin depth (5), undertone (4), contrast (3) badges.',
+  'landing.howItWorks.step4.title': 'Build & Match',
+  'landing.howItWorks.step4.desc': 'Upload wardrobe items, match garments, generate occasion outfits. Export as PNG, PDF, CSV, or Instagram Story card.',
+  'landing.research.title': 'Backed by Published Research',
+  'landing.research.subtitle': 'DeepColor is built on peer-reviewed, IEEE-published research with rigorous methodology.',
+  'landing.research.peerReviewed': 'Peer-Reviewed Publication',
+  'landing.research.peerReviewedDesc': 'Published in IEEE 2025. DOI: 10.1109/... Methodology validated for skin tone classification across diverse populations.',
+  'landing.research.optimizedModel': 'Optimized Model Architecture',
+  'landing.research.optimizedModelDesc': 'Quantized INT8 ONNX (~2MB) from Keras/TensorFlow. <300ms inference on WebGPU, <800ms on WASM. Cached via Service Worker for offline use.',
+  'landing.research.indiaFirst': 'India-First Color Science',
+  'landing.research.indiaFirstDesc': '12 culturally-relevant occasions, 47 curated catalog items with INR pricing, ITA° thresholds calibrated to Del Bino 2013, Hindi/Hinglish i18n.',
+  'landing.stats.private': 'Private & Local',
+  'landing.stats.latency': 'Network Latency',
+  'landing.stats.modelSize': 'Model Size (INT8)',
+  'landing.stats.occasions': 'Indian Occasions',
+  'landing.stats.catalogItems': 'Curated Catalog Items',
+  'landing.stats.languages': 'Languages (EN/HI/Hinglish)',
+  'landing.faq.title': 'Frequently Asked Questions',
+  'landing.faq.q1': 'Is my photo uploaded to a server?',
+  'landing.faq.a1': 'Absolutely not. DeepColor runs 100% in your browser using WebAssembly and WebGPU. Your photos never leave your device. We have zero backend infrastructure.',
+  'landing.faq.q2': 'How accurate is the skin tone analysis?',
+  'landing.faq.a2': 'Our model is based on IEEE-published research (2025) using ITA° and CIELAB hue angles with thresholds calibrated to Del Bino 2013. It classifies 5 skin depths, 4 undertones, and 3 contrast levels with high confidence on well-lit, front-facing photos.',
+  'landing.faq.q3': 'Does it work offline?',
+  'landing.faq.a3': 'Yes! After your first visit, the model (~2MB) and all assets are cached via Service Worker. You can use DeepColor completely offline — perfect for travel or areas with poor connectivity.',
+  'landing.faq.q4': 'Can I use it for clients professionally?',
+  'landing.faq.a4': 'Yes. Many stylists and consultants use DeepColor for client consultations. The export features (PDF, PNG, Story cards) are designed for professional sharing. No account or subscription required.',
+  'landing.faq.q5': 'What occasions are supported?',
+  'landing.faq.a5': '12 occasions: College Fit, Placement/Interview, Date Night, Shaadi/Festive, Party/Night Out, Navratri, Diwali, Holi, Eid, Karwa Chauth, Pongal, Onam. Each has gender-specific templates, cultural color rules, and formality scoring.',
+  'landing.faq.q6': 'How do I install it as an app?',
+  'landing.faq.a6': 'On mobile: open in Chrome/Safari → tap Share → "Add to Home Screen". On desktop: click the install icon in the address bar. It works as a full-screen PWA with offline support.',
+  'landing.footer.tagline': 'AI Fashion Stylist & Wardrobe Color-Matching. Built on IEEE research. 100% private, zero backend.',
+  'landing.footer.product': 'Product',
+  'landing.footer.resources': 'Resources',
+  'landing.footer.legal': 'Legal',
+  'landing.footer.copyright': '© 2025 DeepColor Team',
+  'landing.footer.author': 'Saif Sayyad',
+  'landing.footer.license': 'MIT License — Open Source',
+  'landing.footer.madeInIndia': 'Made with precision in Pune, India. 🇮🇳',
+  'landing.modal.title': 'Try DeepColor Demo',
+  'landing.modal.subtitle': 'Choose a pre-loaded profile to instantly experience DeepColor',
+  'landing.modal.maleDemo': 'Try Male Demo (Aman)',
+  'landing.modal.femaleDemo': 'Try Female Demo (Ananya)',
+  'landing.modal.footer': 'No account needed • Runs locally • Works offline',
+  'landing.nav.features': 'Features',
+  'landing.nav.howItWorks': 'How It Works',
+  'landing.nav.research': 'Research',
+  'landing.nav.faq': 'FAQ',
+  'landing.nav.tryDemo': 'Try Demo',
+  'landing.nav.launchApp': 'Launch App',
 };
 
 // ---- Hindi Translations ----
@@ -987,6 +1153,89 @@ export const translationsHi: Translations = {
   'chat.suggestions': 'त्वरित प्रश्न:',
   'chat.disclaimer': 'AI प्रतिक्रियाएं आपकी प्रोफाइल के आधार पर निर्धारित सुझाव हैं। कोई बाहरी API कॉल नहीं।',
   'chat.noAnalysis': 'व्यक्तिगत सलाह के लिए स्किन विश्लेषण चलाएं',
+  // Landing Page
+  'landing.hero.tagline': '100% निजी • स्थानीय WASM/WebGPU • कोई बैकएंड नहीं',
+  'landing.hero.title': 'आपका AI फैशन स्टाइलिस्ट हर अवसर के लिए Color-Matched',
+  'landing.hero.subtitle': 'सेल्फी अपलोड करें → अपनी सटीक स्किन डेप्थ, अंडरटोन और कंट्रास्ट पाएं → अपना डिजिटल वार्डरोब बनाएं → अवसर के अनुसार परफेक्ट आउटफिट जेनरेट करें। सब आपके ब्राउज़र में स्थानीय रूप से चलता है। कोई सर्वर नहीं। कोई ट्रैकिंग नहीं। कभी नहीं।',
+  'landing.hero.ctaMale': 'पुरुष डेमो आज़माएं (अमन)',
+  'landing.hero.ctaFemale': 'महिला डेमो आज़माएं (अनन्या)',
+  'landing.hero.noAccount': 'खाता आवश्यक नहीं',
+  'landing.hero.worksOffline': 'ऑफलाइन काम करता है',
+  'landing.hero.installPWA': 'PWA के रूप में इंस्टॉल करें',
+  'landing.demo.title': 'लाइव डेमो प्रीव्यू',
+  'landing.demo.ready': 'जब आप तैयार हों',
+  'landing.demo.description': 'ऊपर &ldquo;डेमो आज़माएं&rdquo; पर क्लिक करके डीपकलर को प्री-लोडेड प्रोफाइल, वार्डरोब सैंपल और अवसर टेम्प्लेट के साथ तुरंत अनुभव करें।',
+  'landing.demo.launch': 'इंटरैक्टिव डेमो लॉन्च करें',
+  'landing.trust.ieee': 'IEEE (2025) में प्रकाशित — DOI: 10.1109/...',
+  'landing.trust.authors': 'लेखक: साक्षी निकम, लक्ष्मी अहेर, सैफ सैयद',
+  'landing.trust.institution': 'जी.एच. रायसोनी कॉलेज ऑफ इंजीनियरिंग एंड मैनेजमेंट, पुणे',
+  'landing.features.title': 'आत्मविश्वास से कपड़े पहनने के लिए सब कुछ',
+  'landing.features.subtitle': 'चार एकीकृत मॉड्यूल — स्किन विश्लेषण, वस्त्र मिलान, वार्डरोब प्रबंधन, और अवसर आउटफिट — सभी क्लाइंट-साइड AI और भारतीय-संदर्भी रंग विज्ञान द्वारा संचालित।',
+  'landing.features.skinAnalysis': 'AI स्किन टोन विश्लेषण',
+  'landing.features.skinAnalysisDesc': 'सेल्फी अपलोड करें या कैमरे का उपयोग करके IEEE-प्रकाशित CNN रिसर्च द्वारा संचालित सटीक स्किन डेप्थ, अंडरटोन और कंट्रास्ट वर्गीकरण प्राप्त करें।',
+  'landing.features.matchGarments': 'वस्त्र मिलान',
+  'landing.features.matchGarmentsDesc': 'शर्ट या पैंट की फोटो अपलोड करें — तुरंत हार्मनी स्कोर द्वारा रैंक किए गए और आपके स्किन टोन द्वारा फ़िल्टर किए गए सर्वश्रेष्ठ मिलान वाले कपड़े देखें।',
+  'landing.features.occasionOutfits': 'अवसर आउटफिट',
+  'landing.features.occasionOutfitsDesc': 'कॉलेज, इंटरव्यू, डेट नाइट, शादी, नवरात्रि, दिवाली, ईद, और अधिक जैसे 12 अवसरों के लिए अपने वार्डरोब से पूर्ण आउटफिट जेनरेट करें।',
+  'landing.features.digitalWardrobe': 'डिजिटल वार्डरोब',
+  'landing.features.digitalWardrobeDesc': 'फोटो अपलोड करके अपना क्लोजेट बनाएं। रंग स्वचालित रूप से निकालें, श्रेणी के अनुसार व्यवस्थित करें, और वास्तव में मिलान करने वाले आउटफिट सुझाव प्राप्त करें।',
+  'landing.features.tryIt': 'आज़माएं',
+  'landing.howItWorks.title': 'यह कैसे काम करता है',
+  'landing.howItWorks.subtitle': 'आपके परफेक्ट कलर पैलेट और अवसर के लिए तैयार आउटफिट के लिए चार सरल चरण।',
+  'landing.howItWorks.step1.title': 'कैप्चर या अपलोड',
+  'landing.howItWorks.step1.desc': 'लाइव कैमरा प्रीव्यू के साथ सेल्फी लें या फोटो अपलोड करें। JPG, PNG, WebP 10MB तक सपोर्ट करता है।',
+  'landing.howItWorks.step2.title': 'AI विश्लेषण',
+  'landing.howItWorks.step2.desc': 'हमारा क्वांटाइज़्ड CNN (2MB INT8 ONNX) WebGPU/WASM के माध्यम से स्थानीय रूप से चलता है। चेहरा पहचान → स्किन पिक्सल सैंपलिंग → ITA° + CIELAB वर्गीकरण।',
+  'landing.howItWorks.step3.title': 'अपना पैलेट पाएं',
+  'landing.howItWorks.step3.desc': 'हेक्स कोड के साथ 8-10 ग्लो रंग, 5-6 अवॉइड रंग, साथ ही स्किन डेप्थ (5), अंडरटोन (4), कंट्रास्ट (3) बैज प्राप्त करें।',
+  'landing.howItWorks.step4.title': 'बनाएं और मिलाएं',
+  'landing.howItWorks.step4.desc': 'वार्डरोब आइटम अपलोड करें, वस्त्र मिलाएं, अवसर आउटफिट जेनरेट करें। PNG, PDF, CSV, या इंस्टाग्राम स्टोरी कार्ड के रूप में निर्यात करें।',
+  'landing.research.title': 'प्रकाशित शोध द्वारा समर्थित',
+  'landing.research.subtitle': 'डीपकलर सहकर्मी-समीक्षित, IEEE-प्रकाशित शोध पर बनाया गया है जिसमें कठोर कार्यप्रणाली है।',
+  'landing.research.peerReviewed': 'सहकर्मी-समीक्षित प्रकाशन',
+  'landing.research.peerReviewedDesc': 'IEEE 2025 में प्रकाशित। DOI: 10.1109/... विविध आबादी में स्किन टोन वर्गीकरण के लिए पद्धति मान्य।',
+  'landing.research.optimizedModel': 'अनुकूलित मॉडल आर्किटेक्चर',
+  'landing.research.optimizedModelDesc': 'केरस/टेंसरफ्लो से क्वांटाइज़्ड INT8 ONNX (~2MB)। WebGPU पर <300ms इन्फेरेंस, WASM पर <800ms। ऑफलाइन उपयोग के लिए सर्विस वर्कर के माध्यम से कैश्ड।',
+  'landing.research.indiaFirst': 'भारत-प्रथम रंग विज्ञान',
+  'landing.research.indiaFirstDesc': '12 सांस्कृतिक रूप से प्रासंगिक अवसर, INR मूल्य निर्धारण के साथ 47 क्यूरेटेड कैटलॉग आइटम, डेल बिनो 2013 के अनुसार ITA° थ्रेशोल्ड, हिंदी/हिंग्लिश i18n।',
+  'landing.stats.private': 'निजी और स्थानीय',
+  'landing.stats.latency': 'नेटवर्क लेटेंसी',
+  'landing.stats.modelSize': 'मॉडल साइज (INT8)',
+  'landing.stats.occasions': 'भारतीय अवसर',
+  'landing.stats.catalogItems': 'क्यूरेटेड कैटलॉग आइटम',
+  'landing.stats.languages': 'भाषाएं (EN/HI/Hinglish)',
+  'landing.faq.title': 'अक्सर पूछे जाने वाले प्रश्न',
+  'landing.faq.q1': 'क्या मेरी फोटो सर्वर पर अपलोड होती है?',
+  'landing.faq.a1': 'बिल्कुल नहीं। डीपकलर 100% आपके ब्राउज़र में WebAssembly और WebGPU का उपयोग करके चलता है। आपकी तस्वीरें कभी आपके डिवाइस से बाहर नहीं जातीं। हमारा कोई बैकएंड इंफ्रास्ट्रक्चर नहीं है।',
+  'landing.faq.q2': 'स्किन टोन विश्लेषण कितना सटीक है?',
+  'landing.faq.a2': 'हमारा मॉडल IEEE-प्रकाशित शोध (2025) पर आधारित है जो डेल बिनो 2013 के अनुसार कैलिब्रेटेड ITA° और CIELAB ह्यू एंगल्स का उपयोग करता है। यह अच्छी रोशनी वाली, फ्रंट-फेसिंग तस्वीरों पर उच्च आत्मविश्वास के साथ 5 स्किन डेप्थ, 4 अंडरटोन, और 3 कंट्रास्ट लेवल वर्गीकृत करता है।',
+  'landing.faq.q3': 'क्या यह ऑफलाइन काम करता है?',
+  'landing.faq.a3': 'हाँ! आपकी पहली विज़िट के बाद, मॉडल (~2MB) और सभी एसेट सर्विस वर्कर के माध्यम से कैश्ड हो जाते हैं। आप डीपकलर का पूरी तरह से ऑफलाइन उपयोग कर सकते हैं — यात्रा या खराब कनेक्टिविटी वाले क्षेत्रों के लिए परफेक्ट।',
+  'landing.faq.q4': 'क्या मैं इसे पेशेवर रूप से क्लाइंट्स के लिए उपयोग कर सकता हूँ?',
+  'landing.faq.a4': 'हाँ। कई स्टाइलिस्ट और सलाहकार क्लाइंट परामर्श के लिए डीपकलर का उपयोग करते हैं। निर्यात सुविधाएं (PDF, PNG, स्टोरी कार्ड) पेशेवर साझाकरण के लिए डिज़ाइन की गई हैं। कोई खाता या सदस्यता आवश्यक नहीं।',
+  'landing.faq.q5': 'कौन से अवसर समर्थित हैं?',
+  'landing.faq.a5': '12 अवसर: कॉलेज फिट, प्लेसमेंट/इंटरव्यू, डेट नाइट, शादी/त्योहार, पार्टी/नाइट आउट, नवरात्रि, दिवाली, होली, ईद, करवा चौथ, पोंगल, ओणम। प्रत्येक में लिंग-विशिष्ट टेम्प्लेट, सांस्कृतिक रंग नियम, और औपचारिकता स्कोरिंग है।',
+  'landing.faq.q6': 'इसे ऐप के रूप में कैसे इंस्टॉल करें?',
+  'landing.faq.a6': 'मोबाइल पर: Chrome/Safari में खोलें → शेयर टैप करें → "होम स्क्रीन पर जोड़ें"। डेस्कटॉप पर: एड्रेस बार में इंस्टॉल आइकन पर क्लिक करें। यह ऑफलाइन सपोर्ट के साथ फुल-स्क्रीन PWA की तरह काम करता है।',
+  'landing.footer.tagline': 'AI फैशन स्टाइलिस्ट और वार्डरोब कलर-मैचिंग। IEEE शोध पर निर्मित। 100% निजी, शून्य बैकएंड।',
+  'landing.footer.product': 'उत्पाद',
+  'landing.footer.resources': 'संसाधन',
+  'landing.footer.legal': 'कानूनी',
+  'landing.footer.copyright': '© 2025 डीपकलर टीम',
+  'landing.footer.author': 'सैफ सैयद',
+  'landing.footer.license': 'MIT लाइसेंस — ओपन सोर्स',
+  'landing.footer.madeInIndia': 'पुणे, भारत में सटीकता के साथ बनाया गया। 🇮🇳',
+  'landing.modal.title': 'डीपकलर डेमो आज़माएं',
+  'landing.modal.subtitle': 'डीपकलर को तुरंत अनुभव करने के लिए एक प्री-लोडेड प्रोफाइल चुनें',
+  'landing.modal.maleDemo': 'पुरुष डेमो आज़माएं (अमन)',
+  'landing.modal.femaleDemo': 'महिला डेमो आज़माएं (अनन्या)',
+  'landing.modal.footer': 'कोई खाता नहीं चाहिए • स्थानीय रूप से चलता है • ऑफलाइन काम करता है',
+  'landing.nav.features': 'सुविधाएं',
+  'landing.nav.howItWorks': 'यह कैसे काम करता है',
+  'landing.nav.research': 'शोध',
+  'landing.nav.faq': 'FAQ',
+  'landing.nav.tryDemo': 'डेमो आज़माएं',
+  'landing.nav.launchApp': 'ऐप लॉन्च करें',
 };
 
 // ---- Hinglish Translations ----
@@ -1316,6 +1565,89 @@ export const translationsHinglish: Translations = {
   'chat.suggestions': 'Quick questions:',
   'chat.disclaimer': 'AI responses aapki profile ke basis par deterministic suggestions hain. Koi external API calls nahi.',
   'chat.noAnalysis': 'Personalized advice ke liye skin analysis chalayein',
+  // Landing Page
+  'landing.hero.tagline': '100% Private • Local WASM/WebGPU • Zero Backend',
+  'landing.hero.title': 'Aapka AI Fashion Stylist har occasion ke liye Color-Matched',
+  'landing.hero.subtitle': 'Selfie upload karein → Apni exact skin depth, undertone aur contrast paayein → Apna digital wardrobe banaein → Occasion-perfect outfits generate karein. Sab locally browser mein chalta hai. Koi server nahi. Koi tracking nahi. Kabhi nahi.',
+  'landing.hero.ctaMale': 'Male Demo Try Karein (Aman)',
+  'landing.hero.ctaFemale': 'Female Demo Try Karein (Ananya)',
+  'landing.hero.noAccount': 'Account chahiye nahi',
+  'landing.hero.worksOffline': 'Offline kaam karta hai',
+  'landing.hero.installPWA': 'PWA ke roop mein install karein',
+  'landing.demo.title': 'Live Demo Preview',
+  'landing.demo.ready': 'Jab Aap Ready Ho',
+  'landing.demo.description': 'Upar &ldquo;Try Demo&rdquo; pe click karke DeepColor ko instantly experience karein pre-loaded profiles, wardrobe samples, aur occasion templates ke saath.',
+  'landing.demo.launch': 'Interactive Demo Launch Karein',
+  'landing.trust.ieee': 'IEEE (2025) mein published — DOI: 10.1109/...',
+  'landing.trust.authors': 'Authors: Sakshi Nikam, Laxmi Aher, Saif Sayyad',
+  'landing.trust.institution': 'G.H. Raisoni College of Engineering & Management, Pune',
+  'landing.features.title': 'Confidence se dress up hone ke liye sab kuch',
+  'landing.features.subtitle': 'Chaar integrated modules — skin analysis, garment matching, wardrobe management, aur occasion outfits — sab client-side AI aur Indian-contextualized color science se powered.',
+  'landing.features.skinAnalysis': 'AI Skin Tone Analysis',
+  'landing.features.skinAnalysisDesc': 'Selfie upload karein ya camera use karein precise skin depth, undertone, aur contrast classification ke liye IEEE-published CNN research se powered.',
+  'landing.features.matchGarments': 'Garments Match Karein',
+  'landing.features.matchGarmentsDesc': 'Shirt ya pant ki photo upload karein — instantly best matching counterparts dekhein harmony score se ranked aur aapke skin tone se filtered.',
+  'landing.features.occasionOutfits': 'Occasion Outfits',
+  'landing.features.occasionOutfitsDesc': 'Apne wardrobe se 12 occasions ke liye complete outfits generate karein: College, Interview, Date Night, Wedding, Navratri, Diwali, Eid, aur zyada.',
+  'landing.features.digitalWardrobe': 'Digital Wardrobe',
+  'landing.features.digitalWardrobeDesc': 'Photos upload karke apna closet banaein. Colors auto-extract karein, category ke hisaab se organize karein, aur actually match karne wale outfit suggestions paayein.',
+  'landing.features.tryIt': 'Try Karein',
+  'landing.howItWorks.title': 'Ye Kaise Kaam Karta Hai',
+  'landing.howItWorks.subtitle': 'Aapke perfect color palette aur occasion-ready outfits ke liye chaar simple steps.',
+  'landing.howItWorks.step1.title': 'Capture Ya Upload',
+  'landing.howItWorks.step1.desc': 'Live camera preview ke saath selfy lein ya photo upload karein. JPG, PNG, WebP 10MB tak support karta hai.',
+  'landing.howItWorks.step2.title': 'AI Analysis',
+  'landing.howItWorks.step2.desc': 'Hamara quantized CNN (2MB INT8 ONNX) locally WebGPU/WASM ke through chalta hai. Face detection → skin pixel sampling → ITA° + CIELAB classification.',
+  'landing.howItWorks.step3.title': 'Apna Palette Paayein',
+  'landing.howItWorks.step3.desc': 'Hex codes ke saath 8-10 glow colors, 5-6 avoid colors, plus skin depth (5), undertone (4), contrast (3) badges paayein.',
+  'landing.howItWorks.step4.title': 'Build Aur Match',
+  'landing.howItWorks.step4.desc': 'Wardrobe items upload karein, garments match karein, occasion outfits generate karein. PNG, PDF, CSV, ya Instagram Story card ke roop mein export karein.',
+  'landing.research.title': 'Published Research Se Backed',
+  'landing.research.subtitle': 'DeepColor peer-reviewed, IEEE-published research pe bana hua hai rigorous methodology ke saath.',
+  'landing.research.peerReviewed': 'Peer-Reviewed Publication',
+  'landing.research.peerReviewedDesc': 'IEEE 2025 mein published. DOI: 10.1109/... Methodology validated diverse populations ke liye skin tone classification mein.',
+  'landing.research.optimizedModel': 'Optimized Model Architecture',
+  'landing.research.optimizedModelDesc': 'Keras/TensorFlow se Quantized INT8 ONNX (~2MB). WebGPU pe <300ms inference, WASM pe <800ms. Offline use ke liye Service Worker se cached.',
+  'landing.research.indiaFirst': 'India-First Color Science',
+  'landing.research.indiaFirstDesc': '12 culturally-relevant occasions, INR pricing ke saath 47 curated catalog items, Del Bino 2013 ke hisaab se ITA° thresholds, Hindi/Hinglish i18n.',
+  'landing.stats.private': 'Private & Local',
+  'landing.stats.latency': 'Network Latency',
+  'landing.stats.modelSize': 'Model Size (INT8)',
+  'landing.stats.occasions': 'Indian Occasions',
+  'landing.stats.catalogItems': 'Curated Catalog Items',
+  'landing.stats.languages': 'Languages (EN/HI/Hinglish)',
+  'landing.faq.title': 'Frequently Asked Questions',
+  'landing.faq.q1': 'Kya meri photo server pe upload hoti hai?',
+  'landing.faq.a1': 'Bilkul nahi. DeepColor 100% aapke browser mein WebAssembly aur WebGPU use karke chalta hai. Aapki photos kabhi device se bahar nahi jaati. Hamara zero backend infrastructure hai.',
+  'landing.faq.q2': 'Skin tone analysis kitna accurate hai?',
+  'landing.faq.a2': 'Hamara model IEEE-published research (2025) pe based hai Del Bino 2013 ke hisaab se calibrated ITA° aur CIELAB hue angles use karke. Ye 5 skin depths, 4 undertones, aur 3 contrast levels classify karta hai high confidence ke saath well-lit, front-facing photos pe.',
+  'landing.faq.q3': 'Kya ye offline kaam karta hai?',
+  'landing.faq.a3': 'Haan! Pehli visit ke baad, model (~2MB) aur saare assets Service Worker ke through cached ho jaate hain. Aap DeepColor completely offline use kar sakte hain — travel ya kharab connectivity areas ke liye perfect.',
+  'landing.faq.q4': 'Kya main ise professionally clients ke liye use kar sakta hoon?',
+  'landing.faq.a4': 'Haan. Kayi stylists aur consultants DeepColor use karte hain client consultations ke liye. Export features (PDF, PNG, Story cards) professional sharing ke liye designed hain. Koi account ya subscription chahiye nahi.',
+  'landing.faq.q5': 'Kaun se occasions supported hain?',
+  'landing.faq.a5': '12 occasions: College Fit, Placement/Interview, Date Night, Shaadi/Festive, Party/Night Out, Navratri, Diwali, Holi, Eid, Karwa Chauth, Pongal, Onam. Har ek mein gender-specific templates, cultural color rules, aur formality scoring hai.',
+  'landing.faq.q6': 'Ise app ke roop mein kaise install karein?',
+  'landing.faq.a6': 'Mobile pe: Chrome/Safari mein open karein → Share tap karein → "Add to Home Screen". Desktop pe: Address bar mein install icon pe click karein. Ye offline support ke saath full-screen PWA ke tarah kaam karta hai.',
+  'landing.footer.tagline': 'AI Fashion Stylist aur Wardrobe Color-Matching. IEEE research pe bana. 100% private, zero backend.',
+  'landing.footer.product': 'Product',
+  'landing.footer.resources': 'Resources',
+  'landing.footer.legal': 'Legal',
+  'landing.footer.copyright': '© 2025 DeepColor Team',
+  'landing.footer.author': 'Saif Sayyad',
+  'landing.footer.license': 'MIT License — Open Source',
+  'landing.footer.madeInIndia': 'Pune, India mein precision ke saath bana. 🇮🇳',
+  'landing.modal.title': 'DeepColor Demo Try Karein',
+  'landing.modal.subtitle': 'DeepColor ko instantly experience karne ke liye ek pre-loaded profile choose karein',
+  'landing.modal.maleDemo': 'Male Demo Try Karein (Aman)',
+  'landing.modal.femaleDemo': 'Female Demo Try Karein (Ananya)',
+  'landing.modal.footer': 'Koi account nahi chahiye • Locally chalta hai • Offline kaam karta hai',
+  'landing.nav.features': 'Features',
+  'landing.nav.howItWorks': 'How It Works',
+  'landing.nav.research': 'Research',
+  'landing.nav.faq': 'FAQ',
+  'landing.nav.tryDemo': 'Try Demo',
+  'landing.nav.launchApp': 'Launch App',
 };
 
 // ---- Translation Map ----

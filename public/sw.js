@@ -15,41 +15,44 @@ const MODEL_ASSETS = [
   '/models/skin_tone_model_int8.onnx',
 ];
 
-// India-specific sample images
+// India-specific sample images (using .svg files currently in public/samples/)
 const SAMPLE_ASSETS = [
-  '/samples/ivory.jpg',
-  '/samples/sand.jpg',
-  '/samples/honey.jpg',
-  '/samples/caramel.jpg',
-  '/samples/espresso.jpg',
+  '/samples/ivory.svg',
+  '/samples/sand.svg',
+  '/samples/honey.svg',
+  '/samples/caramel.svg',
+  '/samples/espresso.svg',
 ];
 
-// Wardrobe sample images
+// Wardrobe sample images (using .svg files currently in public/wardrobe-samples/)
 const WARDROBE_SAMPLE_ASSETS = [
-  '/wardrobe-samples/shirt-navy.jpg',
-  '/wardrobe-samples/shirt-white.jpg',
-  '/wardrobe-samples/shirt-olive.jpg',
-  '/wardrobe-samples/shirt-burgundy.jpg',
-  '/wardrobe-samples/shirt-mustard.jpg',
-  '/wardrobe-samples/shirt-lightblue.jpg',
-  '/wardrobe-samples/pant-khaki.jpg',
-  '/wardrobe-samples/pant-charcoal.jpg',
-  '/wardrobe-samples/pant-navy.jpg',
-  '/wardrobe-samples/pant-olive.jpg',
-  '/wardrobe-samples/pant-beige.jpg',
-  '/wardrobe-samples/pant-black.jpg',
-  '/wardrobe-samples/footwear-brown-leather.jpg',
-  '/wardrobe-samples/footwear-white-sneakers.jpg',
-  '/wardrobe-samples/layer-navy-blazer.jpg',
-  '/wardrobe-samples/layer-camel-coat.jpg',
+  '/wardrobe-samples/shirt-navy.svg',
+  '/wardrobe-samples/shirt-white.svg',
+  '/wardrobe-samples/shirt-olive.svg',
+  '/wardrobe-samples/shirt-burgundy.svg',
+  '/wardrobe-samples/shirt-mustard.svg',
+  '/wardrobe-samples/shirt-lightblue.svg',
+  '/wardrobe-samples/pant-khaki.svg',
+  '/wardrobe-samples/pant-charcoal.svg',
+  '/wardrobe-samples/pant-navy.svg',
+  '/wardrobe-samples/pant-olive.svg',
+  '/wardrobe-samples/pant-beige.svg',
+  '/wardrobe-samples/pant-black.svg',
+  '/wardrobe-samples/footwear-brown-leather.svg',
+  '/wardrobe-samples/footwear-white-sneakers.svg',
+  '/wardrobe-samples/layer-navy-blazer.svg',
+  '/wardrobe-samples/layer-camel-coat.svg',
 ];
 
 // Install event - cache static assets
 self.addEventListener('install', (event) => {
   event.waitUntil(
-    Promise.all([
+    Promise.allSettled([
       caches.open(CACHE_NAME).then((cache) => cache.addAll(STATIC_ASSETS)),
-      caches.open(MODEL_CACHE_NAME).then((cache) => cache.addAll(MODEL_ASSETS)),
+      caches.open(MODEL_CACHE_NAME).then((cache) => cache.addAll(MODEL_ASSETS)).catch(() => {
+        // Model is optional - pixel-based fallback works without it
+        console.log('Model not cached (optional)');
+      }),
       caches.open(SAMPLE_CACHE_NAME).then((cache) => cache.addAll(SAMPLE_ASSETS)),
       caches.open(WARDROBE_CACHE_NAME).then((cache) => cache.addAll(WARDROBE_SAMPLE_ASSETS)),
     ])
@@ -124,7 +127,8 @@ async function handleModelRequest(request) {
     return networkResponse;
   } catch (_error) {
     console.error('Model fetch failed:', _error);
-    return new Response('Model not available offline', { status: 503 });
+    // Return a valid empty response - app falls back to pixel-based analysis
+    return new Response('', { status: 503, statusText: 'Model unavailable - using pixel-based analysis' });
   }
 }
 
@@ -231,16 +235,16 @@ self.addEventListener('message', (event) => {
   if (event.data === 'cacheModel') {
     event.waitUntil(
       caches.open(MODEL_CACHE_NAME).then((cache) => {
-        return cache.addAll(MODEL_ASSETS);
+        return cache.addAll(MODEL_ASSETS).catch(() => {});
       })
     );
   }
 
   if (event.data === 'cacheAll') {
     event.waitUntil(
-      Promise.all([
+      Promise.allSettled([
         caches.open(CACHE_NAME).then((cache) => cache.addAll(STATIC_ASSETS)),
-        caches.open(MODEL_CACHE_NAME).then((cache) => cache.addAll(MODEL_ASSETS)),
+        caches.open(MODEL_CACHE_NAME).then((cache) => cache.addAll(MODEL_ASSETS)).catch(() => {}),
         caches.open(SAMPLE_CACHE_NAME).then((cache) => cache.addAll(SAMPLE_ASSETS)),
         caches.open(WARDROBE_CACHE_NAME).then((cache) => cache.addAll(WARDROBE_SAMPLE_ASSETS)),
       ])
