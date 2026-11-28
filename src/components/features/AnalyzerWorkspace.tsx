@@ -35,9 +35,12 @@ import {
   ChevronLeft,
   ChevronRight,
   Box,
+  MessageSquare,
 } from 'lucide-react';
 import { ProfileSwitcher } from '@/components/features/ProfileSwitcher';
 import { useI18n } from '@/lib/i18n';
+import { StylistChat, ChatButton } from '@/components/features/StylistChat';
+import type { GarmentItem } from '@/types';
 
 export function AnalyzerWorkspace() {
   const { t } = useI18n();
@@ -92,6 +95,7 @@ export function AnalyzerWorkspace() {
   const [historyOpen, setHistoryOpen] = React.useState(false);
   const [cameraOpen, setCameraOpen] = React.useState(false);
   const [commandPaletteOpen, setCommandPaletteOpen] = React.useState(false);
+  const [chatOpen, setChatOpen] = React.useState(false);
   const [samples, setSamples] = React.useState<SampleImage[]>([...SAMPLE_IMAGES] as SampleImage[]);
   const [lastInferenceTime, setLastInferenceTime] = React.useState(0);
   const [activeTab, setActiveTab] = React.useState<'skin' | 'match' | 'wardrobe' | 'occasion'>('skin');
@@ -185,6 +189,16 @@ export function AnalyzerWorkspace() {
   }, [loadSampleImages]);
 
   const stats = getStats();
+
+  // Build chatbot context from current state
+  const chatContext = React.useMemo(() => ({
+    skinDepth: result?.skinDepth,
+    undertone: result?.undertone,
+    contrastLevel: result?.contrastLevel,
+    wardrobeItems: wardrobeItems as GarmentItem[],
+    occasion: undefined as undefined, // Could be set from occasion tab
+    gender: userGender,
+  }), [result, wardrobeItems, userGender]);
 
   const tabs = [
     { id: 'skin', label: t('nav.skinAnalysis'), icon: LayoutDashboard },
@@ -464,6 +478,17 @@ export function AnalyzerWorkspace() {
       <CommandPalette
         isOpen={commandPaletteOpen}
         onClose={() => setCommandPaletteOpen(false)}
+      />
+
+      {/* Stylist Chatbot */}
+      <StylistChat
+        context={chatContext}
+        isOpen={chatOpen}
+        onClose={() => setChatOpen(false)}
+      />
+      <ChatButton
+        isOpen={chatOpen}
+        onToggle={() => setChatOpen(!chatOpen)}
       />
     </div>
   );
