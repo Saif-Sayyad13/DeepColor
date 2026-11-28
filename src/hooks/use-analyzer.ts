@@ -12,7 +12,7 @@ export type AnalysisStage = (typeof ANALYSIS_STAGES)[number]['id'];
 export interface AnalyzerState {
   stage: AnalysisStage;
   progress: number;
-  currentImage: HTMLImageElement | HTMLVideoElement | null;
+  currentImage: HTMLImageElement | HTMLVideoElement | HTMLCanvasElement | null;
   imageDataUrl: string | null;
   faceBox: { x: number; y: number; width: number; height: number } | null;
   result: AnalysisResult | null;
@@ -105,7 +105,7 @@ export function useAnalyzer() {
   }, []);
 
   // Main analysis function - called directly instead of via useEffect chain
-  const runAnalysis = useCallback(async (imageElement: HTMLImageElement | HTMLVideoElement, imageDataUrl: string) => {
+  const runAnalysis = useCallback(async (imageElement: HTMLImageElement | HTMLVideoElement | HTMLCanvasElement, imageDataUrl: string) => {
     if (!imageElement || !imageDataUrl) {
       setState(prev => ({ ...prev, error: 'No image to analyze' }));
       return;
@@ -142,9 +142,12 @@ export function useAnalyzer() {
       } else if (imageElement instanceof HTMLImageElement) {
         imageWidth = imageElement.naturalWidth;
         imageHeight = imageElement.naturalHeight;
-      } else {
+      } else if (imageElement instanceof HTMLCanvasElement) {
         imageWidth = imageElement.width;
         imageHeight = imageElement.height;
+      } else {
+        imageWidth = 0;
+        imageHeight = 0;
       }
 
       const result: AnalysisResult = {

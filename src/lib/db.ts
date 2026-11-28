@@ -1,10 +1,15 @@
 import { openDB, type DBSchema, type IDBPDatabase } from 'idb';
 import type { AnalysisResult, SkinDepth, Undertone, ContrastLevel } from '@/types';
 
-interface DeepColorDB extends DBSchema {
+interface StoredAnalysis extends AnalysisResult {
+  favorite: boolean;
+}
+
+// Use a minimal schema to satisfy idb's type requirements
+type DeepColorDB = {
   analyses: {
     key: string;
-    value: AnalysisResult;
+    value: StoredAnalysis;
     indexes: { 'by-timestamp': number; 'by-skinDepth': SkinDepth; 'by-favorite': boolean };
   };
   preferences: {
@@ -34,7 +39,7 @@ interface DeepColorDB extends DBSchema {
     };
     indexes: { 'by-timestamp': number };
   };
-}
+};
 
 let dbPromise: Promise<IDBPDatabase<DeepColorDB>> | null = null;
 
@@ -60,7 +65,7 @@ export function getDB(): Promise<IDBPDatabase<DeepColorDB>> {
 
 export async function saveAnalysis(analysis: AnalysisResult): Promise<void> {
   const db = await getDB();
-  await db.put('analyses', analysis);
+  await db.put('analyses', { ...analysis, favorite: false } as StoredAnalysis);
 }
 
 export async function getAnalysis(id: string): Promise<AnalysisResult | undefined> {
@@ -162,8 +167,10 @@ export async function getTelemetryStats(): Promise<{
   let totalConfidence = 0;
 
   for (const entry of all) {
-    bySkinDepth[entry.skinDepth]++;
-    byBackend[entry.computeBackend]++;
+    const skinDepth = entry.skinDepth as SkinDepth;
+    const backend = entry.computeBackend as 'webgpu' | 'wasm' | 'demo';
+    bySkinDepth[skinDepth]++;
+    byBackend[backend]++;
     totalInferenceTime += entry.inferenceTime;
     totalConfidence += entry.confidence;
   }

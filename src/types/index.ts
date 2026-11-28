@@ -2,7 +2,7 @@ export type SkinDepth = 'ivory' | 'sand' | 'honey' | 'caramel' | 'espresso';
 export type Undertone = 'cool' | 'warm' | 'neutral' | 'olive';
 export type ContrastLevel = 'low' | 'medium' | 'high';
 export type GarmentCategory = 'top' | 'bottom' | 'layer' | 'footwear';
-export type Occasion = 'college' | 'office' | 'date' | 'wedding' | 'party';
+export type Occasion = 'college-fit' | 'placement-interview' | 'date-night' | 'shaadi-festive' | 'party-night-out';
 
 export interface SkinAnalysisResult {
   skinDepth: SkinDepth;
@@ -236,10 +236,10 @@ export interface OccasionConfig {
 }
 
 export const OCCASIONS: Record<Occasion, OccasionConfig> = {
-  college: {
-    id: 'college',
-    name: 'College / Everyday',
-    description: 'Casual, comfortable, expressive',
+  'college-fit': {
+    id: 'college-fit',
+    name: 'College Fit',
+    description: 'Casual, expressive, budget-friendly daily wear',
     icon: 'graduation-cap',
     formality: 1,
     preferredContrast: ['low', 'medium'],
@@ -250,30 +250,34 @@ export const OCCASIONS: Record<Occasion, OccasionConfig> = {
       'Comfort meets style - think elevated basics',
       'Layering works well for changing temperatures',
       'Express personality through color and pattern',
-      'Denim is your best friend',
+      'Denim is your best friend - jeans, jackets, shirts',
+      'Sneakers and loafers work for most occasions',
+      'Oversized fits are trendy and comfortable',
     ],
   },
-  office: {
-    id: 'office',
-    name: 'Office / Interview',
-    description: 'Professional, polished, credible',
+  'placement-interview': {
+    id: 'placement-interview',
+    name: 'Placement / Interview',
+    description: 'Professional, polished, credible - make an impression',
     icon: 'briefcase',
-    formality: 4,
+    formality: 5,
     preferredContrast: ['medium', 'high'],
     colorTemperature: 'cool',
-    bannedColors: ['#FF69B4', '#FF00FF', '#00FFFF', '#FFD700', '#FFA500'],
-    requiredItems: ['top', 'bottom', 'layer'],
+    bannedColors: ['#FF69B4', '#FF00FF', '#00FFFF', '#FFD700', '#FFA500', '#FF0000'],
+    requiredItems: ['top', 'bottom', 'layer', 'footwear'],
     styleGuidelines: [
-      'Neutrals are your foundation - navy, charcoal, white',
-      'High contrast conveys authority (white shirt + dark suit)',
-      'Keep patterns subtle - pinstripes, micro-checks',
-      'Shoes should be polished leather',
+      'Navy, charcoal, black, and white are your power colors',
+      'High contrast conveys authority: crisp white shirt + dark suit',
+      'Keep patterns subtle - pinstripes, micro-checks, solid colors',
+      'Shoes must be polished leather - oxfords, derbies, loafers',
+      'Minimal accessories: simple watch, leather belt matching shoes',
+      'Fit is everything - get pieces tailored if needed',
     ],
   },
-  date: {
-    id: 'date',
+  'date-night': {
+    id: 'date-night',
     name: 'Date Night',
-    description: 'Romantic, confident, memorable',
+    description: 'Romantic, confident, memorable - wear your glow colors',
     icon: 'heart',
     formality: 3,
     preferredContrast: ['medium', 'high'],
@@ -282,32 +286,36 @@ export const OCCASIONS: Record<Occasion, OccasionConfig> = {
     requiredItems: ['top', 'bottom'],
     styleGuidelines: [
       'Wear your "glow" colors to enhance your natural coloring',
-      'One statement piece - let it shine',
-      'Fit is everything - tailored but comfortable',
-      'Deep, rich colors create intimacy (burgundy, emerald, navy)',
+      'One statement piece - let it shine (bold shirt or nice jacket)',
+      'Fit is everything - tailored but comfortable enough to eat',
+      'Deep, rich colors create intimacy: burgundy, emerald, navy, charcoal',
+      'Dark denim or chinos with a well-fitted shirt works perfectly',
+      'Clean sneakers or Chelsea boots complete the look',
     ],
   },
-  wedding: {
-    id: 'wedding',
-    name: 'Wedding / Festive',
-    description: 'Elegant, celebratory, dress-code aware',
+  'shaadi-festive': {
+    id: 'shaadi-festive',
+    name: 'Shaadi / Festive',
+    description: 'Elegant, celebratory, tradition meets trend',
     icon: 'crown',
     formality: 5,
     preferredContrast: ['high'],
     colorTemperature: 'any',
-    bannedColors: ['#FFFFFF', '#000000'], // Unless specified by dress code
+    bannedColors: ['#FFFFFF'], // Avoid bridal white
     requiredItems: ['top', 'bottom', 'layer', 'footwear'],
     styleGuidelines: [
-      'Respect the dress code - black tie, cocktail, semi-formal',
-      'Avoid white (bridal) and black (unless evening formal)',
-      'Rich jewel tones work beautifully: emerald, sapphire, ruby',
-      'Coordinates matter - pocket square, tie, shoes, belt',
+      'Respect the dress code - sherwani, kurta-pajama, bandhgala, or Indo-western',
+      'Rich jewel tones: emerald, ruby, sapphire, deep gold, maroon',
+      'Avoid pure white (bridal) and pure black (unless evening reception)',
+      'Coordinates matter - pocket square, brooch, mojaris/juttis, stole',
+      'Layer thoughtfully: Nehru jacket, bandhgala, or embroidered waistcoat',
+      'Traditional footwear (mojaris, juttis) elevates the entire look',
     ],
   },
-  party: {
-    id: 'party',
+  'party-night-out': {
+    id: 'party-night-out',
     name: 'Party / Night Out',
-    description: 'Bold, fun, conversation-starting',
+    description: 'Bold, fun, conversation-starting - own the night',
     icon: 'music',
     formality: 2,
     preferredContrast: ['high'],
@@ -315,15 +323,17 @@ export const OCCASIONS: Record<Occasion, OccasionConfig> = {
     bannedColors: [],
     requiredItems: ['top', 'bottom'],
     styleGuidelines: [
-      'This is your moment for bold color and pattern',
-      'Metallics, sequins, velvet - texture plays',
-      'High contrast outfits pop in low light',
-      'Statement accessories encouraged',
+      'This is your moment for bold color, pattern, and texture',
+      'Metallics, sequins, velvet, leather - texture plays in low light',
+      'High contrast outfits pop: black + neon, white + bright color',
+      'Statement accessories encouraged: chains, rings, bold watch',
+      'Layer with a bomber, leather jacket, or oversized shirt',
+      'Confidence is the best accessory - wear what makes you feel unstoppable',
     ],
   },
 };
 
-export const OCCASION_ORDER: Occasion[] = ['college', 'office', 'date', 'wedding', 'party'];
+export const OCCASION_ORDER: Occasion[] = ['college-fit', 'placement-interview', 'date-night', 'shaadi-festive', 'party-night-out'];
 
 export interface HarmonyMatch {
   garmentColor: string;

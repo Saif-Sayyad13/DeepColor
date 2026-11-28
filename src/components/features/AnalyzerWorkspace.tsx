@@ -9,18 +9,31 @@ import { ToneBadge } from '@/components/features/ToneBadge';
 import { TelemetryBar } from '@/components/features/TelemetryBar';
 import { HistoryDrawer } from '@/components/features/HistoryDrawer';
 import { CommandPalette } from '@/components/ui/command-palette';
+import { MatchGarment } from '@/components/features/MatchGarment';
+import { Wardrobe } from '@/components/features/Wardrobe';
+import { OccasionOutfits } from '@/components/features/OccasionOutfits';
 import { Button } from '@/components/ui/button';
 import { Card } from '@/components/ui/card';
 import { Badge } from '@/components/ui/badge';
+import { Tabs, TabsList, TabsTrigger, TabsContent } from '@/components/ui/tabs';
 import Link from 'next/link';
 import { useAnalyzer } from '@/hooks/use-analyzer';
 import { useHistory } from '@/hooks/use-history';
 import { useModel } from '@/hooks/use-model';
 import { useTelemetry } from '@/hooks/use-telemetry';
+import { useWardrobe } from '@/hooks/use-wardrobe';
 import { registerDefaultShortcuts, initKeyboardShortcuts } from '@/lib/shortcuts';
 import { SAMPLE_IMAGES } from '@/lib/constants';
-import type { AnalysisResult, AnalysisStage, SampleImage } from '@/types';
+import type { AnalysisResult, AnalysisStage, SampleImage, OutfitRecommendation } from '@/types';
 import { SKIN_DEPTHS, SKIN_DEPTH_ORDER } from '@/types';
+import {
+  Shirt,
+  Sparkles,
+  LayoutDashboard,
+  ChevronLeft,
+  ChevronRight,
+  Box,
+} from 'lucide-react';
 
 export function AnalyzerWorkspace() {
   const {
@@ -60,11 +73,23 @@ export function AnalyzerWorkspace() {
     formatConfidence,
   } = useTelemetry();
 
+  const {
+    items: wardrobeItems,
+    loading: wardrobeLoading,
+    addItem: addWardrobeItem,
+    loadSampleWardrobe,
+  } = useWardrobe();
+
   const [historyOpen, setHistoryOpen] = React.useState(false);
   const [cameraOpen, setCameraOpen] = React.useState(false);
   const [commandPaletteOpen, setCommandPaletteOpen] = React.useState(false);
   const [samples, setSamples] = React.useState<SampleImage[]>([...SAMPLE_IMAGES] as SampleImage[]);
   const [lastInferenceTime, setLastInferenceTime] = React.useState(0);
+  const [activeTab, setActiveTab] = React.useState<'skin' | 'match' | 'wardrobe' | 'occasion'>('skin');
+  const [bestOutfit, setBestOutfit] = React.useState<OutfitRecommendation | null>(null);
+
+  // Wrapper function for Tabs compatibility
+  const handleTabChange = (value: string) => setActiveTab(value as 'skin' | 'match' | 'wardrobe' | 'occasion');
 
   // Wrap setFilters to accept Partial<HistoryFilters>
   const handleFiltersChange = React.useCallback((partialFilters: Partial<typeof filters>) => {
@@ -92,15 +117,27 @@ export function AnalyzerWorkspace() {
     await downloadBlob(blob, generateFilename(result, format));
   }, [result]);
 
+  const exportStoryCard = React.useCallback(async (outfit?: OutfitRecommendation) => {
+    if (!result) return;
+    const { exportToStoryCard, downloadBlob, generateFilename } = await import('@/lib/export');
+    const blob = await exportToStoryCard(result, outfit ? {
+      topColor: outfit.top?.dominantColor || '',
+      topName: outfit.top?.name || 'Top',
+      bottomColor: outfit.bottom?.dominantColor || '',
+      bottomName: outfit.bottom?.name || 'Bottom',
+    } : undefined);
+    await downloadBlob(blob, generateFilename(result, 'png').replace('.png', '-story.png'));
+  }, [result]);
+
   // Register default shortcuts
   React.useEffect(() => {
     registerDefaultShortcuts({
       newAnalysis: () => { reset(); setImageFromFile(new File([''], '')); },
       openHistory: () => setHistoryOpen(true),
-      openFavorites: () => {}, // TODO
+      openFavorites: () => {},
       exportCurrent: () => result && exportCurrent('png'),
       openCommandPalette: () => setCommandPaletteOpen(true),
-      toggleTheme: () => {}, // TODO
+      toggleTheme: () => {},
     });
   }, [result, reset, exportCurrent, setImageFromFile]);
 
@@ -122,12 +159,10 @@ export function AnalyzerWorkspace() {
   }, [setImageFromCamera]);
 
   const handleExport = React.useCallback((analysis: AnalysisResult, format: 'json' | 'csv' | 'png' | 'pdf') => {
-    // This would need the export functions - simplified for now
     console.log('Export:', analysis.id, format);
   }, []);
 
   const handleView = React.useCallback((analysis: AnalysisResult) => {
-    // Navigate to detail view or expand in history
     console.log('View:', analysis.id);
   }, []);
 
@@ -141,6 +176,13 @@ export function AnalyzerWorkspace() {
   }, [loadSampleImages]);
 
   const stats = getStats();
+
+  const tabs = [
+    { id: 'skin', label: 'Skin Analysis', icon: LayoutDashboard },
+    { id: 'match', label: 'Match Garment', icon: Shirt },
+    { id: 'wardrobe', label: 'My Wardrobe', icon: Box },
+    { id: 'occasion', label: 'Occasion Outfits', icon: Sparkles },
+  ];
 
   return (
     <div className="min-h-screen bg-canvas flex flex-col">
@@ -158,14 +200,21 @@ export function AnalyzerWorkspace() {
                 <span className="text-xl font-semibold text-fg">DeepColor</span>
               </Link>
 
-              <nav className="hidden md:flex items-center gap-1" aria-label="Main navigation">
-                <Button variant="ghost" size="sm" onClick={() => setHistoryOpen(true)}>
-                  History
-                </Button>
-                <Button variant="ghost" size="sm" onClick={() => setCommandPaletteOpen(true)}>
-                  Commands
-                </Button>
-              </nav>
+              {/* Desktop Tab Navigation */}
+              <Tabs value={activeTab} onValueChange={handleTabChange} className="hidden md:flex">
+                <TabsList className="bg-canvas-sunken p-1 rounded-lg gap-1">
+                  {tabs.map((tab) => (
+                    <TabsTrigger
+                      key={tab.id}
+                      value={tab.id}
+                      className="flex items-center gap-2 px-3 py-2 text-sm font-medium"
+                    >
+                      <tab.icon className="h-4 w-4" />
+                      {tab.label}
+                    </TabsTrigger>
+                  ))}
+                </TabsList>
+              </Tabs>
             </div>
 
             <div className="flex items-center gap-3">
@@ -179,12 +228,31 @@ export function AnalyzerWorkspace() {
             </div>
           </div>
         </div>
+
+        {/* Mobile Tab Bar */}
+        <div className="md:hidden border-t border-border">
+          <Tabs value={activeTab} onValueChange={handleTabChange} className="w-full">
+            <TabsList className="grid w-full grid-cols-4 p-1 bg-canvas-sunken">
+              {tabs.map((tab) => (
+                <TabsTrigger
+                  key={tab.id}
+                  value={tab.id}
+                  className="flex flex-col items-center gap-1 px-2 py-2 text-xs font-medium"
+                >
+                  <tab.icon className="h-5 w-5" />
+                  <span className="hidden sm:inline">{tab.label.split(' ')[0]}</span>
+                </TabsTrigger>
+              ))}
+            </TabsList>
+          </Tabs>
+        </div>
       </header>
 
-      {/* Main Content */}
-      <main className="flex-1 max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8 w-full">
-        <div className="grid lg:grid-cols-[1fr_380px] gap-8">
-          {/* Left: Analyzer Workspace */}
+      {/* Main Content - wrapped in Tabs provider for context */}
+      <Tabs value={activeTab} onValueChange={handleTabChange} className="flex-1">
+        <main className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8 w-full">
+          {/* Skin Analysis Tab */}
+          <TabsContent value="skin" className="animate-fade-in">
           <div className="space-y-6">
             {/* Hero / Upload Section */}
             <Card className="overflow-hidden">
@@ -259,6 +327,8 @@ export function AnalyzerWorkspace() {
                     <PaletteDisplay
                       analysis={result}
                       onExport={exportCurrent}
+                      onExportStoryCard={exportStoryCard}
+                      bestOutfit={bestOutfit}
                     />
                   </div>
                 </Card>
@@ -285,89 +355,76 @@ export function AnalyzerWorkspace() {
               </>
             )}
           </div>
+        </TabsContent>
 
-          {/* Right: Sidebar */}
+        {/* Match Garment Tab */}
+        <TabsContent value="match" className={activeTab === 'match' ? 'block' : 'hidden'}>
           <div className="space-y-6">
-            {/* Model Status Card */}
-            <Card>
-              <div className="p-4">
-                <h3 className="font-semibold text-fg mb-4">Model Status</h3>
-                <div className="space-y-3">
-                  <div className="flex items-center justify-between">
-                    <span className="text-sm text-fg-muted">Status</span>
-                    <Badge variant={isDemoMode ? 'secondary' : modelStatus === 'ready' ? 'success' : modelStatus === 'loading' ? 'default' : 'error'}>
-                      {isDemoMode ? 'Ready (Pixel Engine)' : modelStatus.charAt(0).toUpperCase() + modelStatus.slice(1)}
-                    </Badge>
-                  </div>
-                  <div className="flex items-center justify-between">
-                    <span className="text-sm text-fg-muted">Backend</span>
-                    <Badge variant={backend === 'webgpu' ? 'success' : backend === 'demo' ? 'secondary' : 'default'}>
-                      {backend?.toUpperCase() || '—'}
-                    </Badge>
-                  </div>
-                  <div className="flex items-center justify-between">
-                    <span className="text-sm text-fg-muted">Load Time</span>
-                    <span className="text-sm font-mono tabular-nums text-fg">{loadTime.toFixed(0)}ms</span>
-                  </div>
-                  <div className="flex items-center justify-between">
-                    <span className="text-sm text-fg-muted">Mode</span>
-                    <Badge variant={isDemoMode ? 'secondary' : 'success'}>
-                      {isDemoMode ? 'Demo / Pixel Analysis' : 'ONNX Model'}
-                    </Badge>
-                  </div>
+            <Card className="overflow-hidden">
+              <div className="p-6">
+                <div className="mb-6">
+                  <h1 className="text-3xl font-bold text-fg tracking-tight">Match a Garment</h1>
+                  <p className="text-fg-muted mt-1">
+                    Upload a shirt or pant photo, pick a color, or choose from your wardrobe to find perfect matches
+                  </p>
                 </div>
-              </div>
-            </Card>
 
-            {/* Quick Stats Card */}
-            <Card>
-              <div className="p-4">
-                <h3 className="font-semibold text-fg mb-4">Session Stats</h3>
-                <div className="grid grid-cols-2 gap-4">
-                  <div className="text-center p-3 rounded-lg bg-canvas-sunken">
-                    <div className="text-2xl font-bold text-brand">{stats.total}</div>
-                    <div className="text-xs text-fg-muted">Total Analyses</div>
-                  </div>
-                  <div className="text-center p-3 rounded-lg bg-canvas-sunken">
-                    <div className="text-2xl font-bold text-fg">{formatConfidence(stats.avgConfidence)}</div>
-                    <div className="text-xs text-fg-muted">Avg Confidence</div>
-                  </div>
-                </div>
-              </div>
-            </Card>
-
-            {/* Skin Tone Distribution */}
-            <Card>
-              <div className="p-4">
-                <h3 className="font-semibold text-fg mb-4">Tone Distribution</h3>
-                <div className="space-y-2">
-                  {SKIN_DEPTH_ORDER.map(tone => {
-                    const count = stats.bySkinDepth[tone] || 0;
-                    const percentage = stats.total ? (count / stats.total) * 100 : 0;
-                    const toneInfo = SKIN_DEPTHS[tone];
-
-                    return (
-                      <div key={tone} className="flex items-center gap-3">
-                        <ToneBadge skinTone={tone} size="sm" variant="subtle" />
-                        <div className="flex-1 h-2 bg-canvas-sunken rounded-full overflow-hidden">
-                          <div
-                            className="h-full rounded-full transition-all duration-500"
-                            style={{
-                              width: `${percentage}%`,
-                              backgroundColor: toneInfo.hex,
-                            }}
-                          />
-                        </div>
-                        <span className="text-sm font-mono tabular-nums text-fg-muted w-10 text-right">{count}</span>
-                      </div>
-                    );
-                  })}
-                </div>
+                <MatchGarment
+                  wardrobeItems={wardrobeItems}
+                  skinDepth={result?.skinDepth}
+                  undertone={result?.undertone}
+                  onGarmentSelect={(garment) => {
+                    // Optionally navigate to wardrobe tab
+                  }}
+                />
               </div>
             </Card>
           </div>
-        </div>
-      </main>
+        </TabsContent>
+
+        {/* Wardrobe Tab */}
+        <TabsContent value="wardrobe" className={activeTab === 'wardrobe' ? 'block' : 'hidden'}>
+          <div className="space-y-6">
+            <Card className="overflow-hidden">
+              <div className="p-6">
+                <div className="mb-6">
+                  <h1 className="text-3xl font-bold text-fg tracking-tight">My Wardrobe</h1>
+                  <p className="text-fg-muted mt-1">Manage your digital closet - upload shirts, pants, layers, and footwear</p>
+                </div>
+
+                <Wardrobe
+                  skinDepth={result?.skinDepth}
+                  undertone={result?.undertone}
+                />
+              </div>
+            </Card>
+          </div>
+        </TabsContent>
+
+        {/* Occasion Outfits Tab */}
+        <TabsContent value="occasion" className={activeTab === 'occasion' ? 'block' : 'hidden'}>
+          <div className="space-y-6">
+            <Card className="overflow-hidden">
+              <div className="p-6">
+                <div className="mb-6">
+                  <h1 className="text-3xl font-bold text-fg tracking-tight">Occasion Outfits</h1>
+                  <p className="text-fg-muted mt-1">
+                    Generate complete outfit recommendations from your wardrobe for any occasion
+                  </p>
+                </div>
+
+                <OccasionOutfits
+                  wardrobeItems={wardrobeItems}
+                  skinDepth={result?.skinDepth || 'sand'}
+                  undertone={result?.undertone || 'neutral'}
+                  contrastLevel={result?.contrastLevel || 'medium'}
+                />
+              </div>
+            </Card>
+          </div>
+        </TabsContent>
+        </main>
+      </Tabs>
 
       {/* Telemetry Bar */}
       <TelemetryBar

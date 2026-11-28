@@ -22,21 +22,25 @@ export async function loadFaceDetector(): Promise<any> {
   faceDetectorPromise = (async () => {
     try {
       // Try to load MediaPipe Face Detection via CDN
-      const { FaceDetector } = await import('@mediapipe/tasks-vision');
+      const { FaceDetector, FilesetResolver } = await import('@mediapipe/tasks-vision');
 
-      const vision = await FaceDetector.createFromOptions({
+      const vision = await FilesetResolver.forVisionTasks(
+        'https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@latest/wasm'
+      );
+
+      faceDetector = await FaceDetector.createFromOptions(vision, {
         baseOptions: {
           modelAssetPath: 'https://storage.googleapis.com/mediapipe-models/face_detector/blaze_face_short_range/float16/1/blaze_face_short_range.tflite',
           delegate: 'GPU',
         },
         runningMode: 'IMAGE',
         minDetectionConfidence: 0.5,
-      } as Parameters<typeof FaceDetector.createFromOptions>[0]);
+      });
 
-      faceDetector = vision;
-      return vision;
+      return faceDetector;
     } catch (error) {
       // Silently fail - fallback is perfectly fine for our use case
+      console.warn('MediaPipe face detector failed to load:', error);
       faceDetectorFailed = true;
       return null;
     }

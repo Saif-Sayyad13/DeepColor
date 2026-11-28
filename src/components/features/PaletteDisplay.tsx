@@ -1,20 +1,23 @@
 'use client';
 
 import * as React from 'react';
-import { Download, Copy, Share2, ChevronDown } from 'lucide-react';
+import { Download, Copy, Share2, ChevronDown, Smartphone } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Card } from '@/components/ui/card';
 import { ColorSwatch, ColorSwatchGrid } from '@/components/features/ColorSwatch';
 import { cn, getTextColorForBackground } from '@/lib/utils';
-import type { AnalysisResult } from '@/types';
+import type { AnalysisResult, OutfitRecommendation } from '@/types';
 import { SKIN_DEPTHS } from '@/types';
 import * as DropdownMenu from '@radix-ui/react-dropdown-menu';
+import { exportToStoryCard } from '@/lib/export';
 
 interface PaletteDisplayProps {
   analysis: AnalysisResult;
   onExport?: (format: 'json' | 'csv' | 'png' | 'pdf') => void;
   onShare?: () => void;
   onCopyAll?: () => void;
+  onExportStoryCard?: (outfit?: OutfitRecommendation) => void;
+  bestOutfit?: OutfitRecommendation | null;
   compact?: boolean;
   className?: string;
 }
@@ -24,6 +27,8 @@ export function PaletteDisplay({
   onExport,
   onShare,
   onCopyAll,
+  onExportStoryCard,
+  bestOutfit,
   compact = false,
   className,
 }: PaletteDisplayProps) {
@@ -106,6 +111,9 @@ export function PaletteDisplay({
             <Button variant="ghost" size="sm" onClick={onCopyAll}>
               <Copy className="h-4 w-4" />
             </Button>
+            <Button variant="ghost" size="sm" onClick={() => onExportStoryCard?.(bestOutfit ?? undefined)} title="Share 9:16 Story Card">
+              <Smartphone className="h-4 w-4" />
+            </Button>
             <DropdownMenu.Root>
               <DropdownMenu.Trigger asChild>
                 <Button variant="ghost" size="sm">
@@ -126,6 +134,11 @@ export function PaletteDisplay({
                 </DropdownMenu.Item>
                 <DropdownMenu.Item onClick={() => onExport?.('pdf')}>
                   Download PDF
+                </DropdownMenu.Item>
+                <DropdownMenu.Separator />
+                <DropdownMenu.Item onClick={() => onExportStoryCard?.(bestOutfit ?? undefined)}>
+                  <Smartphone className="h-4 w-4 mr-2" />
+                  Share 9:16 Story Card
                 </DropdownMenu.Item>
               </DropdownMenu.Content>
             </DropdownMenu.Root>

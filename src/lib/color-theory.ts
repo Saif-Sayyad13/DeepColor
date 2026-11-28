@@ -78,7 +78,7 @@ function rgbToHex(r: number, g: number, b: number): string {
   return '#' + [r, g, b].map(x => Math.round(Math.max(0, Math.min(255, x))).toString(16).padStart(2, '0')).join('');
 }
 
-function hexToHsl(hex: string): { h: number; s: number; l: number } | null {
+export function hexToHsl(hex: string): { h: number; s: number; l: number } | null {
   const rgb = hexToRgb(hex);
   if (!rgb) return null;
 

@@ -119,6 +119,7 @@ export const KEYBOARD_SHORTCUTS = {
   tabMatchGarment: { keys: ['2'], label: 'Match Garment', description: 'Switch to Match Garment tab' },
   tabWardrobe: { keys: ['3'], label: 'My Wardrobe', description: 'Switch to My Wardrobe tab' },
   tabOccasionOutfits: { keys: ['4'], label: 'Occasion Outfits', description: 'Switch to Occasion Outfits tab' },
+  shareStoryCard: { keys: ['s'], label: 'Share Story Card', description: 'Export 9:16 story card for Instagram/WhatsApp' },
 } as const;
 
 export const ANALYSIS_STAGES = [
@@ -153,3 +154,7 @@ export const OUTFIT_SCORING_WEIGHTS = {
   colorTheory: 0.35,
   occasionFit: 0.25,
 } as const;
+
+// Re-export from types for easier imports
+export type { Occasion, GarmentCategory, SkinDepth, Undertone, ContrastLevel } from '@/types';
+export { OCCASIONS, OCCASION_ORDER, GARMENT_CATEGORIES, SKIN_DEPTHS, SKIN_DEPTH_ORDER } from '@/types';
