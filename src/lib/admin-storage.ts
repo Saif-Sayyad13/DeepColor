@@ -193,6 +193,44 @@ function calculateLocalStorageSize() {
   return { size, keys };
 }
 
+// Telemetry record type for type safety
+interface TelemetryRecord {
+  id: string;
+  timestamp: number;
+  profileId: string;
+  modelLoadTime: number;
+  inferenceTime: number;
+  computeBackend: 'webgpu' | 'wasm' | 'demo';
+  modelCached: boolean;
+  skinDepth: string;
+  undertone: string;
+  contrastLevel: string;
+  confidence: number;
+}
+
+// Model stats type
+interface ModelStats {
+  totalInferences: number;
+  avgInferenceTime: number;
+  p50InferenceTime: number;
+  p95InferenceTime: number;
+  maxInferenceTime: number;
+  avgConfidence: number;
+  minConfidence: number;
+  webgpuPercentage: number;
+  wasmPercentage: number;
+  backendDistribution: Record<string, number>;
+  confidenceBuckets: Record<string, number>;
+  recentInferences: Array<{
+    timestamp: number;
+    backend: string;
+    inferenceTime: number;
+    confidence: number;
+    skinDepth: string;
+    undertone: string;
+  }>;
+}
+
 // Main analytics aggregation function
 export async function getAllAnalytics() {
   try {
@@ -280,7 +318,7 @@ export async function getAllAnalytics() {
     });
 
     // Model stats from telemetry
-    const modelStats = calculateModelStats(telemetry);
+    const modelStats = calculateModelStats(telemetry as unknown as TelemetryRecord[]);
 
     // Storage stats
     const { usage: indexedDBSize } = await getStorageEstimate();
@@ -404,7 +442,7 @@ export async function getAllAnalytics() {
   }
 }
 
-function calculateModelStats(telemetry: Array<Record<string, unknown>>): Record<string, unknown> {
+function calculateModelStats(telemetry: TelemetryRecord[]): ModelStats {
   if (telemetry.length === 0) {
     return {
       totalInferences: 0,

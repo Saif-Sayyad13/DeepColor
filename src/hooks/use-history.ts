@@ -9,26 +9,13 @@ import {
 } from '@/lib/storage';
 import { generateId } from '@/lib/utils';
 
-interface LegacyRecord {
-  skinDepth?: string;
-  skinTone?: string;
-  [key: string]: unknown;
-}
-
 /**
  * Normalize legacy skinTone/skinDepth property from stored records
  * Legacy v1 records used 'skinTone', v2+ uses 'skinDepth'
+ * Note: Storage layer already normalizes, this is just a safety pass-through
  */
-function normalizeSkinDepth(record: LegacyRecord): SkinDepth {
-  const raw = record?.skinDepth ?? record?.skinTone ?? 'honey';
-  const normalized = String(raw).toLowerCase();
-  const validDepths: SkinDepth[] = ['ivory', 'sand', 'honey', 'caramel', 'espresso'];
-  return validDepths.includes(normalized as SkinDepth) ? normalized as SkinDepth : 'honey';
-}
-
-function normalizeAnalysis(record: LegacyRecord): AnalysisResult {
-  const skinDepth = normalizeSkinDepth(record);
-  return { ...record, skinDepth } as AnalysisResult;
+function normalizeAnalysis(record: AnalysisResult): AnalysisResult {
+  return record;
 }
 
 export function useHistory(profileId?: string) {

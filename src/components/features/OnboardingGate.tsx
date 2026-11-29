@@ -34,7 +34,7 @@ export function OnboardingGate({ onComplete, isOpen }: OnboardingGateProps) {
   const [submitting, setSubmitting] = React.useState(false);
   const [otpDigits, setOtpDigits] = React.useState<string[]>(['', '', '', '', '', '']);
   const otpInputsRef = React.useRef<Array<HTMLInputElement | null>>([]);
-  const handleSubmitRef = React.useRef<() => Promise<void>>();
+  const handleSubmitRef = React.useRef<() => Promise<void>>(() => Promise.resolve());
   const demoAutoSubmittedRef = React.useRef<Set<string>>(new Set());
 
   const handleSubmit = React.useCallback(async () => {

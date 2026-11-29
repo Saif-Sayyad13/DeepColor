@@ -9,6 +9,7 @@ export const APP_CONFIG = {
   institution: 'G.H. Raisoni College of Engineering & Management, Pune',
   paperUrl: 'https://ieeexplore.ieee.org/document/11377529',
   githubUrl: 'https://github.com/saifsayyad/deepcolor',
+  supportEmail: 'supportcustomer.enquiry@gmail.com',
 } as const;
 
 export const MODEL_CONFIG = {

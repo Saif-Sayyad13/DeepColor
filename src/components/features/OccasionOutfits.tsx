@@ -8,7 +8,7 @@ import { Card } from '@/components/ui/card';
 import { Badge } from '@/components/ui/badge';
 import { Tabs, TabsList, TabsTrigger, TabsContent } from '@/components/ui/tabs';
 import { cn } from '@/lib/utils';
-import type { OutfitRecommendation, Occasion, GarmentItem, Gender } from '@/types';
+import type { OutfitRecommendation, Occasion, GarmentItem, Gender, SkinDepth, Undertone, ContrastLevel } from '@/types';
 import { OCCASIONS, OCCASION_ORDER } from '@/lib/constants';
 import {
   Shirt,
@@ -26,9 +26,9 @@ import {
 
 interface OccasionOutfitsProps {
   wardrobeItems: GarmentItem[];
-  skinDepth: string;
-  undertone: string;
-  contrastLevel: string;
+  skinDepth: SkinDepth;
+  undertone: Undertone;
+  contrastLevel: ContrastLevel;
   gender?: Gender;
 }
 

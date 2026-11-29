@@ -395,9 +395,6 @@ export function AnalyzerWorkspace() {
                   wardrobeItems={wardrobeItems}
                   skinDepth={result?.skinDepth}
                   undertone={result?.undertone}
-                  onGarmentSelect={(garment) => {
-                    // Optionally navigate to wardrobe tab
-                  }}
                 />
               </div>
             </Card>

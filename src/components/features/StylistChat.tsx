@@ -262,8 +262,6 @@ export function StylistChat({ context, isOpen, onClose, className }: StylistChat
               onKeyDown={handleKeyDown}
               placeholder={t('chat.placeholder') || 'Ask about colors, outfits, occasions...'}
               disabled={isLoading}
-              rows={1}
-              maxRows={4}
               className="flex-1 min-h-[44px] max-h-[120px] bg-canvas-sunken border border-border rounded-xl px-4 py-2.5 text-sm text-fg placeholder:text-fg-subtle focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand resize-none"
               aria-label="Chat input"
             />

@@ -410,7 +410,18 @@ export type TranslationKey =
   | 'landing.nav.research'
   | 'landing.nav.faq'
   | 'landing.nav.tryDemo'
-  | 'landing.nav.launchApp';
+  | 'landing.nav.launchApp'
+  // Admin
+  | 'admin.gateTitle'
+  | 'admin.gateSubtitle'
+  | 'admin.passcodeLabel'
+  | 'admin.passcodePlaceholder'
+  | 'admin.invalidPasscode'
+  | 'admin.showPasscode'
+  | 'admin.hidePasscode'
+  | 'admin.unlocking'
+  | 'admin.unlock'
+  | 'admin.hint';
 
 export type Translations = Record<TranslationKey, string>;
 
@@ -809,9 +820,9 @@ export const translationsEn: Translations = {
   'landing.footer.product': 'Product',
   'landing.footer.resources': 'Resources',
   'landing.footer.legal': 'Legal',
-  'landing.footer.copyright': '© 2025 DeepColor Team',
+  'landing.footer.copyright': '© 2026 Saif Sayyad. All rights reserved.',
   'landing.footer.author': 'Saif Sayyad',
-  'landing.footer.license': 'MIT License — Open Source',
+  'landing.footer.license': 'Proprietary — All rights reserved',
   'landing.footer.madeInIndia': 'Made with precision in Pune, India. 🇮🇳',
   'landing.modal.title': 'Try DeepColor Demo',
   'landing.modal.subtitle': 'Choose a pre-loaded profile to instantly experience DeepColor',
@@ -824,6 +835,17 @@ export const translationsEn: Translations = {
   'landing.nav.faq': 'FAQ',
   'landing.nav.tryDemo': 'Try Demo',
   'landing.nav.launchApp': 'Launch App',
+  // Admin
+  'admin.gateTitle': 'Admin Access',
+  'admin.gateSubtitle': 'Enter passcode to access admin dashboard',
+  'admin.passcodeLabel': 'Admin Passcode',
+  'admin.passcodePlaceholder': 'Enter 6-digit passcode',
+  'admin.invalidPasscode': 'Invalid passcode. Please try again.',
+  'admin.showPasscode': 'Show passcode',
+  'admin.hidePasscode': 'Hide passcode',
+  'admin.unlocking': 'Unlocking...',
+  'admin.unlock': 'Unlock',
+  'admin.hint': 'Contact administrator for passcode',
 };
 
 // ---- Hindi Translations ----
@@ -1221,9 +1243,9 @@ export const translationsHi: Translations = {
   'landing.footer.product': 'उत्पाद',
   'landing.footer.resources': 'संसाधन',
   'landing.footer.legal': 'कानूनी',
-  'landing.footer.copyright': '© 2025 डीपकलर टीम',
+  'landing.footer.copyright': '© 2026 सैफ सैयद। सर्वाधिकार सुरक्षित।',
   'landing.footer.author': 'सैफ सैयद',
-  'landing.footer.license': 'MIT लाइसेंस — ओपन सोर्स',
+  'landing.footer.license': 'मालिकाना — सर्वाधिकार सुरक्षित',
   'landing.footer.madeInIndia': 'पुणे, भारत में सटीकता के साथ बनाया गया। 🇮🇳',
   'landing.modal.title': 'डीपकलर डेमो आज़माएं',
   'landing.modal.subtitle': 'डीपकलर को तुरंत अनुभव करने के लिए एक प्री-लोडेड प्रोफाइल चुनें',
@@ -1236,6 +1258,17 @@ export const translationsHi: Translations = {
   'landing.nav.faq': 'FAQ',
   'landing.nav.tryDemo': 'डेमो आज़माएं',
   'landing.nav.launchApp': 'ऐप लॉन्च करें',
+  // Admin
+  'admin.gateTitle': 'एडमिन एक्सेस',
+  'admin.gateSubtitle': 'एडमिन डैशबोर्ड तक पहुंचने के लिए पासकोड दर्ज करें',
+  'admin.passcodeLabel': 'एडमिन पासकोड',
+  'admin.passcodePlaceholder': '6-अंकीय पासकोड दर्ज करें',
+  'admin.invalidPasscode': 'अमान्य पासकोड। कृपया पुनः प्रयास करें।',
+  'admin.showPasscode': 'पासकोड दिखाएं',
+  'admin.hidePasscode': 'पासकोड छुपाएं',
+  'admin.unlocking': 'अनलॉक हो रहा है...',
+  'admin.unlock': 'अनलॉक करें',
+  'admin.hint': 'पासकोड के लिए प्रशासक से संपर्क करें',
 };
 
 // ---- Hinglish Translations ----
@@ -1633,9 +1666,9 @@ export const translationsHinglish: Translations = {
   'landing.footer.product': 'Product',
   'landing.footer.resources': 'Resources',
   'landing.footer.legal': 'Legal',
-  'landing.footer.copyright': '© 2025 DeepColor Team',
+  'landing.footer.copyright': '© 2026 Saif Sayyad. All rights reserved.',
   'landing.footer.author': 'Saif Sayyad',
-  'landing.footer.license': 'MIT License — Open Source',
+  'landing.footer.license': 'Proprietary — All rights reserved',
   'landing.footer.madeInIndia': 'Pune, India mein precision ke saath bana. 🇮🇳',
   'landing.modal.title': 'DeepColor Demo Try Karein',
   'landing.modal.subtitle': 'DeepColor ko instantly experience karne ke liye ek pre-loaded profile choose karein',
@@ -1648,6 +1681,17 @@ export const translationsHinglish: Translations = {
   'landing.nav.faq': 'FAQ',
   'landing.nav.tryDemo': 'Try Demo',
   'landing.nav.launchApp': 'Launch App',
+  // Admin
+  'admin.gateTitle': 'Admin Access',
+  'admin.gateSubtitle': 'Admin dashboard ke liye passcode enter karein',
+  'admin.passcodeLabel': 'Admin Passcode',
+  'admin.passcodePlaceholder': '6-digit passcode enter karein',
+  'admin.invalidPasscode': 'Invalid passcode. Please try again.',
+  'admin.showPasscode': 'Passcode dikhayein',
+  'admin.hidePasscode': 'Passcode chhupayein',
+  'admin.unlocking': 'Unlock ho raha hai...',
+  'admin.unlock': 'Unlock karein',
+  'admin.hint': 'Passcode ke liye admin se contact karein',
 };
 
 // ---- Translation Map ----
