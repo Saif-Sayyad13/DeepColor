@@ -102,6 +102,21 @@ export function OnboardingGate({ onComplete, isOpen }: OnboardingGateProps) {
     }
   }, [isOpen, state.step]);
 
+  // Effect to auto-send OTP when entering verify-phone step with a phone number
+  const otpSentRef = React.useRef<Set<string>>(new Set());
+  React.useEffect(() => {
+    if (!isOpen) return;
+    if (state.step === 'verify-phone' && state.formData.phone && !otpSentRef.current.has(state.formData.phone)) {
+      otpSentRef.current.add(state.formData.phone);
+      const normalized = state.formData.phone.replace(/\s+/g, '').replace(/^\+91/, '').replace(/^0/, '');
+      sendOtp(normalized);
+    }
+    // Reset when leaving verify-phone or phone changes
+    if (state.step !== 'verify-phone') {
+      otpSentRef.current.clear();
+    }
+  }, [isOpen, state.step, state.formData.phone, sendOtp]);
+
   if (!isOpen) return null;
 
   const handleOtpChange = (index: number, value: string) => {
@@ -280,7 +295,7 @@ export function OnboardingGate({ onComplete, isOpen }: OnboardingGateProps) {
             id="email"
             type="email"
             value={state.formData.email}
-            onChange={e => updateField('email', e.target.value)}
+            onChange={e => updateField('email', e.target.value.trim().toLowerCase())}
             onBlur={() => validateEmail(state.formData.email)}
             placeholder={t('onboarding.emailPlaceholder')}
             autoComplete="email"
@@ -294,10 +309,7 @@ export function OnboardingGate({ onComplete, isOpen }: OnboardingGateProps) {
 
         <div>
           <Label htmlFor="phone" className="text-sm font-medium text-fg">
-            <span className="flex items-center gap-1">
-              {t('onboarding.phoneLabel')}
-              <span className="text-xs text-fg-muted">+91</span>
-            </span>
+            {t('onboarding.phoneLabel')}
           </Label>
           <div className="relative">
             <span className="absolute left-3 top-1/2 -translate-y-1/2 text-fg-muted">+91</span>
@@ -305,7 +317,7 @@ export function OnboardingGate({ onComplete, isOpen }: OnboardingGateProps) {
               id="phone"
               value={state.formData.phone}
               onChange={e => {
-                const cleaned = e.target.value.replace(/\D/g, '').slice(0, 10);
+                const cleaned = e.target.value.replace(/\D/g, '').replace(/^0/, '').slice(0, 10);
                 updateField('phone', cleaned);
               }}
               onBlur={() => state.formData.phone && validatePhone(state.formData.phone)}
@@ -483,12 +495,12 @@ export function OnboardingGate({ onComplete, isOpen }: OnboardingGateProps) {
 
   return (
     <div
-      className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/50 backdrop-blur-sm"
+      className="fixed inset-0 z-50 flex items-start sm:items-center justify-center py-6 p-4 bg-black/50 backdrop-blur-sm"
       role="dialog"
       aria-modal="true"
       aria-labelledby="onboarding-title"
     >
-      <div className="w-full max-w-md bg-canvas-elevated rounded-2xl shadow-xl overflow-hidden animate-zoom-in">
+      <div className="w-full max-w-md bg-canvas-elevated rounded-2xl shadow-xl overflow-hidden animate-zoom-in max-h-[90vh] overflow-y-auto my-auto">
         <div className="p-6 sm:p-8 space-y-6">
           <h1 id="onboarding-title" className="sr-only">DeepColor Onboarding</h1>
 

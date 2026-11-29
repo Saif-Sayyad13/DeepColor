@@ -13,9 +13,9 @@ import type {
 } from '@/types';
 
 const DB_NAME = 'DeepColor';
-const DB_VERSION = 3;
+const DB_VERSION = 4;
 export const STORAGE_KEY = 'deepcolor_profile_storage';
-export const SCHEMA_VERSION = 2;
+export const SCHEMA_VERSION = 3;
 
 /**
  * Normalize legacy skinTone/skinDepth property from stored records

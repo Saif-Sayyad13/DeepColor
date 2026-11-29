@@ -520,11 +520,25 @@ async function sampleSkinPixelsRobust(
   // Use shared resolver to handle all image source types safely
   const { element, width: sourceWidth, height: sourceHeight } = await resolveToDrawable(imageElement);
 
+  // Defensive: validate dimensions and element
+  if (!sourceWidth || !sourceHeight || sourceWidth <= 0 || sourceHeight <= 0) {
+    console.warn('[sampleSkinPixelsRobust] Invalid source dimensions:', { sourceWidth, sourceHeight });
+    return null;
+  }
+
   const canvas = document.createElement('canvas');
   const ctx = canvas.getContext('2d', { willReadFrequently: true })!;
 
   canvas.width = sourceWidth;
   canvas.height = sourceHeight;
+
+  // Defensive: ensure element is drawable
+  if (!element || (element instanceof HTMLImageElement && (!element.complete || element.naturalWidth === 0)) ||
+      (element instanceof HTMLVideoElement && (element.videoWidth === 0 || element.readyState < 2))) {
+    console.warn('[sampleSkinPixelsRobust] Element not ready for drawing:', element);
+    return null;
+  }
+
   ctx.drawImage(element, 0, 0, sourceWidth, sourceHeight);
 
   const imageData = safeGetImageData(ctx, 0, 0, sourceWidth, sourceHeight);
