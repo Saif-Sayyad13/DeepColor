@@ -6,10 +6,15 @@ import { Button } from '@/components/ui/button';
 import { Card } from '@/components/ui/card';
 import { ColorSwatch, ColorSwatchGrid } from '@/components/features/ColorSwatch';
 import { cn, getTextColorForBackground } from '@/lib/utils';
-import type { AnalysisResult, OutfitRecommendation } from '@/types';
+import type { AnalysisResult, OutfitRecommendation, SkinDepth, Undertone, ContrastLevel } from '@/types';
 import { SKIN_DEPTHS } from '@/types';
 import * as DropdownMenu from '@radix-ui/react-dropdown-menu';
 import { exportToStoryCard } from '@/lib/export';
+import { TransparencyDrawer } from '@/components/features/TransparencyDrawer';
+import { ManualAdjusterDrawer } from '@/components/features/ManualAdjusterDrawer';
+import { generatePaletteWithOverride } from '@/lib/color-theory';
+import { updateAnalysis } from '@/lib/storage';
+import { useI18n } from '@/lib/i18n';
 
 interface PaletteDisplayProps {
   analysis: AnalysisResult;
@@ -20,6 +25,8 @@ interface PaletteDisplayProps {
   bestOutfit?: OutfitRecommendation | null;
   compact?: boolean;
   className?: string;
+  onOverrideApply?: (override: { skinDepth?: SkinDepth; undertone?: Undertone; contrastLevel?: ContrastLevel }) => void;
+  onOverrideReset?: () => void;
 }
 
 export function PaletteDisplay({
@@ -31,9 +38,63 @@ export function PaletteDisplay({
   bestOutfit,
   compact = false,
   className,
+  onOverrideApply,
+  onOverrideReset,
 }: PaletteDisplayProps) {
+  const { t } = useI18n();
   const toneInfo = SKIN_DEPTHS[analysis.skinDepth];
   const allColors = analysis.palette.all;
+
+  // State for drawers
+  const [transparencyOpen, setTransparencyOpen] = React.useState(false);
+  const [adjusterOpen, setAdjusterOpen] = React.useState(false);
+  const [overridePalette, setOverridePalette] = React.useState<AnalysisResult['palette'] | null>(null);
+
+  // Handle override apply
+  const handleOverrideApply = React.useCallback((override: { skinDepth?: SkinDepth; undertone?: Undertone; contrastLevel?: ContrastLevel }) => {
+    const newSkinDepth = override.skinDepth ?? analysis.skinDepth;
+    const newUndertone = override.undertone ?? analysis.undertone;
+    const newContrast = override.contrastLevel ?? analysis.contrastLevel;
+
+    // Generate new palette with override
+    const newPalette = generatePaletteWithOverride(newSkinDepth, newUndertone);
+    setOverridePalette(newPalette);
+
+    // Update analysis with override in metadata
+    const updatedAnalysis: AnalysisResult = {
+      ...analysis,
+      skinDepth: newSkinDepth,
+      undertone: newUndertone,
+      contrastLevel: newContrast,
+      palette: newPalette,
+      metadata: {
+        ...analysis.metadata,
+        override: {
+          skinDepth: override.skinDepth,
+          undertone: override.undertone,
+          contrastLevel: override.contrastLevel,
+        },
+      },
+    };
+
+    // Save to storage
+    updateAnalysis(updatedAnalysis);
+
+    // Call parent callback if provided
+    onOverrideApply?.(override);
+  }, [analysis, onOverrideApply]);
+
+  // Handle override reset
+  const handleOverrideReset = React.useCallback(() => {
+    setOverridePalette(null);
+    onOverrideReset?.();
+  }, [onOverrideReset]);
+
+  // Determine which palette to display
+  const displayPalette = overridePalette || analysis.palette;
+  const displaySkinDepth = analysis.metadata.override?.skinDepth ?? analysis.skinDepth;
+  const displayUndertone = analysis.metadata.override?.undertone ?? analysis.undertone;
+  const displayContrast = analysis.metadata.override?.contrastLevel ?? analysis.contrastLevel;
 
   if (compact) {
     return (
@@ -145,7 +206,7 @@ export function PaletteDisplay({
           </div>
         </div>
         <ColorSwatchGrid
-          colors={analysis.palette.primary}
+          colors={displayPalette.primary}
           labels={['Primary 1', 'Primary 2', 'Primary 3']}
           size="lg"
           columns={3}
@@ -156,7 +217,7 @@ export function PaletteDisplay({
       <div className="p-6 border-b border-border">
         <h4 className="text-sm font-medium text-fg-muted uppercase tracking-wider mb-4">Secondary</h4>
         <ColorSwatchGrid
-          colors={analysis.palette.secondary}
+          colors={displayPalette.secondary}
           labels={['Secondary 1', 'Secondary 2', 'Secondary 3']}
           size="md"
           columns={3}
@@ -164,15 +225,61 @@ export function PaletteDisplay({
       </div>
 
       {/* Neutrals */}
-      <div className="p-6">
+      <div className="p-6 border-b border-border">
         <h4 className="text-sm font-medium text-fg-muted uppercase tracking-wider mb-4">Neutrals</h4>
         <ColorSwatchGrid
-          colors={analysis.palette.neutrals}
+          colors={displayPalette.neutrals}
           labels={['Neutral 1', 'Neutral 2']}
           size="md"
           columns={2}
         />
       </div>
+
+      {/* Glow Colors (Colors That Make You Glow) */}
+      <div className="p-6 border-b border-border">
+        <h4 className="text-sm font-medium text-fg-muted uppercase tracking-wider mb-4 flex items-center gap-2">
+          <span className="w-2 h-2 rounded-full bg-success" />
+          {t('skinAnalysis.glowColors') || 'Colors That Make You Glow'}
+        </h4>
+        <ColorSwatchGrid
+          colors={displayPalette.glow}
+          labels={displayPalette.glow.map((_, i) => `Glow ${i + 1}`)}
+          size="md"
+          columns={5}
+        />
+      </div>
+
+      {/* Avoid Colors (Colors That Wash You Out) */}
+      <div className="p-6 border-b border-border">
+        <h4 className="text-sm font-medium text-fg-muted uppercase tracking-wider mb-4 flex items-center gap-2">
+          <span className="w-2 h-2 rounded-full bg-error" />
+          {t('skinAnalysis.avoidColors') || 'Colors That Wash You Out'}
+        </h4>
+        <ColorSwatchGrid
+          colors={displayPalette.avoid}
+          labels={displayPalette.avoid.map((_, i) => `Avoid ${i + 1}`)}
+          size="md"
+          columns={5}
+        />
+      </div>
+
+      {/* Transparency Drawer */}
+      <TransparencyDrawer
+        analysis={analysis}
+        isOpen={transparencyOpen}
+        onToggle={() => setTransparencyOpen(!transparencyOpen)}
+        className="mx-6 mt-4 rounded-xl"
+      />
+
+      {/* Manual Adjuster Drawer */}
+      <ManualAdjusterDrawer
+        analysis={analysis}
+        isOpen={adjusterOpen}
+        onToggle={() => setAdjusterOpen(!adjusterOpen)}
+        onApplyOverride={handleOverrideApply}
+        onResetOverride={handleOverrideReset}
+        className="mx-6 mb-4 rounded-xl"
+      />
 
       {/* Metadata footer */}
       <div className="px-6 py-4 bg-canvas-sunken border-t border-border">

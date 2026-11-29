@@ -1,6 +1,23 @@
 import { GARMENT_EXTRACTION_CONFIG, INDIAN_COLOR_NAMES, HARMONY_TYPES } from '@/lib/constants';
 import { resolveToDrawable } from '@/lib/model';
 
+// ---- Safe getImageData helper for Safari/WebKit ----
+// WebKit throws IndexSizeError if coords/dimensions are out of bounds
+function safeGetImageData(
+  ctx: CanvasRenderingContext2D,
+  x: number,
+  y: number,
+  width: number,
+  height: number
+): ImageData {
+  const canvas = ctx.canvas;
+  const sx = Math.max(0, Math.min(canvas.width - 1, Math.floor(x)));
+  const sy = Math.max(0, Math.min(canvas.height - 1, Math.floor(y)));
+  const sw = Math.max(1, Math.min(canvas.width - sx, Math.floor(width)));
+  const sh = Math.max(1, Math.min(canvas.height - sy, Math.floor(height)));
+  return ctx.getImageData(sx, sy, sw, sh);
+}
+
 // ---- Color Space Helpers ----
 export function srgbToLinear(c: number): number {
   c = c / 255;
@@ -232,7 +249,7 @@ export async function extractGarmentColor(
   const cropCtx = cropCanvas.getContext('2d', { willReadFrequently: true })!;
   cropCtx.drawImage(canvas, cropX, cropY, cropW, cropH, 0, 0, cropW, cropH);
 
-  const cropData = cropCtx.getImageData(0, 0, cropW, cropH);
+  const cropData = safeGetImageData(cropCtx, 0, 0, cropW, cropH);
   const { data } = cropData;
 
   // Sample border ring for background estimation (if garment doesn't fill frame)

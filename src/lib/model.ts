@@ -10,6 +10,23 @@ import {
 } from '@/lib/constants';
 import { getFaceEllipse, pointInEllipse } from '@/lib/face-detection';
 
+// ---- Safe getImageData helper for Safari/WebKit ----
+// WebKit throws IndexSizeError if coords/dimensions are out of bounds
+function safeGetImageData(
+  ctx: CanvasRenderingContext2D,
+  x: number,
+  y: number,
+  width: number,
+  height: number
+): ImageData {
+  const canvas = ctx.canvas;
+  const sx = Math.max(0, Math.min(canvas.width - 1, Math.floor(x)));
+  const sy = Math.max(0, Math.min(canvas.height - 1, Math.floor(y)));
+  const sw = Math.max(1, Math.min(canvas.width - sx, Math.floor(width)));
+  const sh = Math.max(1, Math.min(canvas.height - sy, Math.floor(height)));
+  return ctx.getImageData(sx, sy, sw, sh);
+}
+
 let modelPromise: Promise<{
   model: InferenceSession;
   backend: 'webgpu' | 'wasm';
@@ -219,7 +236,7 @@ export async function preprocessImage(
   ctx.imageSmoothingQuality = 'high';
   ctx.drawImage(canvas, 0, 0, targetSize, targetSize);
 
-  const { data } = ctx.getImageData(0, 0, targetSize, targetSize);
+  const { data } = safeGetImageData(ctx, 0, 0, targetSize, targetSize);
   const floatData = new Float32Array(1 * 3 * targetSize * targetSize);
 
   for (let i = 0; i < data.length; i += 4) {
@@ -510,7 +527,7 @@ async function sampleSkinPixelsRobust(
   canvas.height = sourceHeight;
   ctx.drawImage(element, 0, 0, sourceWidth, sourceHeight);
 
-  const imageData = ctx.getImageData(0, 0, sourceWidth, sourceHeight);
+  const imageData = safeGetImageData(ctx, 0, 0, sourceWidth, sourceHeight);
 
   // Compute WB gains from whole frame
   const wb = computeWhiteBalanceGains(imageData, faceBox);
@@ -518,7 +535,7 @@ async function sampleSkinPixelsRobust(
   ctx.putImageData(correctedData, 0, 0);
 
   // Get corrected pixel data
-  const { data } = ctx.getImageData(0, 0, sourceWidth, sourceHeight);
+  const { data } = safeGetImageData(ctx, 0, 0, sourceWidth, sourceHeight);
 
   const ellipse = faceBox ? getFaceEllipse(faceBox) : {
     cx: sourceWidth / 2,
@@ -1028,7 +1045,7 @@ export async function analyzeImagePixelBased(
   canvas.height = Math.round(sourceHeight * scale);
   ctx.drawImage(element, 0, 0, canvas.width, canvas.height);
 
-  const imageData = ctx.getImageData(0, 0, canvas.width, canvas.height);
+  const imageData = safeGetImageData(ctx, 0, 0, canvas.width, canvas.height);
 
   // Scale face box if provided
   let scaledFaceBox: FaceDetectionResult | undefined;
