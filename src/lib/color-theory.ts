@@ -1,5 +1,5 @@
-import type { SkinDepth, SkinToneInfo, AnalysisResult } from '@/types';
-import { SKIN_DEPTHS } from '@/types';
+import type { SkinDepth, SkinToneInfo, AnalysisResult, Undertone } from '@/types';
+import { SKIN_DEPTHS, UNDERTONES } from '@/types';
 
 export function generatePalette(skinTone: SkinDepth): AnalysisResult['palette'] {
   const toneInfo = SKIN_DEPTHS[skinTone];
@@ -16,6 +16,39 @@ export function generatePalette(skinTone: SkinDepth): AnalysisResult['palette'] 
     glow: toneInfo.palette.glow,
     avoid: toneInfo.palette.avoid,
     all,
+  };
+}
+
+export function generatePaletteWithOverride(
+  skinDepth: SkinDepth,
+  undertone: Undertone
+): AnalysisResult['palette'] {
+  const skinInfo = SKIN_DEPTHS[skinDepth];
+  const undertoneInfo = UNDERTONES[undertone];
+
+  // Combine skin depth and undertone palettes for glow/avoid
+  const combinedGlow = [...skinInfo.palette.glow, ...undertoneInfo.glowColors];
+  const combinedAvoid = [...skinInfo.palette.avoid, ...undertoneInfo.avoidColors];
+
+  // Deduplicate while preserving order
+  const dedupe = (arr: string[]) => [...new Set(arr.map(c => c.toLowerCase()))].map(c => c.charAt(0).toUpperCase() + c.slice(1));
+
+  // For primary/secondary/neutrals, use skin depth as base
+  const all = [
+    ...skinInfo.palette.primary,
+    ...skinInfo.palette.secondary,
+    ...skinInfo.palette.neutrals,
+    ...combinedGlow,
+    ...combinedAvoid,
+  ];
+
+  return {
+    primary: skinInfo.palette.primary,
+    secondary: skinInfo.palette.secondary,
+    neutrals: skinInfo.palette.neutrals,
+    glow: dedupe(combinedGlow).slice(0, 10),
+    avoid: dedupe(combinedAvoid).slice(0, 8),
+    all: [...new Set(all.map(c => c.toLowerCase()))].map(c => c.charAt(0).toUpperCase() + c.slice(1)),
   };
 }
 

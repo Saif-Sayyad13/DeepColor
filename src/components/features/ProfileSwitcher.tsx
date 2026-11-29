@@ -28,9 +28,10 @@ import {
 import { formatPhoneDisplay } from '@/hooks/use-profile';
 import { OnboardingGate } from '@/components/features/OnboardingGate';
 import { useI18n } from '@/lib/i18n';
+import { Globe } from 'lucide-react';
 
 export function ProfileSwitcher() {
-  const { t } = useI18n();
+  const { t, language, setLanguage } = useI18n();
   const {
     profiles,
     activeProfile,
@@ -244,6 +245,49 @@ export function ProfileSwitcher() {
               {t('profile.noProfiles')}
             </DropdownMenuLabel>
           )}
+
+          <DropdownMenuSeparator />
+
+          {/* Language Selector */}
+          <DropdownMenuLabel className="px-2 py-1 text-xs font-medium text-fg-muted">
+            {t('profile.language') || 'Language'}
+          </DropdownMenuLabel>
+          <DropdownMenuItem
+            onClick={() => setLanguage('en')}
+            className={`flex items-center gap-2 ${language === 'en' ? 'bg-brand/5' : ''}`}
+            inset
+          >
+            <Globe className="w-4 h-4" />
+            <div className="flex-1 min-w-0">
+              <p className="text-sm font-medium text-fg truncate">English</p>
+              <p className="text-xs text-fg-muted truncate">English</p>
+            </div>
+            {language === 'en' && <span className="text-brand">✓</span>}
+          </DropdownMenuItem>
+          <DropdownMenuItem
+            onClick={() => setLanguage('hi')}
+            className={`flex items-center gap-2 ${language === 'hi' ? 'bg-brand/5' : ''}`}
+            inset
+          >
+            <Globe className="w-4 h-4" />
+            <div className="flex-1 min-w-0">
+              <p className="text-sm font-medium text-fg truncate">हिंदी</p>
+              <p className="text-xs text-fg-muted truncate">Hindi</p>
+            </div>
+            {language === 'hi' && <span className="text-brand">✓</span>}
+          </DropdownMenuItem>
+          <DropdownMenuItem
+            onClick={() => setLanguage('hinglish')}
+            className={`flex items-center gap-2 ${language === 'hinglish' ? 'bg-brand/5' : ''}`}
+            inset
+          >
+            <Globe className="w-4 h-4" />
+            <div className="flex-1 min-w-0">
+              <p className="text-sm font-medium text-fg truncate">Hinglish</p>
+              <p className="text-xs text-fg-muted truncate">Hindi + English</p>
+            </div>
+            {language === 'hinglish' && <span className="text-brand">✓</span>}
+          </DropdownMenuItem>
 
           <DropdownMenuSeparator />
 

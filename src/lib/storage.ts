@@ -742,6 +742,21 @@ export async function clearAllAnalyses(profileId: string): Promise<void> {
   localStorage.removeItem(`deepcolor_analyses_${profileId}`);
 }
 
+export async function updateAnalysis(analysis: AnalysisResult): Promise<void> {
+  const storedAnalysis: StoredAnalysis = { ...analysis, favorite: false, source: 'pixel' };
+  await safeDBOperation(async (db) => { await db.put('analyses', storedAnalysis); }, undefined);
+  const key = `deepcolor_analyses_${analysis.profileId}`;
+  try {
+    const raw = localStorage.getItem(key);
+    const arr: AnalysisResult[] = raw ? JSON.parse(raw) : [];
+    const idx = arr.findIndex(a => a.id === analysis.id);
+    if (idx >= 0) {
+      arr[idx] = analysis;
+      localStorage.setItem(key, JSON.stringify(arr));
+    }
+  } catch (e) { console.error('Analysis localStorage update failed:', e); }
+}
+
 // ============================================================================
 // Wardrobe API
 // ============================================================================

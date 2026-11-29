@@ -8,8 +8,9 @@ import { Card } from '@/components/ui/card';
 import { Badge } from '@/components/ui/badge';
 import { Tabs, TabsList, TabsTrigger, TabsContent } from '@/components/ui/tabs';
 import { cn } from '@/lib/utils';
+import { useI18n } from '@/lib/i18n';
 import type { OutfitRecommendation, Occasion, GarmentItem, Gender, SkinDepth, Undertone, ContrastLevel } from '@/types';
-import { OCCASIONS, OCCASION_ORDER } from '@/lib/constants';
+import { OCCASIONS, OCCASION_ORDER, getFestiveColorsForOccasion } from '@/lib/constants';
 import {
   Shirt,
   Footprints,
@@ -22,6 +23,8 @@ import {
   Share2,
   Box,
   Layers,
+  Palette,
+  Sparkle,
 } from 'lucide-react';
 
 interface OccasionOutfitsProps {
@@ -33,6 +36,7 @@ interface OccasionOutfitsProps {
 }
 
 export function OccasionOutfits({ wardrobeItems, skinDepth, undertone, contrastLevel, gender = 'unisex' }: OccasionOutfitsProps) {
+  const { t } = useI18n();
   const {
     selectedOccasion,
     setSelectedOccasion,
@@ -46,8 +50,10 @@ export function OccasionOutfits({ wardrobeItems, skinDepth, undertone, contrastL
 
   const [expandedOutfit, setExpandedOutfit] = React.useState<string | null>(null);
   const [showStoreSuggestions, setShowStoreSuggestions] = React.useState<string | null>(null);
+  const [showFestiveColors, setShowFestiveColors] = React.useState(false);
 
   const occasionConfig = getOccasionConfig(selectedOccasion);
+  const festiveColors = getFestiveColorsForOccasion(selectedOccasion, gender);
 
   // Wrapper function for Tabs compatibility
   const handleOccasionChange = (value: string) => setSelectedOccasion(value as Occasion);
@@ -343,6 +349,57 @@ export function OccasionOutfits({ wardrobeItems, skinDepth, undertone, contrastL
           ))}
         </ul>
       </Card>
+
+      {/* Festive Color Suggestions */}
+      {festiveColors.length > 0 && (
+        <Card className="p-6">
+          <div className="flex items-center justify-between mb-4">
+            <h4 className="font-semibold text-fg flex items-center gap-2">
+              <Palette className="h-5 w-5 text-brand" />
+              {t('occasion.festiveColors') || 'Festive Color Suggestions'}
+            </h4>
+            <Button
+              variant="ghost"
+              size="sm"
+              onClick={() => setShowFestiveColors(!showFestiveColors)}
+              className="gap-1"
+            >
+              <Sparkle className="h-4 w-4" />
+              {showFestiveColors ? 'Hide' : 'Show'} Cultural Colors
+            </Button>
+          </div>
+          {showFestiveColors && (
+            <div className="space-y-4 animate-slide-down">
+              <p className="text-sm text-fg-muted">
+                Traditional colors for {occasionConfig.name} ({t('occasion.culturalContext') || 'cultural context'}):
+              </p>
+              <div className="flex flex-wrap gap-3">
+                {festiveColors.map((color, i) => (
+                  <div
+                    key={i}
+                    className="flex items-center gap-3 p-3 rounded-xl bg-canvas-sunken/50 border border-border min-w-[180px]"
+                  >
+                    <div
+                      className="w-10 h-10 rounded-lg flex-shrink-0 border-2"
+                      style={{
+                        backgroundColor: color.hex,
+                        borderColor: color.hex,
+                      }}
+                    />
+                    <div className="flex-1 min-w-0">
+                      <p className="font-medium text-fg truncate">{color.name}</p>
+                      {color.indianName && (
+                        <p className="text-xs text-fg-muted">{color.indianName}</p>
+                      )}
+                      <p className="text-xs text-fg-subtle truncate">{color.context}</p>
+                    </div>
+                  </div>
+                ))}
+              </div>
+            </div>
+          )}
+        </Card>
+      )}
     </div>
   );
 }

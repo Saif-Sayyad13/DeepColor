@@ -55,6 +55,21 @@ export type TranslationKey =
   | 'skinAnalysis.export'
   | 'skinAnalysis.share'
   | 'skinAnalysis.newAnalysis'
+  | 'skinAnalysis.howWeMeasured'
+  | 'skinAnalysis.modelDetails'
+  | 'skinAnalysis.imageQuality'
+  | 'skinAnalysis.colorScience'
+  | 'skinAnalysis.pipeline'
+  | 'skinAnalysis.privacyNote'
+  | 'skinAnalysis.manualAdjuster'
+  | 'skinAnalysis.overrideActive'
+  | 'skinAnalysis.overrideInactive'
+  | 'skinAnalysis.clickToModify'
+  | 'skinAnalysis.previewOverride'
+  | 'skinAnalysis.previewOverrideDesc'
+  | 'skinAnalysis.applyOverride'
+  | 'skinAnalysis.resetOverride'
+  | 'skinAnalysis.overrideExplanation'
   // Match Garment
   | 'matchGarment.title'
   | 'matchGarment.subtitle'
@@ -140,6 +155,8 @@ export type TranslationKey =
   | 'occasion.storeSuggestions'
   | 'occasion.glowColors'
   | 'occasion.requiredItems'
+  | 'occasion.festiveColors'
+  | 'occasion.culturalContext'
   // Onboarding
   | 'onboarding.welcome'
   | 'onboarding.choosePath'
@@ -479,6 +496,21 @@ export const translationsEn: Translations = {
   'skinAnalysis.export': 'Export Results',
   'skinAnalysis.share': 'Share',
   'skinAnalysis.newAnalysis': 'New Analysis',
+  'skinAnalysis.howWeMeasured': 'How We Measured',
+  'skinAnalysis.modelDetails': 'Model & Compute',
+  'skinAnalysis.imageQuality': 'Face Detection & Image Quality',
+  'skinAnalysis.colorScience': 'Color Science Methodology',
+  'skinAnalysis.pipeline': 'Processing Pipeline',
+  'skinAnalysis.privacyNote': 'Privacy & Research',
+  'skinAnalysis.manualAdjuster': 'Not Quite Right? Adjust Manually',
+  'skinAnalysis.overrideActive': 'Override active',
+  'skinAnalysis.overrideInactive': 'Override AI classification if needed',
+  'skinAnalysis.clickToModify': 'Click to modify',
+  'skinAnalysis.previewOverride': 'Preview with Override',
+  'skinAnalysis.previewOverrideDesc': 'Colors below reflect your manual adjustments. Click Apply to regenerate palette.',
+  'skinAnalysis.applyOverride': 'Apply Override',
+  'skinAnalysis.resetOverride': 'Reset to AI Result',
+  'skinAnalysis.overrideExplanation': 'How Override Works',
   // Match Garment
   'matchGarment.title': 'Match a Garment',
   'matchGarment.subtitle': 'Find the perfect pants for your shirt (or vice versa)',
@@ -564,6 +596,8 @@ export const translationsEn: Translations = {
   'occasion.storeSuggestions': 'Suggested Additions',
   'occasion.glowColors': 'Your Glow Colors',
   'occasion.requiredItems': 'Required Items',
+  'occasion.festiveColors': 'Festive Color Suggestions',
+  'occasion.culturalContext': 'cultural context',
   // Onboarding
   'onboarding.welcome': 'Welcome to DeepColor',
   'onboarding.choosePath': 'Choose how to get started',
@@ -902,6 +936,21 @@ export const translationsHi: Translations = {
   'skinAnalysis.export': 'परिणाम निर्यात करें',
   'skinAnalysis.share': 'शेयर करें',
   'skinAnalysis.newAnalysis': 'नया विश्लेषण',
+  'skinAnalysis.howWeMeasured': 'हमने कैसे मापा',
+  'skinAnalysis.modelDetails': 'मॉडल और कम्प्यूट',
+  'skinAnalysis.imageQuality': 'चेहरा पहचान और छवि गुणवत्ता',
+  'skinAnalysis.colorScience': 'कलर साइंस पद्धति',
+  'skinAnalysis.pipeline': 'प्रसंस्करण पाइपलाइन',
+  'skinAnalysis.privacyNote': 'गोपनीयता और शोध',
+  'skinAnalysis.manualAdjuster': 'ठीक नहीं? मैन्युअल रूप से एडजस्ट करें',
+  'skinAnalysis.overrideActive': 'ओवरराइड सक्रिय',
+  'skinAnalysis.overrideInactive': 'जरूरत पड़ने पर AI वर्गीकरण ओवरराइड करें',
+  'skinAnalysis.clickToModify': 'संशोधित करने के लिए क्लिक करें',
+  'skinAnalysis.previewOverride': 'ओवरराइड के साथ प्रीव्यू',
+  'skinAnalysis.previewOverrideDesc': 'नीचे के रंग आपके मैन्युअल एडजस्टमेंट दर्शाते हैं। पैलेट पुनर्जनरेट करने के लिए अप्लाई क्लिक करें।',
+  'skinAnalysis.applyOverride': 'ओवरराइड लागू करें',
+  'skinAnalysis.resetOverride': 'AI परिणाम पर रीसेट करें',
+  'skinAnalysis.overrideExplanation': 'ओवरराइड कैसे काम करता है',
   // Match Garment
   'matchGarment.title': 'एक वस्त्र मिलाएं',
   'matchGarment.subtitle': 'अपनी शर्ट के लिए परफेक्ट पैंट खोजें (या इसके विपरीत)',
@@ -987,6 +1036,8 @@ export const translationsHi: Translations = {
   'occasion.storeSuggestions': 'सुझाए गए अतिरिक्त',
   'occasion.glowColors': 'आपके ग्लो रंग',
   'occasion.requiredItems': 'आवश्यक आइटम',
+  'occasion.festiveColors': 'त्योहारी रंग सुझाव',
+  'occasion.culturalContext': 'सांस्कृतिक संदर्भ',
   // Onboarding
   'onboarding.welcome': 'डीपकलर में आपका स्वागत है',
   'onboarding.choosePath': 'शुरू करने का तरीका चुनें',
@@ -1325,6 +1376,21 @@ export const translationsHinglish: Translations = {
   'skinAnalysis.export': 'Results export karein',
   'skinAnalysis.share': 'Share karein',
   'skinAnalysis.newAnalysis': 'Naya analysis',
+  'skinAnalysis.howWeMeasured': 'Humne kaise measure kiya',
+  'skinAnalysis.modelDetails': 'Model aur compute details',
+  'skinAnalysis.imageQuality': 'Face detection aur image quality',
+  'skinAnalysis.colorScience': 'Color science methodology',
+  'skinAnalysis.pipeline': 'Processing pipeline',
+  'skinAnalysis.privacyNote': 'Privacy aur research',
+  'skinAnalysis.manualAdjuster': 'Theek nahi? Manually adjust karein',
+  'skinAnalysis.overrideActive': 'Override active hai',
+  'skinAnalysis.overrideInactive': 'AI classification override karein agar zarurat ho',
+  'skinAnalysis.clickToModify': 'Modify karne ke liye click karein',
+  'skinAnalysis.previewOverride': 'Override ke saath preview',
+  'skinAnalysis.previewOverrideDesc': 'Neeche ke colors aapke manual adjustments dikhate hain. Palette regenerate karne ke liye Apply dabayein.',
+  'skinAnalysis.applyOverride': 'Override apply karein',
+  'skinAnalysis.resetOverride': 'AI result pe reset karein',
+  'skinAnalysis.overrideExplanation': 'Override kaise kaam karta hai',
   // Match Garment
   'matchGarment.title': 'Ek Garment Match Karein',
   'matchGarment.subtitle': 'Apni shirt ke liye perfect pant dhundhein (ya vice versa)',
@@ -1410,6 +1476,8 @@ export const translationsHinglish: Translations = {
   'occasion.storeSuggestions': 'Suggested additions',
   'occasion.glowColors': 'Aapke glow colors',
   'occasion.requiredItems': 'Required items',
+  'occasion.festiveColors': 'Festive color suggestions',
+  'occasion.culturalContext': 'cultural context',
   // Onboarding
   'onboarding.welcome': 'DeepColor mein aapka swagat hai',
   'onboarding.choosePath': 'Shuru karne ka tareeka chunein',

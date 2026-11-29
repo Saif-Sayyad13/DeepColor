@@ -226,6 +226,182 @@ export const EXPORT_MIME_TYPES = {
   pdf: 'application/pdf',
 } as const;
 
+// ---- Festive Occasion Color Suggestions (extra cultural color picks) ----
+export interface FestiveColorSuggestion {
+  occasion: Occasion;
+  colors: {
+    hex: string;
+    name: string;
+    indianName?: string;
+    day?: number; // For Navratri 9-day colors
+    context: string; // e.g., "Day 1 (Pratipada)", "Main festival day"
+    gender: Gender[];
+  }[];
+  description: string;
+}
+
+export const FESTIVE_COLOR_SUGGESTIONS: FestiveColorSuggestion[] = [
+  {
+    occasion: 'navratri',
+    description: 'Traditional 9-night color palette for Garba/Dandiya',
+    colors: [
+      { hex: '#FFDB58', name: 'Yellow', indianName: 'Peela', day: 1, context: 'Day 1 (Pratipada) - Goddess Shailputri', gender: ['male', 'female'] },
+      { hex: '#138808', name: 'Green', indianName: 'Hara', day: 2, context: 'Day 2 (Dwitiya) - Goddess Brahmacharini', gender: ['male', 'female'] },
+      { hex: '#808080', name: 'Grey', indianName: 'Saleti', day: 3, context: 'Day 3 (Tritiya) - Goddess Chandraghanta', gender: ['male', 'female'] },
+      { hex: '#FF9933', name: 'Orange', indianName: 'Narangi', day: 4, context: 'Day 4 (Chaturthi) - Goddess Kushmanda', gender: ['male', 'female'] },
+      { hex: '#FFFFF0', name: 'White/Ivory', indianName: 'Safed', day: 5, context: 'Day 5 (Panchami) - Goddess Skandamata', gender: ['male', 'female'] },
+      { hex: '#DC143C', name: 'Red', indianName: 'Laal', day: 6, context: 'Day 6 (Shashti) - Goddess Katyayani', gender: ['male', 'female'] },
+      { hex: '#1B2A4A', name: 'Royal Blue', indianName: 'Neela', day: 7, context: 'Day 7 (Saptami) - Goddess Kalaratri', gender: ['male', 'female'] },
+      { hex: '#FF69B4', name: 'Pink', indianName: 'Gulabi', day: 8, context: 'Day 8 (Ashtami) - Goddess Mahagauri', gender: ['male', 'female'] },
+      { hex: '#800080', name: 'Purple', indianName: 'Baingani', day: 9, context: 'Day 9 (Navami) - Goddess Siddhidatri', gender: ['male', 'female'] },
+    ],
+  },
+  {
+    occasion: 'diwali',
+    description: 'Festival of Lights - auspicious colors for each day',
+    colors: [
+      { hex: '#FFD700', name: 'Gold', indianName: 'Sona', context: 'Dhanteras / Main Lakshmi Puja', gender: ['male', 'female'] },
+      { hex: '#DC143C', name: 'Deep Red', indianName: 'Laal', context: 'Choti Diwali / Naraka Chaturdashi', gender: ['female'] },
+      { hex: '#50C878', name: 'Emerald Green', indianName: 'Panna', context: 'Main Diwali / Lakshmi Puja', gender: ['male', 'female'] },
+      { hex: '#4169E1', name: 'Royal Blue', indianName: 'Neela', context: 'Govardhan Puja', gender: ['male'] },
+      { hex: '#FFFFF0', name: 'Ivory/White', indianName: 'Safed', context: 'Bhai Dooj', gender: ['male', 'female'] },
+      { hex: '#FF9933', name: 'Saffron Orange', indianName: 'Kesari', context: 'All Diwali days', gender: ['male', 'female'] },
+      { hex: '#800020', name: 'Maroon', indianName: 'Jaamni', context: 'Evening celebrations', gender: ['female'] },
+    ],
+  },
+  {
+    occasion: 'holi',
+    description: 'Festival of Colors - bright accent colors for white base',
+    colors: [
+      { hex: '#FF69B4', name: 'Hot Pink', indianName: 'Gulabi', context: 'Color powder accent', gender: ['male', 'female'] },
+      { hex: '#FFDB58', name: 'Yellow', indianName: 'Peela', context: 'Turmeric/gulal color', gender: ['male', 'female'] },
+      { hex: '#00CED1', name: 'Bright Blue', indianName: 'Neela', context: 'Blue gulal', gender: ['male', 'female'] },
+      { hex: '#50C878', name: 'Emerald Green', indianName: 'Hara', context: 'Green gulal', gender: ['male', 'female'] },
+      { hex: '#FF6347', name: 'Tomato Red', indianName: 'Laal', context: 'Red gulal', gender: ['male', 'female'] },
+      { hex: '#FFA500', name: 'Orange', indianName: 'Narangi', context: 'Orange gulal', gender: ['male', 'female'] },
+      { hex: '#8A2BE2', name: 'Purple', indianName: 'Baingani', context: 'Purple gulal', gender: ['female'] },
+    ],
+  },
+  {
+    occasion: 'eid',
+    description: 'Eid al-Fitr / Eid al-Adha - elegant whites and pastels',
+    colors: [
+      { hex: '#FFFFF0', name: 'Ivory', indianName: 'Doodhiya', context: 'Main Eid day - sherwani/kurta', gender: ['male', 'female'] },
+      { hex: '#A8D0E6', name: 'Pastel Blue', indianName: 'Aasmani', context: 'Eid day - anarkali/churidar', gender: ['female'] },
+      { hex: '#F0FFF0', name: 'Mint Green', indianName: 'Pudina', context: 'Eid day - subtle elegance', gender: ['male', 'female'] },
+      { hex: '#FFFAF0', name: 'Cream', indianName: 'Malai', context: 'Eid day - traditional', gender: ['male', 'female'] },
+      { hex: '#FFD700', name: 'Gold', indianName: 'Sona', context: 'Embroidery/accents', gender: ['male', 'female'] },
+      { hex: '#C0C0C0', name: 'Silver', indianName: 'Chandi', context: 'Jewelry/accents', gender: ['female'] },
+    ],
+  },
+  {
+    occasion: 'karwa-chauth',
+    description: 'Karwa Chauth - traditional reds and golds for married women',
+    colors: [
+      { hex: '#DC143C', name: 'Deep Red', indianName: 'Laal', context: 'Main festival - saree/suit', gender: ['female'] },
+      { hex: '#800020', name: 'Maroon', indianName: 'Jaamni', context: 'Alternative to red', gender: ['female'] },
+      { hex: '#FF69B4', name: 'Pink', indianName: 'Gulabi', context: 'Modern twist', gender: ['female'] },
+      { hex: '#FFD700', name: 'Gold', indianName: 'Sona', context: 'Embroidery/jewelry', gender: ['female'] },
+      { hex: '#FF9933', name: 'Saffron', indianName: 'Kesari', context: 'Dupatta/blouse accent', gender: ['female'] },
+      { hex: '#FFFFFF', name: 'White', indianName: 'Safed', context: 'Pallu/contrast', gender: ['female'] },
+    ],
+  },
+  {
+    occasion: 'pongal',
+    description: 'Pongal harvest festival - yellow, green, earth tones',
+    colors: [
+      { hex: '#FFDB58', name: 'Turmeric Yellow', indianName: 'Haldi Peela', context: 'Main festival - silk cotton veshti/saree', gender: ['male', 'female'] },
+      { hex: '#228B22', name: 'Sugarcane Green', indianName: 'Ganna Hara', context: 'Green accents', gender: ['male', 'female'] },
+      { hex: '#A0522D', name: 'Earth Brown', indianName: 'Mitti', context: 'Traditional veshti/mundu', gender: ['male'] },
+      { hex: '#D2B48C', name: 'Tan', indianName: 'Bhoora', context: 'Footwear/accessories', gender: ['male', 'female'] },
+      { hex: '#FFD700', name: 'Gold', indianName: 'Sona', context: 'Jewelry/borders', gender: ['female'] },
+      { hex: '#FFFFFF', name: 'White', indianName: 'Safed', context: 'Traditional base', gender: ['male', 'female'] },
+    ],
+  },
+  {
+    occasion: 'onam',
+    description: 'Onam - Kerala harvest festival with kasavu (gold border) whites',
+    colors: [
+      { hex: '#FFFFF0', name: 'Cream/White', indianName: 'Venna', context: 'Kasavu saree/mundu base', gender: ['male', 'female'] },
+      { hex: '#FFD700', name: 'Gold Border', indianName: 'Kasavu Sona', context: 'Gold border on kasavu', gender: ['male', 'female'] },
+      { hex: '#228B22', name: 'Mehendi Green', indianName: 'Mehendi', context: 'Pookalam flower colors', gender: ['female'] },
+      { hex: '#DC143C', name: 'Red', indianName: 'Chembarathi', context: 'Hibiscus flower - pookalam', gender: ['female'] },
+      { hex: '#FFDB58', name: 'Yellow', indianName: 'Manjal', context: 'Marigold flower - pookalam', gender: ['female'] },
+      { hex: '#FF69B4', name: 'Pink', indianName: 'Gulabi', context: 'Rose flower - pookalam', gender: ['female'] },
+      { hex: '#D2B48C', name: 'Tan Sandals', indianName: 'Chappal', context: 'Traditional leather sandals', gender: ['male', 'female'] },
+    ],
+  },
+  {
+    occasion: 'shaadi-festive',
+    description: 'Wedding/Festive - rich jewel tones and metallics',
+    colors: [
+      { hex: '#50C878', name: 'Emerald', indianName: 'Panna', context: 'Sherwani/lehenga - day ceremony', gender: ['male', 'female'] },
+      { hex: '#800020', name: 'Maroon/Jaamni', indianName: 'Jaamni', context: 'Sherwani/lehenga - evening', gender: ['male', 'female'] },
+      { hex: '#FFD700', name: 'Gold', indianName: 'Sona', context: 'Embroidery/accessories', gender: ['male', 'female'] },
+      { hex: '#DC143C', name: 'Crimson', indianName: 'Deep Laal', context: 'Bridal party / reception', gender: ['female'] },
+      { hex: '#4169E1', name: 'Royal Blue', indianName: 'Shahi Neela', context: 'Sherwani/suit - modern', gender: ['male'] },
+      { hex: '#9370DB', name: 'Purple', indianName: 'Baingani', context: 'Contemporary wedding guest', gender: ['female'] },
+      { hex: '#C0C0C0', name: 'Silver', indianName: 'Chandi', context: 'Jewelry/accents', gender: ['female'] },
+    ],
+  },
+  {
+    occasion: 'party-night-out',
+    description: 'Party/Night Out - bold, high-contrast colors',
+    colors: [
+      { hex: '#FF00FF', name: 'Magenta', indianName: 'Neela Baingani', context: 'Neon accent piece', gender: ['male', 'female'] },
+      { hex: '#00FFFF', name: 'Cyan', indianName: 'Neelam', context: 'Electric blue statement', gender: ['male', 'female'] },
+      { hex: '#FF69B4', name: 'Hot Pink', indianName: 'Gulabi', context: 'Bold top/dress', gender: ['female'] },
+      { hex: '#FFD700', name: 'Metallic Gold', indianName: 'Sona', context: 'Sequins/metallics', gender: ['male', 'female'] },
+      { hex: '#C0C0C0', name: 'Metallic Silver', indianName: 'Chandi', context: 'Sequins/metallics', gender: ['male', 'female'] },
+      { hex: '#00FF7F', name: 'Spring Green', indianName: 'Hara', context: 'Neon accent', gender: ['male', 'female'] },
+      { hex: '#1A1A1A', name: 'Jet Black', indianName: 'Kala', context: 'Base for high contrast', gender: ['male', 'female'] },
+    ],
+  },
+  {
+    occasion: 'date-night',
+    description: 'Date Night - deep, rich colors that flatter',
+    colors: [
+      { hex: '#800020', name: 'Burgundy', indianName: 'Jaamni', context: 'Warm undertone glow color', gender: ['male', 'female'] },
+      { hex: '#1B2A4A', name: 'Midnight Navy', indianName: 'Raati Neela', context: 'Universal flatterer', gender: ['male', 'female'] },
+      { hex: '#DC143C', name: 'Crimson', indianName: 'Deep Laal', context: 'Cool undertone glow color', gender: ['female'] },
+      { hex: '#50C878', name: 'Emerald', indianName: 'Panna', context: 'Olive/neutral undertone glow', gender: ['female'] },
+      { hex: '#C19A6B', name: 'Camel', indianName: 'Badami', context: 'Layer piece', gender: ['male', 'female'] },
+      { hex: '#FFD700', name: 'Gold', indianName: 'Sona', context: 'Jewelry accent', gender: ['male', 'female'] },
+    ],
+  },
+  {
+    occasion: 'placement-interview',
+    description: 'Interview - professional, authoritative colors',
+    colors: [
+      { hex: '#1B2A4A', name: 'Navy', indianName: 'Neela', context: 'Suit/power color', gender: ['male', 'female'] },
+      { hex: '#36454F', name: 'Charcoal', indianName: 'Angara', context: 'Suit alternative', gender: ['male', 'female'] },
+      { hex: '#1A1A1A', name: 'Black', indianName: 'Kala', context: 'Formal suit', gender: ['male', 'female'] },
+      { hex: '#FFFFFF', name: 'Crisp White', indianName: 'Safed', context: 'Shirt/blouse', gender: ['male', 'female'] },
+      { hex: '#C0C0C0', name: 'Silver/Gray', indianName: 'Chandi', context: 'Tie/accessory', gender: ['male', 'female'] },
+    ],
+  },
+  {
+    occasion: 'college-fit',
+    description: 'College/Daily - expressive, comfortable colors',
+    colors: [
+      { hex: '#A8D0E6', name: 'Sky Blue', indianName: 'Aasmani', context: 'Casual top', gender: ['male', 'female'] },
+      { hex: '#FFB6C1', name: 'Pastel Pink', indianName: 'Gulabi', context: 'Light layer', gender: ['female'] },
+      { hex: '#FFDB58', name: 'Mustard', indianName: 'Peela', context: 'Statement sweater', gender: ['male', 'female'] },
+      { hex: '#8FBC8F', name: 'Sage Green', indianName: 'Mehendi', context: 'Relaxed pants', gender: ['male', 'female'] },
+      { hex: '#D2B48C', name: 'Tan/Khaki', indianName: 'Mitti', context: 'Chinos/versatile', gender: ['male', 'female'] },
+      { hex: '#FFFFFF', name: 'White', indianName: 'Safed', context: 'Basic tee', gender: ['male', 'female'] },
+    ],
+  },
+] as const;
+
+export function getFestiveColorsForOccasion(occasion: Occasion, gender: Gender): { hex: string; name: string; indianName?: string; day?: number; context: string }[] {
+  const suggestion = FESTIVE_COLOR_SUGGESTIONS.find(s => s.occasion === occasion);
+  if (!suggestion) return [];
+  return suggestion.colors
+    .filter(c => c.gender.includes(gender) || c.gender.includes('unisex'))
+    .map(c => ({ hex: c.hex, name: c.name, indianName: c.indianName, day: c.day, context: c.context }));
+}
+
 export const KEYBOARD_SHORTCUTS = {
   newAnalysis: { keys: ['n'], label: 'New Analysis', description: 'Start a new skin tone analysis' },
   history: { keys: ['h'], label: 'History', description: 'Open analysis history' },
