@@ -87,7 +87,7 @@ jobs:
         run: npm run build
 
       - name: Start preview server
-        run: npx serve -s out -l 3000 &
+        run: npx http-server out -p 3000 -c-1 &
         env:
           PORT: 3000
 

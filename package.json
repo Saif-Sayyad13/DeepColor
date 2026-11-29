@@ -66,6 +66,7 @@
     "eslint": "^9",
     "eslint-config-next": "16.4.6",
     "happy-dom": "^21.0.4",
+    "http-server": "^14.1.1",
     "jsdom": "^31.0.1",
     "tailwindcss": "4.3.3",
     "tsx": "^4.23.15",
