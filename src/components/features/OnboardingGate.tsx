@@ -30,7 +30,7 @@ interface OnboardingGateProps {
 export function OnboardingGate({ onComplete, isOpen }: OnboardingGateProps) {
   const { t } = useI18n();
   const { state, updateField, validateStep, nextStep, prevStep, setPath, reset } = useOnboarding();
-  const { addProfile, sendOtp, verifyOtp, resendOtp, switchProfile } = useProfile();
+  const { addProfile, sendOtp, verifyOtp, resendOtp, switchProfile, otpPhone, otpState } = useProfile();
   const [submitting, setSubmitting] = React.useState(false);
   const [otpDigits, setOtpDigits] = React.useState<string[]>(['', '', '', '', '', '']);
   const otpInputsRef = React.useRef<Array<HTMLInputElement | null>>([]);
@@ -456,7 +456,7 @@ export function OnboardingGate({ onComplete, isOpen }: OnboardingGateProps) {
           </Button>
         </div>
 
-        {OTP_CONFIG.DEMO_OTP_ENABLED && state.otpPhone && state.otpState && (
+        {OTP_CONFIG.DEMO_OTP_ENABLED && otpPhone && otpState && (
           <Alert className="border-warning/30 bg-warning/5">
             <AlertDescription className="flex items-center justify-between">
               <span className="text-sm">{t('onboarding.demoModeOTP')}</span>
