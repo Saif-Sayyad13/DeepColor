@@ -13,13 +13,12 @@ import type {
 } from '@/types';
 
 const DB_NAME = 'DeepColor';
-const DB_VERSION = 2;
+const DB_VERSION = 3;
 export const STORAGE_KEY = 'deepcolor_profile_storage';
 export const SCHEMA_VERSION = 2;
 
 /**
  * Normalize legacy skinTone/skinDepth property from stored records
- * Legacy v1 records used 'skinTone', v2+ uses 'skinDepth'
  */
 export function normalizeSkinDepth(record: Record<string, unknown>): SkinDepth {
   const raw = record?.skinDepth ?? record?.skinTone ?? 'honey';
@@ -31,7 +30,6 @@ export function normalizeSkinDepth(record: Record<string, unknown>): SkinDepth {
 export function normalizeAnalysis(record: Record<string, unknown> | StoredAnalysis): AnalysisResult {
   const r = record as Record<string, unknown>;
   const skinDepth = normalizeSkinDepth(r);
-  // Omit stored-only fields (favorite, source) and ensure all required AnalysisResult fields exist
   const { favorite, source, ...rest } = r as Record<string, unknown> & { favorite?: boolean; source?: string };
   return {
     ...rest,
@@ -86,97 +84,11 @@ export function generateId(): string {
   return `${Date.now()}-${Math.random().toString(36).slice(2, 11)}`;
 }
 
-// --- IndexedDB Schema ---
-// Define minimal shapes for IndexedDB that avoid complex nested types
-interface StoredAnalysisResult {
-  id: string;
-  timestamp: number;
-  profileId: string;
-  skinDepth: SkinDepth;
-  undertone: Undertone;
-  contrastLevel: ContrastLevel;
-  confidence: number;
-  allScores: {
-    depth: Record<SkinDepth, number>;
-    undertone: Record<Undertone, number>;
-    contrast: Record<ContrastLevel, number>;
-  };
-  palette: {
-    primary: string[];
-    secondary: string[];
-    neutrals: string[];
-    glow: string[];
-    avoid: string[];
-    all: string[];
-  };
-  metadata: {
-    processingTime: number;
-    modelVersion: string;
-    faceDetected: boolean;
-    boundingBox: { x: number; y: number; width: number; height: number } | null;
-    imageWidth: number;
-    imageHeight: number;
-    computeBackend: 'webgpu' | 'wasm' | 'demo';
-    wbGains?: { r: number; g: number; b: number };
-    skinPixelCount?: number;
-    ita?: number;
-    hueAngle?: number;
-    featureL?: number;
-    medianSkinL?: number;
-    override?: { skinDepth?: SkinDepth; undertone?: Undertone; contrastLevel?: ContrastLevel };
-  };
-  imageDataUrl?: string;
-  tags?: string[];
-  notes?: string;
-}
+// ============================================================================
+// STORED TYPE DEFINITIONS
+// ============================================================================
 
-interface StoredGarmentItem {
-  id: string;
-  name: string;
-  category: GarmentCategory;
-  dominantColor: string;
-  colorName: string;
-  imageDataUrl: string;
-  thumbnailDataUrl: string;
-  tags: string[];
-  favorite: boolean;
-  uploadedAt: number;
-  lab?: { L: number; a: number; b: number };
-  secondaryColor?: string;
-  secondaryColorName?: string;
-  secondaryLab?: { L: number; a: number; b: number };
-  metadata: {
-    width: number;
-    height: number;
-    fileSize: number;
-    extractedColors: string[];
-  };
-  profileId: string;
-}
-
-interface StoredTelemetryData {
-  id: number;
-  modelLoadTime: number;
-  inferenceTime: number;
-  computeBackend: 'webgpu' | 'wasm' | 'demo';
-  modelCached: boolean;
-  timestamp: number;
-  skinDepth: SkinDepth;
-  undertone: Undertone;
-  contrastLevel: ContrastLevel;
-  confidence: number;
-  profileId: string;
-}
-
-interface StoredPreferences {
-  id: string;
-  activeProfileId: string | null;
-  schemaVersion: number;
-}
-
-// Use a type that satisfies DBSchema without strict value checking
-// We use proper types for DB values
-interface StoredProfile {
+type StoredProfile = {
   id: string;
   name: string;
   email: string;
@@ -194,9 +106,9 @@ interface StoredProfile {
     autoSave: boolean;
     cameraEnabled: boolean;
   };
-}
+};
 
-interface StoredAnalysis {
+type StoredAnalysis = {
   id: string;
   timestamp: number;
   profileId: string;
@@ -236,9 +148,9 @@ interface StoredAnalysis {
     medianSkinL?: number;
     override?: { skinDepth?: SkinDepth; undertone?: Undertone; contrastLevel?: ContrastLevel };
   };
-}
+};
 
-interface StoredWardrobeItem {
+type StoredWardrobeItem = {
   id: string;
   profileId: string;
   name: string;
@@ -261,9 +173,9 @@ interface StoredWardrobeItem {
     extractedColors: string[];
   };
   isSample?: boolean;
-}
+};
 
-interface StoredTelemetry {
+type StoredTelemetry = {
   id: number;
   timestamp: number;
   profileId: string;
@@ -275,13 +187,49 @@ interface StoredTelemetry {
   undertone: Undertone;
   contrastLevel: ContrastLevel;
   confidence: number;
-}
+};
 
-interface StoredPreferences {
+type StoredPreferences = {
   id: string;
   activeProfileId: string | null;
   schemaVersion: number;
+};
+
+// ============================================================================
+// SCHEMA DEFINITION - Single source of truth
+// ============================================================================
+
+interface StoreSchema {
+  keyPath: string;
+  autoIncrement?: boolean;
+  indexes: Record<string, string>;
 }
+
+const STORE_SCHEMAS: Record<string, StoreSchema> = {
+  profiles: {
+    keyPath: 'id',
+    indexes: { 'by-email': 'email', 'by-active': 'lastActiveAt' },
+  },
+  analyses: {
+    keyPath: 'id',
+    indexes: { 'by-timestamp': 'timestamp', 'by-skinDepth': 'skinDepth', 'by-profile': 'profileId', 'by-favorite': 'favorite' },
+  },
+  wardrobe: {
+    keyPath: 'id',
+    indexes: { 'by-category': 'category', 'by-uploadedAt': 'uploadedAt', 'by-profile': 'profileId' },
+  },
+  telemetry: {
+    keyPath: 'id',
+    autoIncrement: true,
+    indexes: { 'by-timestamp': 'timestamp', 'by-profile': 'profileId' },
+  },
+  preferences: {
+    keyPath: 'id',
+    indexes: { 'by-id': 'id' },
+  },
+};
+
+const STORE_NAMES = Object.keys(STORE_SCHEMAS) as Array<'profiles' | 'analyses' | 'wardrobe' | 'telemetry' | 'preferences'>;
 
 type DeepColorDB = DBSchema & {
   profiles: { key: string; value: StoredProfile; indexes: { 'by-email': string; 'by-active': number } };
@@ -291,9 +239,21 @@ type DeepColorDB = DBSchema & {
   preferences: { key: string; value: StoredPreferences; indexes: { 'by-id': string } };
 };
 
+// ============================================================================
+// DATABASE CONNECTION MANAGEMENT
+// ============================================================================
+
 let dbPromise: Promise<IDBPDatabase<DeepColorDB> | null> | null = null;
 let indexedDBAvailable: boolean | null = null;
 let indexedDBBlocked = false;
+let dbInstance: IDBPDatabase<DeepColorDB> | null = null;
+
+async function withTimeout<T>(promise: Promise<T>, ms: number, fallback: T): Promise<T> {
+  return Promise.race([
+    promise,
+    new Promise<T>((resolve) => setTimeout(() => resolve(fallback), ms)),
+  ]);
+}
 
 async function checkIndexedDBAvailable(): Promise<boolean> {
   if (indexedDBAvailable !== null) return indexedDBAvailable;
@@ -310,86 +270,218 @@ async function checkIndexedDBAvailable(): Promise<boolean> {
   return indexedDBAvailable;
 }
 
-// Timeout wrapper for IndexedDB operations
-async function withTimeout<T>(promise: Promise<T>, ms: number, fallback: T): Promise<T> {
-  return Promise.race([
-    promise,
-    new Promise<T>((resolve) => setTimeout(() => resolve(fallback), ms)),
-  ]);
+function verifySchema(db: IDBPDatabase<DeepColorDB>): boolean {
+  try {
+    for (const storeName of STORE_NAMES) {
+      const storeDef = STORE_SCHEMAS[storeName];
+      if (!db.objectStoreNames.contains(storeName)) {
+        console.warn(`[Storage] Store "${storeName}" missing`);
+        return false;
+      }
+      const storeNameTyped = storeName as 'profiles' | 'analyses' | 'wardrobe' | 'telemetry' | 'preferences';
+      const tx = db.transaction(storeNameTyped, 'readonly');
+      const store = tx.objectStore(storeNameTyped) as any;
+      for (const indexName of Object.keys(storeDef.indexes)) {
+        if (!store.indexNames.contains(indexName)) {
+          console.warn(`[Storage] Index "${indexName}" missing on store "${storeName}"`);
+          return false;
+        }
+      }
+    }
+    return true;
+  } catch (e) {
+    console.warn('[Storage] Schema verification failed:', e);
+    return false;
+  }
+}
+
+async function exportStoreRecords(db: IDBPDatabase<DeepColorDB>, storeName: string): Promise<unknown[]> {
+  try {
+    const storeNameTyped = storeName as 'profiles' | 'analyses' | 'wardrobe' | 'telemetry' | 'preferences';
+    const tx = db.transaction(storeNameTyped, 'readonly');
+    const store = tx.objectStore(storeNameTyped) as any;
+    const records: unknown[] = [];
+    let cursor = await store.openCursor();
+    while (cursor) {
+      records.push(cursor.value);
+      cursor = await cursor.continue();
+    }
+    await tx.done;
+    return records;
+  } catch (e) {
+    console.warn(`[Storage] Failed to export "${storeName}":`, e);
+    return [];
+  }
+}
+
+async function rebuildDatabase(exportedData: Map<string, unknown[]>): Promise<IDBPDatabase<DeepColorDB> | null> {
+  try {
+    await indexedDB.deleteDatabase(DB_NAME);
+
+    const db = await openDB<DeepColorDB>(DB_NAME, DB_VERSION, {
+      upgrade(db) {
+        for (const storeName of STORE_NAMES) {
+          const storeDef = STORE_SCHEMAS[storeName];
+          if (!db.objectStoreNames.contains(storeName)) {
+            const store = db.createObjectStore(storeName as any, {
+              keyPath: storeDef.keyPath,
+              autoIncrement: storeDef.autoIncrement,
+            }) as any;
+            for (const [indexName, indexKeyPath] of Object.entries(storeDef.indexes)) {
+              store.createIndex(indexName, indexKeyPath);
+            }
+          }
+        }
+      },
+      blocked() { console.warn('[Storage] IndexedDB upgrade blocked during rebuild'); },
+    });
+
+    const tx = db.transaction(STORE_NAMES as Array<'profiles' | 'analyses' | 'wardrobe' | 'telemetry' | 'preferences'>, 'readwrite');
+    for (const [storeName, records] of exportedData) {
+      const storeNameTyped = storeName as 'profiles' | 'analyses' | 'wardrobe' | 'telemetry' | 'preferences';
+      const store = tx.objectStore(storeNameTyped);
+      for (const record of records) {
+        try {
+          await store.put(record as StoredAnalysis | StoredProfile | StoredWardrobeItem | StoredTelemetry | StoredPreferences);
+        } catch (e) {
+          console.warn(`[Storage] Failed to re-import record into "${storeName}":`, e);
+        }
+      }
+    }
+    await tx.done;
+
+    return db;
+  } catch (e) {
+    console.error('[Storage] Database rebuild failed:', e);
+    return null;
+  }
+}
+
+async function openDatabaseWithFallback(): Promise<IDBPDatabase<DeepColorDB> | null> {
+  const available = await checkIndexedDBAvailable();
+  if (!available) return null;
+
+  // Attempt 1: Open with upgrade
+  try {
+    const db = await withTimeout(
+      openDB<DeepColorDB>(DB_NAME, DB_VERSION, {
+        upgrade(db, oldVersion) {
+          console.log(`[Storage] Upgrading from version ${oldVersion} to ${DB_VERSION}`);
+          for (const storeName of STORE_NAMES) {
+            const storeDef = STORE_SCHEMAS[storeName];
+            let store: any;
+            if (!db.objectStoreNames.contains(storeName)) {
+              store = db.createObjectStore(storeName as any, {
+                keyPath: storeDef.keyPath,
+                autoIncrement: storeDef.autoIncrement,
+              }) as any;
+            } else {
+              const storeNameTyped = storeName as 'profiles' | 'analyses' | 'wardrobe' | 'telemetry' | 'preferences';
+              store = db.transaction(storeNameTyped, 'versionchange').objectStore(storeNameTyped) as any;
+            }
+            for (const [indexName, indexKeyPath] of Object.entries(storeDef.indexes)) {
+              if (!store.indexNames.contains(indexName)) {
+                store.createIndex(indexName, indexKeyPath);
+              }
+            }
+          }
+        },
+        blocked() { indexedDBBlocked = true; console.warn('[Storage] IndexedDB upgrade blocked'); },
+        blocking() { console.warn('[Storage] IndexedDB blocking other connections'); },
+        terminated() { console.warn('[Storage] IndexedDB connection terminated'); dbInstance = null; },
+      }),
+      3000,
+      null as IDBPDatabase<DeepColorDB> | null
+    );
+
+    if (db && verifySchema(db)) {
+      db.addEventListener('versionchange', () => {
+        console.log('[Storage] Version change detected, closing connection');
+        db.close();
+        dbInstance = null;
+        dbPromise = null;
+      });
+      return db;
+    }
+    if (db) {
+      console.warn('[Storage] Schema verification failed, attempting rebuild...');
+      const exportedData = new Map<string, unknown[]>();
+      for (const storeName of STORE_NAMES) {
+        exportedData.set(storeName, await exportStoreRecords(db, storeName));
+      }
+      db.close();
+      const rebuilt = await rebuildDatabase(exportedData);
+      if (rebuilt && verifySchema(rebuilt)) return rebuilt;
+    }
+  } catch (e) {
+    console.warn('[Storage] First open attempt failed:', e);
+  }
+
+  // Attempt 2: Open without upgrade
+  try {
+    const db = await withTimeout(
+      openDB<DeepColorDB>(DB_NAME, DB_VERSION, {
+        blocked() { indexedDBBlocked = true; },
+        blocking() { console.warn('[Storage] Blocking other connections'); },
+      }),
+      2000,
+      null as IDBPDatabase<DeepColorDB> | null
+    );
+    if (db && verifySchema(db)) return db;
+    if (db) db.close();
+  } catch (e) {
+    console.warn('[Storage] Second open attempt failed:', e);
+  }
+
+  // Attempt 3: Full rebuild
+  console.warn('[Storage] Attempting full database rebuild...');
+  try {
+    const exportedData = new Map<string, unknown[]>();
+    const tempDb = await openDB<DeepColorDB>(DB_NAME, 1, { upgrade: () => {} }).catch(() => null);
+    if (tempDb) {
+      for (const storeName of STORE_NAMES) {
+        if (tempDb.objectStoreNames.contains(storeName)) {
+          exportedData.set(storeName, await exportStoreRecords(tempDb, storeName));
+        }
+      }
+      tempDb.close();
+    }
+    const rebuilt = await rebuildDatabase(exportedData);
+    if (rebuilt && verifySchema(rebuilt)) return rebuilt;
+  } catch (e) {
+    console.error('[Storage] Rebuild attempt failed:', e);
+  }
+
+  return null;
 }
 
 export async function getDB(): Promise<IDBPDatabase<DeepColorDB> | null> {
-  const available = await checkIndexedDBAvailable();
-  if (!available || indexedDBBlocked) return null;
+  if (indexedDBBlocked) return null;
+  if (dbInstance) return dbInstance;
 
   if (!dbPromise) {
-    dbPromise = (async (): Promise<IDBPDatabase<DeepColorDB> | null> => {
-      try {
-        // Use a short timeout for the initial connection to detect blocking
-        const db = await withTimeout(
-          openDB<DeepColorDB>(DB_NAME, DB_VERSION, {
-            upgrade(db, oldVersion) {
-              // v1 -> v2: add profileId indexes and profiles store
-              if (oldVersion < 1) {
-                const analysisStore = db.createObjectStore('analyses', { keyPath: 'id' });
-                analysisStore.createIndex('by-timestamp', 'timestamp');
-                analysisStore.createIndex('by-skinDepth', 'skinDepth');
-                analysisStore.createIndex('by-favorite', 'favorite');
-                analysisStore.createIndex('by-profile', 'profileId');
-
-                const wardrobeStore = db.createObjectStore('wardrobe', { keyPath: 'id' });
-                wardrobeStore.createIndex('by-category', 'category');
-                wardrobeStore.createIndex('by-uploadedAt', 'uploadedAt');
-                wardrobeStore.createIndex('by-profile', 'profileId');
-
-                const telemetryStore = db.createObjectStore('telemetry', { keyPath: 'id', autoIncrement: true });
-                telemetryStore.createIndex('by-timestamp', 'timestamp');
-                telemetryStore.createIndex('by-profile', 'profileId');
-
-                const prefsStore = db.createObjectStore('preferences', { keyPath: 'id' });
-                prefsStore.createIndex('by-id', 'id');
-              }
-              if (oldVersion < 2) {
-                // Add profiles store
-                if (!db.objectStoreNames.contains('profiles')) {
-                  const profileStore = db.createObjectStore('profiles', { keyPath: 'id' });
-                  profileStore.createIndex('by-email', 'email');
-                  profileStore.createIndex('by-active', 'lastActiveAt');
-                }
-              }
-            },
-            blocked() {
-              console.warn('IndexedDB upgrade blocked');
-              indexedDBBlocked = true;
-            },
-            blocking() {
-              console.warn('IndexedDB blocking other connections');
-            },
-          }),
-          2000, // 2 second timeout
-          null as IDBPDatabase<DeepColorDB> | null
-        );
-
-        if (!db) {
-          indexedDBBlocked = true;
-          return null;
-        }
-
-        return db;
-      } catch (error) {
-        console.warn('IndexedDB connection failed, falling back to localStorage:', error);
-        indexedDBBlocked = true;
-        return null;
-      }
-    })();
+    dbPromise = openDatabaseWithFallback().then(db => {
+      dbInstance = db;
+      return db;
+    });
   }
 
-  // Also add timeout to the promise itself
-  if (!dbPromise) return null;
-  return withTimeout(dbPromise, 2000, null);
+  return withTimeout(dbPromise, 3000, null);
 }
 
-// --- localStorage Fallback ---
+export async function resetDBConnection(): Promise<void> {
+  if (dbInstance) {
+    try { dbInstance.close(); } catch {}
+    dbInstance = null;
+  }
+  dbPromise = null;
+  indexedDBBlocked = false;
+}
+
+// ============================================================================
+// localStorage Fallback
+// ============================================================================
+
 export function getLocalStorage(): ProfileStorage {
   try {
     const raw = localStorage.getItem(STORAGE_KEY);
@@ -408,19 +500,17 @@ export function getLocalStorage(): ProfileStorage {
 }
 
 export function setLocalStorage(storage: ProfileStorage): void {
-  try {
-    localStorage.setItem(STORAGE_KEY, JSON.stringify(storage));
-  } catch (e) {
-    console.error('localStorage write failed:', e);
-  }
+  try { localStorage.setItem(STORAGE_KEY, JSON.stringify(storage)); } catch (e) { console.error('localStorage write failed:', e); }
 }
 
-// --- Migration ---
+// ============================================================================
+// Migration
+// ============================================================================
+
 async function migrateLegacyData(db: IDBPDatabase<DeepColorDB> | null): Promise<void> {
   const local = getLocalStorage();
   if (local.schemaVersion >= SCHEMA_VERSION && local.profiles.length > 0) return;
 
-  // Migrate analyses from old db.ts (key: 'deepcolor_history')
   try {
     const oldAnalysesRaw = localStorage.getItem('deepcolor_history');
     if (oldAnalysesRaw) {
@@ -428,186 +518,146 @@ async function migrateLegacyData(db: IDBPDatabase<DeepColorDB> | null): Promise<
       const migratedProfileId = 'migrated-profile';
       let migratedProfile = local.profiles.find(p => p.id === migratedProfileId);
       if (!migratedProfile) {
-        migratedProfile = {
-          id: migratedProfileId,
-          name: 'Migrated Profile',
-          email: 'migrated@local',
-          gender: 'unisex',
-          isDemo: false,
-          phoneVerified: false,
-          createdAt: Date.now(),
-          lastActiveAt: Date.now(),
-          preferences: { theme: 'system', language: 'en', reduceMotion: false, autoSave: true, cameraEnabled: true },
-        };
+        migratedProfile = { id: migratedProfileId, name: 'Migrated Profile', email: 'migrated@local', gender: 'unisex', isDemo: false, phoneVerified: false, createdAt: Date.now(), lastActiveAt: Date.now(), preferences: { theme: 'system', language: 'en', reduceMotion: false, autoSave: true, cameraEnabled: true } };
         local.profiles.push(migratedProfile);
       }
-
       for (const analysis of oldAnalyses) {
         const normalized = normalizeAnalysis(analysis);
         normalized.profileId = migratedProfileId;
         if (db) {
-          // Convert AnalysisResult to StoredAnalysis (add favorite, source)
-          const storedAnalysis: StoredAnalysis = {
-            ...normalized,
-            favorite: false,
-            source: 'pixel',
-          };
-          await db.put('analyses', storedAnalysis);
-        } else {
-          // Will be stored in localStorage fallback
+          await db.put('analyses', { ...normalized, favorite: false, source: 'pixel' });
         }
       }
     }
-  } catch (e) {
-    console.warn('Analysis migration failed:', e);
-  }
+  } catch (e) { console.warn('Analysis migration failed:', e); }
 
-  // Migrate wardrobe from old use-wardrobe.ts (key: 'deepcolor_wardrobe')
   try {
     const oldWardrobeRaw = localStorage.getItem('deepcolor_wardrobe');
     if (oldWardrobeRaw) {
       const oldWardrobe = JSON.parse(oldWardrobeRaw);
       for (const item of oldWardrobe.items || []) {
-        if (db) {
-          await db.put('wardrobe', { ...item, profileId: 'migrated-profile' });
-        }
+        if (db) await db.put('wardrobe', { ...item, profileId: 'migrated-profile' });
       }
     }
-  } catch (e) {
-    console.warn('Wardrobe migration failed:', e);
-  }
+  } catch (e) { console.warn('Wardrobe migration failed:', e); }
 
-  // Migrate preferences
   try {
     const oldPrefsRaw = localStorage.getItem('deepcolor_preferences');
     if (oldPrefsRaw) {
       const oldPrefs = JSON.parse(oldPrefsRaw);
-      if (db) {
-        await db.put('preferences', {
-          id: 'global',
-          activeProfileId: 'migrated-profile',
-          schemaVersion: SCHEMA_VERSION,
-        });
-      }
+      if (db) await db.put('preferences', { id: 'global', activeProfileId: 'migrated-profile', schemaVersion: SCHEMA_VERSION });
     }
-  } catch (e) {
-    console.warn('Preferences migration failed:', e);
-  }
+  } catch (e) { console.warn('Preferences migration failed:', e); }
 
   local.schemaVersion = SCHEMA_VERSION;
   setLocalStorage(local);
 }
 
-// --- Profile API ---
-export async function getProfiles(): Promise<UserProfile[]> {
+// ============================================================================
+// Safe wrapper
+// ============================================================================
+
+async function safeDBOperation<T>(operation: (db: IDBPDatabase<DeepColorDB>) => Promise<T>, fallback: T): Promise<T> {
   const db = await getDB();
-  if (db) {
+  if (!db) return fallback;
+  try {
+    return await operation(db);
+  } catch (e) {
+    console.error('[Storage] Operation failed:', e);
+    if (e instanceof Error && (e.name === 'VersionError' || e.message.includes('object store') || e.message.includes('index'))) {
+      console.warn('[Storage] Schema mismatch, resetting connection...');
+      await resetDBConnection();
+      const newDb = await getDB();
+      if (newDb) {
+        try { return await operation(newDb); } catch (e2) { console.error('[Storage] Retry failed:', e2); }
+      }
+    }
+    return fallback;
+  }
+}
+
+// ============================================================================
+// Profile API
+// ============================================================================
+
+export async function getProfiles(): Promise<UserProfile[]> {
+  return safeDBOperation(async (db) => {
     const profiles = await db.getAllFromIndex('profiles', 'by-active');
     return profiles.map(normalizeProfile).sort((a, b) => b.lastActiveAt - a.lastActiveAt);
-  }
-  return getLocalStorage().profiles;
+  }, getLocalStorage().profiles);
 }
 
 export async function getProfile(id: string): Promise<UserProfile | undefined> {
-  const db = await getDB();
-  if (db) {
+  return safeDBOperation(async (db) => {
     const profile = await db.get('profiles', id);
     return profile ? normalizeProfile(profile) : undefined;
-  }
-  return getLocalStorage().profiles.find(p => p.id === id);
+  }, getLocalStorage().profiles.find(p => p.id === id));
 }
 
 export async function getProfileByEmail(email: string): Promise<UserProfile | undefined> {
-  const db = await getDB();
-  if (db) {
+  return safeDBOperation(async (db) => {
     const profile = await db.getFromIndex('profiles', 'by-email', email.toLowerCase());
     return profile ? normalizeProfile(profile) : undefined;
-  }
-  return getLocalStorage().profiles.find(p => p.email.toLowerCase() === email.toLowerCase());
+  }, getLocalStorage().profiles.find(p => p.email.toLowerCase() === email.toLowerCase()));
 }
 
 export async function createProfile(profile: Omit<UserProfile, 'id' | 'createdAt' | 'lastActiveAt'> & { id?: string }): Promise<UserProfile> {
-  const newProfile: UserProfile = {
-    ...profile,
-    id: profile.id || generateId(),
-    createdAt: Date.now(),
-    lastActiveAt: Date.now(),
-  };
-  const db = await getDB();
-  if (db) {
-    await db.put('profiles', newProfile);
-  } else {
-    const local = getLocalStorage();
-    local.profiles.push(newProfile);
-    setLocalStorage(local);
-  }
+  const newProfile: UserProfile = { ...profile, id: profile.id || generateId(), createdAt: Date.now(), lastActiveAt: Date.now() };
+  await safeDBOperation(async (db) => { await db.put('profiles', newProfile); }, undefined);
+  const local = getLocalStorage();
+  local.profiles.push(newProfile);
+  setLocalStorage(local);
   return newProfile;
 }
 
 export async function updateProfile(id: string, updates: Partial<UserProfile>): Promise<UserProfile | undefined> {
-  const db = await getDB();
   const profile = await getProfile(id);
   if (!profile) return undefined;
-
   const updated = { ...profile, ...updates, lastActiveAt: Date.now() };
-  if (db) {
-    await db.put('profiles', updated);
-  } else {
-    const local = getLocalStorage();
-    local.profiles = local.profiles.map(p => p.id === id ? updated : p);
-    setLocalStorage(local);
-  }
+  await safeDBOperation(async (db) => { await db.put('profiles', updated); }, undefined);
+  const local = getLocalStorage();
+  local.profiles = local.profiles.map(p => p.id === id ? updated : p);
+  setLocalStorage(local);
   return updated;
 }
 
 export async function deleteProfile(id: string): Promise<void> {
-  const db = await getDB();
-  if (db) {
+  await safeDBOperation(async (db) => {
     await db.delete('profiles', id);
-    // Cascade delete profile data
     const analyses = await db.getAllFromIndex('analyses', 'by-profile', id);
     for (const a of analyses) await db.delete('analyses', a.id);
     const wardrobe = await db.getAllFromIndex('wardrobe', 'by-profile', id);
     for (const w of wardrobe) await db.delete('wardrobe', w.id);
     const telemetry = await db.getAllFromIndex('telemetry', 'by-profile', id);
     for (const t of telemetry) await db.delete('telemetry', t.id);
-  } else {
-    const local = getLocalStorage();
-    local.profiles = local.profiles.filter(p => p.id !== id);
-    if (local.activeProfileId === id) local.activeProfileId = null;
-    setLocalStorage(local);
-  }
+  }, undefined);
+  const local = getLocalStorage();
+  local.profiles = local.profiles.filter(p => p.id !== id);
+  if (local.activeProfileId === id) local.activeProfileId = null;
+  setLocalStorage(local);
 }
 
 export async function getActiveProfile(): Promise<UserProfile | null> {
-  const db = await getDB();
-  if (db) {
+  return safeDBOperation(async (db) => {
     const pref = await db.get('preferences', 'global');
     if (pref?.activeProfileId) {
       const profile = await getProfile(pref.activeProfileId);
-      return profile ?? null;
+      if (profile) return profile;
     }
-    // Fallback to most recent
     const profiles = await getProfiles();
     return profiles[0] ?? null;
-  }
-  const local = getLocalStorage();
-  if (local.activeProfileId) {
-    return local.profiles.find(p => p.id === local.activeProfileId) ?? null;
-  }
-  return local.profiles[0] ?? null;
+  }, (() => {
+    const local = getLocalStorage();
+    if (local.activeProfileId) return local.profiles.find(p => p.id === local.activeProfileId) ?? null;
+    return local.profiles[0] ?? null;
+  })());
 }
 
 export async function setActiveProfile(id: string): Promise<void> {
-  const db = await getDB();
-  if (db) {
-    await db.put('preferences', { id: 'global', activeProfileId: id, schemaVersion: SCHEMA_VERSION });
-  } else {
-    const local = getLocalStorage();
-    local.activeProfileId = id;
-    setLocalStorage(local);
-  }
-  // Update lastActiveAt
+  await safeDBOperation(async (db) => { await db.put('preferences', { id: 'global', activeProfileId: id, schemaVersion: SCHEMA_VERSION }); }, undefined);
+  const local = getLocalStorage();
+  local.activeProfileId = id;
+  setLocalStorage(local);
   await updateProfile(id, { lastActiveAt: Date.now() });
 }
 
@@ -615,87 +665,55 @@ export async function ensureDemoProfiles(): Promise<void> {
   const existing = await getProfiles();
   if (existing.some(p => p.isDemo)) return;
 
-  // Create Aarav (Male Demo)
-  const aarav = await createProfile({
-    id: 'demo-aarav',
-    name: 'Aarav',
-    email: 'demo-aarav@deepcolor.app',
-    gender: 'male',
-    isDemo: true,
-    phoneVerified: true,
-    preferences: { theme: 'system', language: 'en', reduceMotion: false, autoSave: true, cameraEnabled: true },
-  });
-
-  // Create Ananya (Female Demo)
-  const ananya = await createProfile({
-    id: 'demo-ananya',
-    name: 'Ananya',
-    email: 'demo-ananya@deepcolor.app',
-    gender: 'female',
-    isDemo: true,
-    phoneVerified: true,
-    preferences: { theme: 'system', language: 'en', reduceMotion: false, autoSave: true, cameraEnabled: true },
-  });
-
-  // Set Aarav as default active
+  const aarav = await createProfile({ id: 'demo-aarav', name: 'Aarav', email: 'demo-aarav@deepcolor.app', gender: 'male', isDemo: true, phoneVerified: true, preferences: { theme: 'system', language: 'en', reduceMotion: false, autoSave: true, cameraEnabled: true } });
+  const ananya = await createProfile({ id: 'demo-ananya', name: 'Ananya', email: 'demo-ananya@deepcolor.app', gender: 'female', isDemo: true, phoneVerified: true, preferences: { theme: 'system', language: 'en', reduceMotion: false, autoSave: true, cameraEnabled: true } });
   await setActiveProfile(aarav.id);
 }
 
-// --- Analysis API (namespaced by profile) ---
+// ============================================================================
+// Analysis API
+// ============================================================================
+
 export async function saveAnalysis(analysis: AnalysisResult): Promise<void> {
-  const db = await getDB();
-  if (db) {
-    // Convert AnalysisResult to StoredAnalysis (add favorite, source)
-    const storedAnalysis: StoredAnalysis = {
-      ...analysis,
-      favorite: false,
-      source: 'pixel',
-    };
-    await db.put('analyses', storedAnalysis);
-  } else {
-    // Fallback: store in localStorage under profile key
-    const key = `deepcolor_analyses_${analysis.profileId}`;
-    try {
-      const raw = localStorage.getItem(key);
-      const arr: AnalysisResult[] = raw ? JSON.parse(raw) : [];
-      arr.unshift(analysis);
-      if (arr.length > 100) arr.length = 100;
-      localStorage.setItem(key, JSON.stringify(arr));
-    } catch (e) {
-      console.error('Analysis localStorage save failed:', e);
-    }
-  }
+  const storedAnalysis: StoredAnalysis = { ...analysis, favorite: false, source: 'pixel' };
+  await safeDBOperation(async (db) => { await db.put('analyses', storedAnalysis); }, undefined);
+  const key = `deepcolor_analyses_${analysis.profileId}`;
+  try {
+    const raw = localStorage.getItem(key);
+    const arr: AnalysisResult[] = raw ? JSON.parse(raw) : [];
+    arr.unshift(analysis);
+    if (arr.length > 100) arr.length = 100;
+    localStorage.setItem(key, JSON.stringify(arr));
+  } catch (e) { console.error('Analysis localStorage save failed:', e); }
 }
 
 export async function getAnalysis(id: string, profileId: string): Promise<AnalysisResult | undefined> {
-  const db = await getDB();
-  if (db) {
+  const dbResult = await safeDBOperation(async (db) => {
     const record = await db.get('analyses', id);
     return record && record.profileId === profileId ? normalizeAnalysis(record) : undefined;
-  }
+  }, undefined as AnalysisResult | undefined);
+  if (dbResult) return dbResult;
+
   const key = `deepcolor_analyses_${profileId}`;
   try {
     const raw = localStorage.getItem(key);
     const arr: AnalysisResult[] = raw ? JSON.parse(raw) : [];
     return arr.find(a => a.id === id);
-  } catch {
-    return undefined;
-  }
+  } catch { return undefined; }
 }
 
 export async function getAllAnalyses(profileId: string): Promise<AnalysisResult[]> {
-  const db = await getDB();
-  if (db) {
+  const dbResult = await safeDBOperation(async (db) => {
     const records = await db.getAllFromIndex('analyses', 'by-profile', profileId);
     return records.map(normalizeAnalysis).sort((a: AnalysisResult, b: AnalysisResult) => b.timestamp - a.timestamp);
-  }
+  }, [] as AnalysisResult[]);
+  if (dbResult.length > 0 || (await getDB())) return dbResult;
+
   const key = `deepcolor_analyses_${profileId}`;
   try {
     const raw = localStorage.getItem(key);
     return (raw ? JSON.parse(raw) : []).map(normalizeAnalysis).sort((a: AnalysisResult, b: AnalysisResult) => b.timestamp - a.timestamp);
-  } catch {
-    return [];
-  }
+  } catch { return []; }
 }
 
 export async function getRecentAnalyses(profileId: string, limit = 20): Promise<AnalysisResult[]> {
@@ -704,151 +722,115 @@ export async function getRecentAnalyses(profileId: string, limit = 20): Promise<
 }
 
 export async function deleteAnalysis(id: string, profileId: string): Promise<void> {
-  const db = await getDB();
-  if (db) {
+  await safeDBOperation(async (db) => {
     const record = await db.get('analyses', id);
     if (record && record.profileId === profileId) await db.delete('analyses', id);
-  } else {
-    const key = `deepcolor_analyses_${profileId}`;
-    try {
-      const raw = localStorage.getItem(key);
-      const arr: AnalysisResult[] = raw ? JSON.parse(raw) : [];
-      const filtered = arr.filter(a => a.id !== id);
-      localStorage.setItem(key, JSON.stringify(filtered));
-    } catch (e) {
-      console.error('Analysis delete failed:', e);
-    }
-  }
+  }, undefined);
+  const key = `deepcolor_analyses_${profileId}`;
+  try {
+    const raw = localStorage.getItem(key);
+    const arr: AnalysisResult[] = raw ? JSON.parse(raw) : [];
+    localStorage.setItem(key, JSON.stringify(arr.filter(a => a.id !== id)));
+  } catch (e) { console.error('Analysis delete failed:', e); }
 }
 
 export async function clearAllAnalyses(profileId: string): Promise<void> {
-  const db = await getDB();
-  if (db) {
+  await safeDBOperation(async (db) => {
     const records = await db.getAllFromIndex('analyses', 'by-profile', profileId);
     for (const r of records) await db.delete('analyses', r.id);
-  } else {
-    localStorage.removeItem(`deepcolor_analyses_${profileId}`);
-  }
+  }, undefined);
+  localStorage.removeItem(`deepcolor_analyses_${profileId}`);
 }
 
-// --- Wardrobe API (namespaced by profile) ---
+// ============================================================================
+// Wardrobe API
+// ============================================================================
+
 export async function saveWardrobeItem(item: GarmentItem, profileId: string): Promise<void> {
-  const db = await getDB();
   const itemWithProfile = { ...item, profileId } as GarmentItem & { profileId: string };
-  if (db) {
-    await db.put('wardrobe', itemWithProfile);
-  } else {
-    const key = `deepcolor_wardrobe_${profileId}`;
-    try {
-      const raw = localStorage.getItem(key);
-      const arr: (GarmentItem & { profileId: string })[] = raw ? JSON.parse(raw) : [];
-      const idx = arr.findIndex(i => i.id === item.id);
-      if (idx >= 0) arr[idx] = itemWithProfile;
-      else arr.unshift(itemWithProfile);
-      localStorage.setItem(key, JSON.stringify(arr));
-    } catch (e) {
-      console.error('Wardrobe localStorage save failed:', e);
-    }
-  }
+  await safeDBOperation(async (db) => { await db.put('wardrobe', itemWithProfile); }, undefined);
+  const key = `deepcolor_wardrobe_${profileId}`;
+  try {
+    const raw = localStorage.getItem(key);
+    const arr: (GarmentItem & { profileId: string })[] = raw ? JSON.parse(raw) : [];
+    const idx = arr.findIndex(i => i.id === item.id);
+    if (idx >= 0) arr[idx] = itemWithProfile; else arr.unshift(itemWithProfile);
+    localStorage.setItem(key, JSON.stringify(arr));
+  } catch (e) { console.error('Wardrobe localStorage save failed:', e); }
 }
 
 export async function getWardrobeItems(profileId: string): Promise<GarmentItem[]> {
-  const db = await getDB();
-  if (db) {
+  const dbResult = await safeDBOperation(async (db) => {
     const records = await db.getAllFromIndex('wardrobe', 'by-profile', profileId);
-    return records.map(r => ({
-      ...r,
-      metadata: r.metadata || { width: 0, height: 0, fileSize: 0, extractedColors: [] },
-    })) as unknown as GarmentItem[];
-  }
+    return records.map(r => ({ ...r, metadata: r.metadata || { width: 0, height: 0, fileSize: 0, extractedColors: [] } })) as unknown as GarmentItem[];
+  }, [] as GarmentItem[]);
+  if (dbResult.length > 0 || (await getDB())) return dbResult;
+
   const key = `deepcolor_wardrobe_${profileId}`;
   try {
     const raw = localStorage.getItem(key);
     return (raw ? JSON.parse(raw) : []) as GarmentItem[];
-  } catch {
-    return [];
-  }
+  } catch { return []; }
 }
 
 export async function getWardrobeItem(id: string, profileId: string): Promise<GarmentItem | undefined> {
-  const db = await getDB();
-  if (db) {
+  const dbResult = await safeDBOperation(async (db) => {
     const record = await db.get('wardrobe', id);
-    if (record && record.profileId === profileId) {
-      return {
-        ...record,
-        metadata: record.metadata || { width: 0, height: 0, fileSize: 0, extractedColors: [] },
-      } as GarmentItem;
-    }
+    if (record && record.profileId === profileId) return { ...record, metadata: record.metadata || { width: 0, height: 0, fileSize: 0, extractedColors: [] } } as GarmentItem;
     return undefined;
-  }
+  }, undefined as GarmentItem | undefined);
+  if (dbResult) return dbResult;
+
   const key = `deepcolor_wardrobe_${profileId}`;
   try {
     const raw = localStorage.getItem(key);
     const arr: (GarmentItem & { profileId: string })[] = raw ? JSON.parse(raw) : [];
     return arr.find(i => i.id === id);
-  } catch {
-    return undefined;
-  }
+  } catch { return undefined; }
 }
 
 export async function deleteWardrobeItem(id: string, profileId: string): Promise<void> {
-  const db = await getDB();
-  if (db) {
+  await safeDBOperation(async (db) => {
     const record = await db.get('wardrobe', id);
     if (record && record.profileId === profileId) {
-      // Revoke blob URL
-      if (record.imageDataUrl?.startsWith('blob:')) {
-        URL.revokeObjectURL(record.imageDataUrl);
-      }
+      if (record.imageDataUrl?.startsWith('blob:')) URL.revokeObjectURL(record.imageDataUrl);
       await db.delete('wardrobe', id);
     }
-  } else {
-    const key = `deepcolor_wardrobe_${profileId}`;
-    try {
-      const raw = localStorage.getItem(key);
-      const arr: (GarmentItem & { profileId: string })[] = raw ? JSON.parse(raw) : [];
-      const item = arr.find(i => i.id === id);
-      if (item?.imageDataUrl?.startsWith('blob:')) URL.revokeObjectURL(item.imageDataUrl);
-      localStorage.setItem(key, JSON.stringify(arr.filter(i => i.id !== id)));
-    } catch (e) {
-      console.error('Wardrobe delete failed:', e);
-    }
-  }
+  }, undefined);
+  const key = `deepcolor_wardrobe_${profileId}`;
+  try {
+    const raw = localStorage.getItem(key);
+    const arr: (GarmentItem & { profileId: string })[] = raw ? JSON.parse(raw) : [];
+    const item = arr.find(i => i.id === id);
+    if (item?.imageDataUrl?.startsWith('blob:')) URL.revokeObjectURL(item.imageDataUrl);
+    localStorage.setItem(key, JSON.stringify(arr.filter(i => i.id !== id)));
+  } catch (e) { console.error('Wardrobe delete failed:', e); }
 }
 
 export async function clearWardrobe(profileId: string): Promise<void> {
-  const db = await getDB();
-  if (db) {
+  await safeDBOperation(async (db) => {
     const records = await db.getAllFromIndex('wardrobe', 'by-profile', profileId);
-    for (const r of records) {
-      if (r.imageDataUrl?.startsWith('blob:')) URL.revokeObjectURL(r.imageDataUrl);
-      await db.delete('wardrobe', r.id);
-    }
-  } else {
-    const key = `deepcolor_wardrobe_${profileId}`;
-    try {
-      const raw = localStorage.getItem(key);
-      const arr: (GarmentItem & { profileId: string })[] = raw ? JSON.parse(raw) : [];
-      for (const r of arr) if (r.imageDataUrl?.startsWith('blob:')) URL.revokeObjectURL(r.imageDataUrl);
-      localStorage.removeItem(key);
-    } catch (e) {
-      console.error('Wardrobe clear failed:', e);
-    }
-  }
+    for (const r of records) { if (r.imageDataUrl?.startsWith('blob:')) URL.revokeObjectURL(r.imageDataUrl); await db.delete('wardrobe', r.id); }
+  }, undefined);
+  const key = `deepcolor_wardrobe_${profileId}`;
+  try {
+    const raw = localStorage.getItem(key);
+    const arr: (GarmentItem & { profileId: string })[] = raw ? JSON.parse(raw) : [];
+    for (const r of arr) if (r.imageDataUrl?.startsWith('blob:')) URL.revokeObjectURL(r.imageDataUrl);
+    localStorage.removeItem(key);
+  } catch (e) { console.error('Wardrobe clear failed:', e); }
 }
 
-// --- Telemetry API ---
+// ============================================================================
+// Telemetry API
+// ============================================================================
+
 export async function saveTelemetry(data: TelemetryData): Promise<void> {
-  const db = await getDB();
-  if (db) {
-    // id is auto-incremented, so we don't include it
-    // Also ensure timestamp is set (data already has it, but ensure it's current)
+  await safeDBOperation(async (db) => {
     const entry = { ...data, timestamp: Date.now() };
-    // Omit id since it's auto-incremented - cast through unknown to satisfy type checker
     const { id, ...entryWithoutId } = entry as Record<string, unknown> & { id?: number };
     await db.add('telemetry', entryWithoutId as unknown as StoredTelemetry);
-  }
+  }, undefined);
 }
 
 export async function getTelemetryStats(profileId: string): Promise<{
@@ -858,62 +840,42 @@ export async function getTelemetryStats(profileId: string): Promise<{
   bySkinDepth: Record<SkinDepth, number>;
   byBackend: Record<'webgpu' | 'wasm' | 'demo', number>;
 }> {
-  const db = await getDB();
-  if (db) {
+  return safeDBOperation(async (db) => {
     const all = await db.getAllFromIndex('telemetry', 'by-profile', profileId);
     const bySkinDepth: Record<SkinDepth, number> = { ivory: 0, sand: 0, honey: 0, caramel: 0, espresso: 0 };
     const byBackend: Record<'webgpu' | 'wasm' | 'demo', number> = { webgpu: 0, wasm: 0, demo: 0 };
-    let totalInferenceTime = 0;
-    let totalConfidence = 0;
-
-    for (const entry of all) {
-      bySkinDepth[entry.skinDepth]++;
-      byBackend[entry.computeBackend]++;
-      totalInferenceTime += entry.inferenceTime;
-      totalConfidence += entry.confidence;
-    }
-
-    return {
-      totalAnalyses: all.length,
-      avgInferenceTime: all.length ? totalInferenceTime / all.length : 0,
-      avgConfidence: all.length ? totalConfidence / all.length : 0,
-      bySkinDepth,
-      byBackend,
-    };
-  }
-  return { totalAnalyses: 0, avgInferenceTime: 0, avgConfidence: 0, bySkinDepth: { ivory: 0, sand: 0, honey: 0, caramel: 0, espresso: 0 }, byBackend: { webgpu: 0, wasm: 0, demo: 0 } };
+    let totalInferenceTime = 0, totalConfidence = 0;
+    for (const entry of all) { bySkinDepth[entry.skinDepth]++; byBackend[entry.computeBackend]++; totalInferenceTime += entry.inferenceTime; totalConfidence += entry.confidence; }
+    return { totalAnalyses: all.length, avgInferenceTime: all.length ? totalInferenceTime / all.length : 0, avgConfidence: all.length ? totalConfidence / all.length : 0, bySkinDepth, byBackend };
+  }, { totalAnalyses: 0, avgInferenceTime: 0, avgConfidence: 0, bySkinDepth: { ivory: 0, sand: 0, honey: 0, caramel: 0, espresso: 0 }, byBackend: { webgpu: 0, wasm: 0, demo: 0 } });
 }
 
-// --- Export/Delete All Data ---
+// ============================================================================
+// Export/Delete All Data
+// ============================================================================
+
 export async function exportAllData(profileId: string): Promise<{
   profile: UserProfile | undefined;
   analyses: AnalysisResult[];
   wardrobe: GarmentItem[];
   telemetry: Awaited<ReturnType<typeof getTelemetryStats>>;
 }> {
-  const [profile, analyses, wardrobe, telemetry] = await Promise.all([
-    getProfile(profileId),
-    getAllAnalyses(profileId),
-    getWardrobeItems(profileId),
-    getTelemetryStats(profileId),
-  ]);
+  const [profile, analyses, wardrobe, telemetry] = await Promise.all([getProfile(profileId), getAllAnalyses(profileId), getWardrobeItems(profileId), getTelemetryStats(profileId)]);
   return { profile, analyses, wardrobe, telemetry };
 }
 
 export async function deleteAllData(profileId: string): Promise<void> {
-  await Promise.all([
-    clearAllAnalyses(profileId),
-    clearWardrobe(profileId),
-    deleteProfile(profileId),
-  ]);
+  await Promise.all([clearAllAnalyses(profileId), clearWardrobe(profileId), deleteProfile(profileId)]);
 }
 
-// --- Initialize ---
+// ============================================================================
+// Initialize
+// ============================================================================
+
 export async function initializeStorage(): Promise<void> {
   const db = await getDB();
   await migrateLegacyData(db);
   await ensureDemoProfiles();
 }
 
-// Re-export demo wardrobes from constants for test compatibility
 export { DEMO_AARAV_WARDROBE, DEMO_ANANYA_WARDROBE } from '@/lib/constants';

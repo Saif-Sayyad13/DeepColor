@@ -1,0 +1,18 @@
+# DeepColor - AI Fashion Stylist & Wardrobe Color Matching
+# https://deepcolor.app
+
+User-agent: *
+Allow: /
+
+# Sitemaps
+Sitemap: https://deepcolor.app/sitemap.xml
+
+# Crawl-delay for respectful crawling
+Crawl-delay: 10
+
+# Disallow private/admin routes
+Disallow: /admin/
+Disallow: /api/
+Disallow: /app/
+Disallow: /_next/
+Disallow: /static/

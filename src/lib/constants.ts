@@ -668,6 +668,73 @@ export const CATALOG_ITEMS: CatalogItem[] = [
   { id: 'cat-foot-8', name: 'Black Chelsea Boots', category: 'footwear', gender: ['male', 'female', 'unisex'], hex: '#1A1A1A', priceRangeINR: { min: 3000, max: 8000 }, tags: ['edgy', 'boots', 'leather'] },
 ];
 
+// Skin Tone Color Palettes (for SEO pages)
+export const SKIN_TONE_PALETTES: Record<string, { glow: string[]; avoid: string[]; primary: string[]; secondary: string[]; neutrals: string[] }> = {
+  'depth-ivory': {
+    glow: ['#FFFFFF', '#F5F5DC', '#E8E8D0', '#A8D0E6', '#F59E0B', '#1E3A5F', '#6B8E23', '#C68958'],
+    avoid: ['#1A1A1A', '#0F5132', '#6F1D1B', '#4A6FA5', '#8B4513'],
+    primary: ['#1E3A5F', '#A8D0E6', '#F5F5DC'],
+    secondary: ['#6B8E23', '#F59E0B', '#C68958'],
+    neutrals: ['#FFFFFF', '#F5F5DC', '#E8E8D0', '#1E293B'],
+  },
+  'depth-sand': {
+    glow: ['#F4E4BC', '#DCC896', '#C68958', '#A8D0E6', '#6B8E23', '#F5F5DC', '#800020', '#22C55E'],
+    avoid: ['#1A1A1A', '#0F5132', '#6F1D1B', '#EC4899', '#3B82F6'],
+    primary: ['#C68958', '#F4E4BC', '#DCC896'],
+    secondary: ['#6B8E23', '#A8D0E6', '#800020'],
+    neutrals: ['#F5F5DC', '#F4E4BC', '#DCC896', '#1E293B'],
+  },
+  'depth-honey': {
+    glow: ['#E8B45B', '#D4A047', '#6B8E23', '#C68958', '#F59E0B', '#FFFFFF', '#1E3A5F', '#0F5132'],
+    avoid: ['#1A1A1A', '#3B82F6', '#EC4899', '#8B4513', '#4A6FA5'],
+    primary: ['#E8B45B', '#6B8E23', '#F59E0B'],
+    secondary: ['#C68958', '#FFFFFF', '#1E3A5F'],
+    neutrals: ['#F5F5DC', '#F4E4BC', '#DCC896', '#1E293B'],
+  },
+  'depth-caramel': {
+    glow: ['#C68958', '#B07648', '#0F5132', '#800020', '#F59E0B', '#FFFFFF', '#22C55E', '#1E3A5F'],
+    avoid: ['#F5F5DC', '#A8D0E6', '#3B82F6', '#EC4899', '#FFFFFF'],
+    primary: ['#C68958', '#0F5132', '#F59E0B'],
+    secondary: ['#800020', '#FFFFFF', '#1E3A5F'],
+    neutrals: ['#F4E4BC', '#DCC896', '#C68958', '#1A1A1A'],
+  },
+  'depth-espresso': {
+    glow: ['#5D3A2B', '#4A2E23', '#F59E0B', '#FFFFFF', '#6B8E23', '#C68958', '#F5F5DC', '#800020'],
+    avoid: ['#A8D0E6', '#3B82F6', '#EC4899', '#F5F5DC', '#A8D0E6'],
+    primary: ['#5D3A2B', '#F59E0B', '#FFFFFF'],
+    secondary: ['#6B8E23', '#C68958', '#F5F5DC'],
+    neutrals: ['#4A2E23', '#5D3A2B', '#C68958', '#F5F5DC'],
+  },
+  'undertone-cool': {
+    glow: ['#1E3A5F', '#6366F1', '#A8D0E6', '#FFFFFF', '#800020', '#0F5132', '#50C878', '#F5F5DC'],
+    avoid: ['#F59E0B', '#F97316', '#F4E4BC', '#DCC896', '#C68958'],
+    primary: ['#1E3A5F', '#6366F1', '#FFFFFF'],
+    secondary: ['#A8D0E6', '#800020', '#0F5132'],
+    neutrals: ['#FFFFFF', '#F5F5DC', '#1E293B', '#1A1A1A'],
+  },
+  'undertone-warm': {
+    glow: ['#F59E0B', '#F97316', '#C68958', '#E8B45B', '#FFFFFF', '#6B8E23', '#800020', '#F5F5DC'],
+    avoid: ['#6366F1', '#3B82F6', '#A8D0E6', '#0F5132', '#50C878'],
+    primary: ['#F59E0B', '#C68958', '#FFFFFF'],
+    secondary: ['#E8B45B', '#6B8E23', '#F5F5DC'],
+    neutrals: ['#F5F5DC', '#F4E4BC', '#DCC896', '#1A1A1A'],
+  },
+  'undertone-neutral': {
+    glow: ['#6B8E23', '#84CC16', '#F5F5DC', '#FFFFFF', '#1E3A5F', '#F59E0B', '#A8D0E6', '#C68958'],
+    avoid: ['#EC4899', '#F97316', '#6366F1', '#0F5132', '#8B4513'],
+    primary: ['#6B8E23', '#84CC16', '#FFFFFF'],
+    secondary: ['#F5F5DC', '#1E3A5F', '#F59E0B'],
+    neutrals: ['#FFFFFF', '#F5F5DC', '#1E293B', '#F4E4BC'],
+  },
+  'undertone-olive': {
+    glow: ['#65A30D', '#6B8E23', '#C68958', '#F59E0B', '#FFFFFF', '#1E3A5F', '#F5F5DC', '#800020'],
+    avoid: ['#EC4899', '#F97316', '#6366F1', '#A8D0E6', '#50C878'],
+    primary: ['#65A30D', '#6B8E23', '#FFFFFF'],
+    secondary: ['#C68958', '#F5F5DC', '#1E3A5F'],
+    neutrals: ['#F5F5DC', '#F4E4BC', '#DCC896', '#1A1A1A'],
+  },
+};
+
 // PWA
 export const PWA_CONFIG = {
   name: 'DeepColor',
