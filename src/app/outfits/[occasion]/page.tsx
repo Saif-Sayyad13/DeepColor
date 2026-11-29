@@ -59,7 +59,7 @@ export default async function OccasionOutfitPage({ params }: PageProps) {
               <span className="text-xl font-semibold text-fg">DeepColor</span>
             </a>
             <div className="flex items-center gap-3">
-              <a href="/app?demo=male" className="hidden sm:inline-flex items-center gap-2 px-4 py-2 rounded-md text-sm font-medium bg-brand text-brand-fg hover:bg-brand-hover transition-colors">
+              <a href="/app/male" className="hidden sm:inline-flex items-center gap-2 px-4 py-2 rounded-md text-sm font-medium bg-brand text-brand-fg hover:bg-brand-hover transition-colors">
                 <Sparkles className="w-4 h-4" />
                 Launch App
               </a>
@@ -95,7 +95,7 @@ export default async function OccasionOutfitPage({ params }: PageProps) {
               </h1>
               <p className="text-lg text-fg-muted max-w-2xl mx-auto">{description}</p>
               <div className="flex flex-wrap items-center justify-center gap-4">
-                <a href="/app?demo=male&tab=occasion" className="inline-flex items-center gap-2 px-6 py-3 rounded-lg bg-brand text-brand-fg hover:bg-brand-hover transition-colors font-medium">
+                <a href="/app/male?tab=occasion" className="inline-flex items-center gap-2 px-6 py-3 rounded-lg bg-brand text-brand-fg hover:bg-brand-hover transition-colors font-medium">
                   <Sparkles className="w-5 h-5" />
                   Generate My Outfits
                 </a>
@@ -122,7 +122,7 @@ export default async function OccasionOutfitPage({ params }: PageProps) {
             <div className="max-w-2xl mx-auto p-8 sm:p-12 rounded-2xl bg-brand text-brand-fg">
               <h3 className="text-2xl sm:text-3xl font-bold mb-4">Generate Your Personal {label} Outfits</h3>
               <p className="text-brand-fg/80 mb-6">Upload your wardrobe, get your skin tone analyzed, and let DeepColor generate the perfect outfits for {label.toLowerCase()} — ranked by harmony score and filtered for your unique coloring.</p>
-              <a href="/app?demo=male&tab=occasion" className="inline-flex items-center gap-2 px-8 py-4 rounded-lg bg-brand-fg text-brand hover:bg-brand-fg/90 transition-colors font-semibold text-lg">
+              <a href="/app/male?tab=occasion" className="inline-flex items-center gap-2 px-8 py-4 rounded-lg bg-brand-fg text-brand hover:bg-brand-fg/90 transition-colors font-semibold text-lg">
                 <Sparkles className="w-6 h-6" />
                 Generate Outfits Now
               </a>
