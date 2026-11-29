@@ -20,6 +20,8 @@ export function CommandPalette({
   customItems = [],
   customShortcuts = [],
 }: CommandPaletteProps) {
+  if (!isOpen) return null;
+
   const [query, setQuery] = React.useState('');
   const [selectedIndex, setSelectedIndex] = React.useState(0);
   const itemsRef = React.useRef<HTMLDivElement>(null);
