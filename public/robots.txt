@@ -13,6 +13,5 @@ Crawl-delay: 10
 # Disallow private/admin routes
 Disallow: /admin/
 Disallow: /api/
-Disallow: /app/
 Disallow: /_next/
 Disallow: /static/

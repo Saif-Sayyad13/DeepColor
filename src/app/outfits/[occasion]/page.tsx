@@ -1,4 +1,5 @@
 import { Metadata } from 'next';
+import Link from 'next/link';
 import { ChevronRight, Calendar, Shirt, Sparkles } from 'lucide-react';
 import { OCCASIONS, Occasion } from '@/types';
 import { OccasionOutfitClient } from './OccasionOutfitClient';
@@ -52,17 +53,17 @@ export default async function OccasionOutfitPage({ params }: PageProps) {
       <header className="fixed top-0 left-0 right-0 z-50 bg-canvas-elevated/80 backdrop-blur-sm border-b border-border">
         <nav className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8" aria-label="Main navigation">
           <div className="flex items-center justify-between h-16">
-            <a href="/" className="flex items-center gap-2" aria-label="DeepColor Home">
+            <Link href="/" className="flex items-center gap-2" aria-label="DeepColor Home">
               <div className="w-8 h-8 rounded-lg bg-brand flex items-center justify-center">
                 <Sparkles className="w-5 h-5 text-brand-fg" />
               </div>
               <span className="text-xl font-semibold text-fg">DeepColor</span>
-            </a>
+            </Link>
             <div className="flex items-center gap-3">
-              <a href="/app/male" className="hidden sm:inline-flex items-center gap-2 px-4 py-2 rounded-md text-sm font-medium bg-brand text-brand-fg hover:bg-brand-hover transition-colors">
+              <Link href="/app/male" className="hidden sm:inline-flex items-center gap-2 px-4 py-2 rounded-md text-sm font-medium bg-brand text-brand-fg hover:bg-brand-hover transition-colors">
                 <Sparkles className="w-4 h-4" />
                 Launch App
-              </a>
+              </Link>
             </div>
           </div>
         </nav>
@@ -73,11 +74,11 @@ export default async function OccasionOutfitPage({ params }: PageProps) {
           {/* Breadcrumb */}
           <nav className="mb-8" aria-label="Breadcrumb">
             <ol className="flex items-center gap-2 text-sm text-fg-muted">
-              <li><a href="/" className="hover:text-brand transition-colors">Home</a></li>
+              <li><Link href="/" className="hover:text-brand transition-colors">Home</Link></li>
               <li><ChevronRight className="w-4 h-4" /></li>
-              <li><a href="#features" className="hover:text-brand transition-colors">Features</a></li>
+              <li><Link href="#features" className="hover:text-brand transition-colors">Features</Link></li>
               <li><ChevronRight className="w-4 h-4" /></li>
-              <li><a href="/app?demo=male" className="hover:text-brand transition-colors">Occasion Outfits</a></li>
+              <li><Link href="/app/male" className="hover:text-brand transition-colors">Occasion Outfits</Link></li>
               <li><ChevronRight className="w-4 h-4" /></li>
               <li aria-current="page" className="text-fg font-medium">{label}</li>
             </ol>
@@ -95,14 +96,14 @@ export default async function OccasionOutfitPage({ params }: PageProps) {
               </h1>
               <p className="text-lg text-fg-muted max-w-2xl mx-auto">{description}</p>
               <div className="flex flex-wrap items-center justify-center gap-4">
-                <a href="/app/male?tab=occasion" className="inline-flex items-center gap-2 px-6 py-3 rounded-lg bg-brand text-brand-fg hover:bg-brand-hover transition-colors font-medium">
+                <Link href="/app/male?tab=occasion" className="inline-flex items-center gap-2 px-6 py-3 rounded-lg bg-brand text-brand-fg hover:bg-brand-hover transition-colors font-medium">
                   <Sparkles className="w-5 h-5" />
                   Generate My Outfits
-                </a>
-                <a href="#styling-tips" className="inline-flex items-center gap-2 px-6 py-3 rounded-lg bg-canvas-elevated text-fg border border-border hover:bg-canvas-sunken transition-colors font-medium">
+                </Link>
+                <Link href="#styling-tips" className="inline-flex items-center gap-2 px-6 py-3 rounded-lg bg-canvas-elevated text-fg border border-border hover:bg-canvas-sunken transition-colors font-medium">
                   View Styling Tips
                   <ChevronRight className="w-4 h-4" />
-                </a>
+                </Link>
               </div>
             </div>
           </section>
@@ -122,10 +123,10 @@ export default async function OccasionOutfitPage({ params }: PageProps) {
             <div className="max-w-2xl mx-auto p-8 sm:p-12 rounded-2xl bg-brand text-brand-fg">
               <h3 className="text-2xl sm:text-3xl font-bold mb-4">Generate Your Personal {label} Outfits</h3>
               <p className="text-brand-fg/80 mb-6">Upload your wardrobe, get your skin tone analyzed, and let DeepColor generate the perfect outfits for {label.toLowerCase()} — ranked by harmony score and filtered for your unique coloring.</p>
-              <a href="/app/male?tab=occasion" className="inline-flex items-center gap-2 px-8 py-4 rounded-lg bg-brand-fg text-brand hover:bg-brand-fg/90 transition-colors font-semibold text-lg">
+              <Link href="/app/male?tab=occasion" className="inline-flex items-center gap-2 px-8 py-4 rounded-lg bg-brand-fg text-brand hover:bg-brand-fg/90 transition-colors font-semibold text-lg">
                 <Sparkles className="w-6 h-6" />
                 Generate Outfits Now
-              </a>
+              </Link>
             </div>
           </section>
 
@@ -137,7 +138,7 @@ export default async function OccasionOutfitPage({ params }: PageProps) {
                 .filter(([key]) => key !== occasion)
                 .slice(0, 8)
                 .map(([key, label]) => (
-                  <a
+                  <Link
                     key={key}
                     href={`/outfits/${key}`}
                     className="p-6 rounded-xl bg-canvas-elevated border border-border hover:border-brand hover:shadow-lg transition-all group text-center"
@@ -146,7 +147,7 @@ export default async function OccasionOutfitPage({ params }: PageProps) {
                       <Calendar className="w-6 h-6 text-brand" />
                     </div>
                     <h3 className="text-lg font-semibold text-fg">{label}</h3>
-                  </a>
+                  </Link>
                 ))}
             </div>
           </section>
