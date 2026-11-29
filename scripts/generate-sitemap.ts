@@ -10,6 +10,9 @@ const staticRoutes = [
   '/about',
   '/privacy',
   '/terms',
+  '/app/',
+  '/app/male/',
+  '/app/female/',
 ];
 
 const skinTones = [
@@ -85,7 +88,6 @@ Crawl-delay: 10
 # Disallow private/admin routes
 Disallow: /admin/
 Disallow: /api/
-Disallow: /app/
 Disallow: /_next/
 Disallow: /static/
 `;
