@@ -15,6 +15,12 @@ const nextConfig = {
       sharp: false,
     },
   },
+  // Exclude large WASM file from output tracing (for both webpack and turbopack)
+  outputFileTracingExcludes: {
+    '*': [
+      '**/ort-wasm-simd-threaded.jsep*.wasm',
+    ],
+  },
 };
 
 module.exports = nextConfig;
