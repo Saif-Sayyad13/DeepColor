@@ -96,8 +96,44 @@ export async function resolveToDrawable(
 
 async function checkModelExists(): Promise<boolean> {
   try {
-    const response = await fetch(MODEL_CONFIG.modelPath, { method: 'HEAD', cache: 'no-cache' });
-    return response.ok;
+    // Use Range request to check file size without downloading entire file
+    const response = await fetch(MODEL_CONFIG.modelPath, {
+      method: 'GET',
+      headers: { 'Range': 'bytes=0-1023' }, // First 1KB
+      cache: 'no-cache'
+    });
+    if (!response.ok && response.status !== 206) return false;
+
+    // Check if it's a real ONNX file by reading first few bytes
+    // Real ONNX files start with "ONNX" magic bytes or have protobuf structure
+    const buffer = await response.arrayBuffer();
+    const bytes = new Uint8Array(buffer);
+
+    // Check for placeholder text (starts with "# Placeholder")
+    const text = new TextDecoder().decode(bytes.slice(0, Math.min(50, bytes.length)));
+    if (text.trim().startsWith('# Placeholder') || text.trim().startsWith('#')) {
+      console.warn('ONNX model is a placeholder file, using pixel-based analysis');
+      return false;
+    }
+
+    // Check minimum size for a real model (at least 50KB)
+    const contentLength = response.headers.get('content-length');
+    if (contentLength) {
+      const size = parseInt(contentLength, 10);
+      if (size < 50000) {
+        console.warn('ONNX model file too small:', size, 'bytes');
+        return false;
+      }
+    }
+
+    // Also verify content-type
+    const contentType = response.headers.get('content-type');
+    if (contentType && !contentType.includes('octet-stream') && !contentType.includes('onnx')) {
+      console.warn('ONNX model has unexpected content-type:', contentType);
+      return false;
+    }
+
+    return true;
   } catch {
     return false;
   }
@@ -108,6 +144,11 @@ async function getOnnxRuntime() {
     throw new Error('ONNX Runtime can only run in browser');
   }
   const ort = await import('onnxruntime-web');
+
+  // Configure to use smaller WASM file (non-jsep version, 14.2MB vs 28.2MB)
+  // This must be done before creating any InferenceSession
+  ort.env.wasm.wasmPaths = 'https://cdn.jsdelivr.net/npm/onnxruntime-web@1.31.1/dist/';
+
   return ort;
 }
 
