@@ -9,6 +9,7 @@ import type {
   GarmentItem,
   GarmentCategory,
   TelemetryData,
+  Gender,
 } from '@/types';
 
 const DB_NAME = 'DeepColor';
@@ -27,28 +28,56 @@ export function normalizeSkinDepth(record: Record<string, unknown>): SkinDepth {
   return validDepths.includes(normalized as SkinDepth) ? normalized as SkinDepth : 'honey';
 }
 
-export function normalizeAnalysis(record: Record<string, unknown>): AnalysisResult {
-  const skinDepth = normalizeSkinDepth(record);
-  return { ...record, skinDepth, profileId: record.profileId || 'legacy' } as AnalysisResult;
+export function normalizeAnalysis(record: Record<string, unknown> | StoredAnalysis): AnalysisResult {
+  const r = record as Record<string, unknown>;
+  const skinDepth = normalizeSkinDepth(r);
+  // Omit stored-only fields (favorite, source) and ensure all required AnalysisResult fields exist
+  const { favorite, source, ...rest } = r as Record<string, unknown> & { favorite?: boolean; source?: string };
+  return {
+    ...rest,
+    skinDepth,
+    profileId: (r.profileId as string) || 'legacy',
+    metadata: r.metadata || {
+      processingTime: 0,
+      modelVersion: 'unknown',
+      faceDetected: false,
+      boundingBox: null,
+      imageWidth: 0,
+      imageHeight: 0,
+      computeBackend: 'demo' as const,
+    },
+    palette: r.palette || { primary: [], secondary: [], neutrals: [], glow: [], avoid: [], all: [] },
+    allScores: r.allScores || {
+      depth: {} as Record<SkinDepth, number>,
+      undertone: {} as Record<Undertone, number>,
+      contrast: {} as Record<ContrastLevel, number>,
+    },
+    confidence: Number(r.confidence) || 0,
+    undertone: (r.undertone as Undertone) || 'neutral',
+    contrastLevel: (r.contrastLevel as ContrastLevel) || 'medium',
+    id: String(r.id || generateId()),
+    timestamp: Number(r.timestamp) || Date.now(),
+  } as AnalysisResult;
 }
 
-export function normalizeProfile(record: Record<string, unknown>): UserProfile {
+export function normalizeProfile(record: Record<string, unknown> | StoredProfile): UserProfile {
+  const prefs = (record as Record<string, unknown>).preferences as Record<string, unknown> | undefined;
   return {
-    id: record.id || generateId(),
-    name: record.name || 'User',
-    email: record.email || '',
-    phone: record.phone,
-    phoneVerified: record.phoneVerified || false,
-    gender: record.gender || 'unisex',
-    isDemo: record.isDemo || false,
-    createdAt: record.createdAt || Date.now(),
-    lastActiveAt: record.lastActiveAt || Date.now(),
+    id: String((record as Record<string, unknown>).id || generateId()),
+    name: String((record as Record<string, unknown>).name || 'User'),
+    email: String((record as Record<string, unknown>).email || ''),
+    phone: (record as Record<string, unknown>).phone ? String((record as Record<string, unknown>).phone) : undefined,
+    phoneVerified: Boolean((record as Record<string, unknown>).phoneVerified),
+    gender: ((record as Record<string, unknown>).gender as Gender) || 'unisex',
+    isDemo: Boolean((record as Record<string, unknown>).isDemo),
+    createdAt: Number((record as Record<string, unknown>).createdAt) || Date.now(),
+    lastActiveAt: Number((record as Record<string, unknown>).lastActiveAt) || Date.now(),
     preferences: {
-      theme: record.preferences?.theme || 'system',
-      language: record.preferences?.language || 'en',
-      reduceMotion: record.preferences?.reduceMotion || false,
-      autoSave: record.preferences?.autoSave !== false,
-      cameraEnabled: record.preferences?.cameraEnabled !== false,
+      theme: (prefs?.theme as 'light' | 'dark' | 'system') || 'system',
+      language: (prefs?.language as 'en' | 'hi' | 'hinglish') || 'en',
+      reduceMotion: Boolean(prefs?.reduceMotion),
+      autoSave: prefs?.autoSave !== false,
+      cameraEnabled: prefs?.cameraEnabled !== false,
     },
   };
 }
@@ -152,9 +181,10 @@ interface StoredProfile {
   name: string;
   email: string;
   phone?: string;
-  phoneVerified: boolean;
+  phoneVerified?: boolean;
   gender: 'male' | 'female' | 'unisex';
   isDemo: boolean;
+  imageDataUrl?: string;
   createdAt: number;
   lastActiveAt: number;
   preferences: {
@@ -190,25 +220,61 @@ interface StoredAnalysis {
   favorite: boolean;
   source: 'pixel' | 'onnx';
   imageData?: string;
+  metadata?: {
+    processingTime: number;
+    modelVersion: string;
+    faceDetected: boolean;
+    boundingBox: { x: number; y: number; width: number; height: number } | null;
+    imageWidth: number;
+    imageHeight: number;
+    computeBackend: 'webgpu' | 'wasm' | 'demo';
+    wbGains?: { r: number; g: number; b: number };
+    skinPixelCount?: number;
+    ita?: number;
+    hueAngle?: number;
+    featureL?: number;
+    medianSkinL?: number;
+    override?: { skinDepth?: SkinDepth; undertone?: Undertone; contrastLevel?: ContrastLevel };
+  };
 }
 
 interface StoredWardrobeItem {
   id: string;
   profileId: string;
+  name: string;
   category: GarmentCategory;
-  color: string;
+  dominantColor: string;
   colorName: string;
+  imageDataUrl: string;
+  thumbnailDataUrl: string;
+  tags: string[];
+  favorite: boolean;
   uploadedAt: number;
-  isSample: boolean;
-  tags?: string[];
+  lab?: { L: number; a: number; b: number };
+  secondaryColor?: string;
+  secondaryColorName?: string;
+  secondaryLab?: { L: number; a: number; b: number };
+  metadata?: {
+    width: number;
+    height: number;
+    fileSize: number;
+    extractedColors: string[];
+  };
+  isSample?: boolean;
 }
 
 interface StoredTelemetry {
   id: number;
   timestamp: number;
   profileId: string;
-  event: string;
-  data: Record<string, unknown>;
+  modelLoadTime: number;
+  inferenceTime: number;
+  computeBackend: 'webgpu' | 'wasm' | 'demo';
+  modelCached: boolean;
+  skinDepth: SkinDepth;
+  undertone: Undertone;
+  contrastLevel: ContrastLevel;
+  confidence: number;
 }
 
 interface StoredPreferences {
@@ -225,7 +291,7 @@ type DeepColorDB = DBSchema & {
   preferences: { key: string; value: StoredPreferences; indexes: { 'by-id': string } };
 };
 
-let dbPromise: Promise<IDBPDatabase<DeepColorDB>> | null = null;
+let dbPromise: Promise<IDBPDatabase<DeepColorDB> | null> | null = null;
 let indexedDBAvailable: boolean | null = null;
 let indexedDBBlocked = false;
 
@@ -257,7 +323,7 @@ export async function getDB(): Promise<IDBPDatabase<DeepColorDB> | null> {
   if (!available || indexedDBBlocked) return null;
 
   if (!dbPromise) {
-    dbPromise = (async () => {
+    dbPromise = (async (): Promise<IDBPDatabase<DeepColorDB> | null> => {
       try {
         // Use a short timeout for the initial connection to detect blocking
         const db = await withTimeout(
@@ -319,6 +385,7 @@ export async function getDB(): Promise<IDBPDatabase<DeepColorDB> | null> {
   }
 
   // Also add timeout to the promise itself
+  if (!dbPromise) return null;
   return withTimeout(dbPromise, 2000, null);
 }
 
@@ -379,7 +446,13 @@ async function migrateLegacyData(db: IDBPDatabase<DeepColorDB> | null): Promise<
         const normalized = normalizeAnalysis(analysis);
         normalized.profileId = migratedProfileId;
         if (db) {
-          await db.put('analyses', normalized);
+          // Convert AnalysisResult to StoredAnalysis (add favorite, source)
+          const storedAnalysis: StoredAnalysis = {
+            ...normalized,
+            favorite: false,
+            source: 'pixel',
+          };
+          await db.put('analyses', storedAnalysis);
         } else {
           // Will be stored in localStorage fallback
         }
@@ -572,7 +645,13 @@ export async function ensureDemoProfiles(): Promise<void> {
 export async function saveAnalysis(analysis: AnalysisResult): Promise<void> {
   const db = await getDB();
   if (db) {
-    await db.put('analyses', analysis);
+    // Convert AnalysisResult to StoredAnalysis (add favorite, source)
+    const storedAnalysis: StoredAnalysis = {
+      ...analysis,
+      favorite: false,
+      source: 'pixel',
+    };
+    await db.put('analyses', storedAnalysis);
   } else {
     // Fallback: store in localStorage under profile key
     const key = `deepcolor_analyses_${analysis.profileId}`;
@@ -677,12 +756,15 @@ export async function getWardrobeItems(profileId: string): Promise<GarmentItem[]
   const db = await getDB();
   if (db) {
     const records = await db.getAllFromIndex('wardrobe', 'by-profile', profileId);
-    return records.sort((a: StoredGarmentItem, b: StoredGarmentItem) => b.uploadedAt - a.uploadedAt);
+    return records.map(r => ({
+      ...r,
+      metadata: r.metadata || { width: 0, height: 0, fileSize: 0, extractedColors: [] },
+    })) as unknown as GarmentItem[];
   }
   const key = `deepcolor_wardrobe_${profileId}`;
   try {
     const raw = localStorage.getItem(key);
-    return (raw ? JSON.parse(raw) : []).sort((a: StoredGarmentItem, b: StoredGarmentItem) => b.uploadedAt - a.uploadedAt);
+    return (raw ? JSON.parse(raw) : []) as GarmentItem[];
   } catch {
     return [];
   }
@@ -692,7 +774,13 @@ export async function getWardrobeItem(id: string, profileId: string): Promise<Ga
   const db = await getDB();
   if (db) {
     const record = await db.get('wardrobe', id);
-    return record && record.profileId === profileId ? record : undefined;
+    if (record && record.profileId === profileId) {
+      return {
+        ...record,
+        metadata: record.metadata || { width: 0, height: 0, fileSize: 0, extractedColors: [] },
+      } as GarmentItem;
+    }
+    return undefined;
   }
   const key = `deepcolor_wardrobe_${profileId}`;
   try {
@@ -755,7 +843,11 @@ export async function saveTelemetry(data: TelemetryData): Promise<void> {
   const db = await getDB();
   if (db) {
     // id is auto-incremented, so we don't include it
-    await db.add('telemetry', { ...data, timestamp: Date.now() });
+    // Also ensure timestamp is set (data already has it, but ensure it's current)
+    const entry = { ...data, timestamp: Date.now() };
+    // Omit id since it's auto-incremented - cast through unknown to satisfy type checker
+    const { id, ...entryWithoutId } = entry as Record<string, unknown> & { id?: number };
+    await db.add('telemetry', entryWithoutId as unknown as StoredTelemetry);
   }
 }
 
@@ -774,7 +866,7 @@ export async function getTelemetryStats(profileId: string): Promise<{
     let totalInferenceTime = 0;
     let totalConfidence = 0;
 
-    for (const entry of all as StoredTelemetryData[]) {
+    for (const entry of all) {
       bySkinDepth[entry.skinDepth]++;
       byBackend[entry.computeBackend]++;
       totalInferenceTime += entry.inferenceTime;

@@ -6,9 +6,6 @@ const nextConfig: NextConfig = {
     unoptimized: true,
   },
   trailingSlash: true,
-  typescript: {
-    ignoreBuildErrors: true,
-  },
   turbopack: {
     resolveAlias: {
       // Prevent Node.js-only modules from being bundled in browser

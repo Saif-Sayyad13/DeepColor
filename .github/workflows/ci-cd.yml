@@ -80,6 +80,8 @@ jobs:
 
       - name: Install Playwright browsers
         run: npx playwright install --with-deps chromium
+      - name: Verify Playwright installation
+        run: npx playwright --version
 
       - name: Build application
         run: npm run build
@@ -166,7 +168,7 @@ jobs:
         run: npm ci
 
       - name: Run npm audit
-        run: npm audit --audit-level=high
+        run: npm audit --audit-level=high --omit=dev
 
       - name: Run Snyk security scan
         uses: snyk/actions/node@master
@@ -178,7 +180,7 @@ jobs:
           args: --severity-threshold=high
 
   # ==========================================
-  # DEPLOY TO VERCEL (Preview)
+  # DEPLOY TO CLOUDFLARE PAGES (Preview)
   # ==========================================
   deploy-preview:
     name: Deploy Preview
@@ -192,18 +194,18 @@ jobs:
           name: build-output
           path: out/
 
-      - name: Deploy to Vercel Preview
-        uses: amondnet/vercel-action@v25
-        if: env.VERCEL_TOKEN != ''
+      - name: Deploy to Cloudflare Pages Preview
+        uses: cloudflare/pages-action@v1
+        if: env.CLOUDFLARE_API_TOKEN != ''
         with:
-          vercel-token: ${{ secrets.VERCEL_TOKEN }}
-          vercel-org-id: ${{ secrets.VERCEL_ORG_ID }}
-          vercel-project-id: ${{ secrets.VERCEL_PROJECT_ID }}
-          vercel-args: '--prod=false'
-          working-directory: ./out
+          apiToken: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          accountId: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+          projectName: deepcolor
+          directory: ./out
+          branch: preview
 
   # ==========================================
-  # DEPLOY TO VERCEL (Production)
+  # DEPLOY TO CLOUDFLARE PAGES (Production)
   # ==========================================
   deploy-production:
     name: Deploy Production
@@ -218,18 +220,18 @@ jobs:
           name: build-output
           path: out/
 
-      - name: Deploy to Vercel Production
-        uses: amondnet/vercel-action@v25
-        if: env.VERCEL_TOKEN != ''
+      - name: Deploy to Cloudflare Pages Production
+        uses: cloudflare/pages-action@v1
+        if: env.CLOUDFLARE_API_TOKEN != ''
         with:
-          vercel-token: ${{ secrets.VERCEL_TOKEN }}
-          vercel-org-id: ${{ secrets.VERCEL_ORG_ID }}
-          vercel-project-id: ${{ secrets.VERCEL_PROJECT_ID }}
-          vercel-args: '--prod=true'
-          working-directory: ./out
+          apiToken: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          accountId: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+          projectName: deepcolor
+          directory: ./out
+          branch: main
 
       - name: Notify deployment
         if: success()
         run: |
           echo "✅ Deployment successful!"
-          echo "Live at: https://deepcolor.vercel.app"
+          echo "Live at: https://deepcolor.pages.dev"

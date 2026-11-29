@@ -29,19 +29,19 @@ export function Dialog({ open, onOpenChange, children }: DialogProps) {
 
 interface DialogTriggerProps {
   asChild?: boolean;
-  children: React.ReactElement;
+  children: React.ReactElement<Record<string, unknown>>;
 }
 
 export function DialogTrigger({ asChild, children }: DialogTriggerProps) {
   if (asChild && React.isValidElement(children)) {
-    const childProps = children.props as Record<string, unknown>;
+    const childProps = children.props as Record<string, unknown> & { onClick?: (e: React.MouseEvent<HTMLButtonElement>) => void };
     return React.cloneElement(children, {
-      onClick: (e: React.MouseEvent) => {
+      onClick: (e: React.MouseEvent<HTMLButtonElement>) => {
         if (typeof childProps.onClick === 'function') {
           childProps.onClick(e);
         }
       },
-    });
+    } as Record<string, unknown>);
   }
   return children;
 }

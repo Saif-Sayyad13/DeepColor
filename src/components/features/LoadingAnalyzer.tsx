@@ -4,7 +4,7 @@ import * as React from 'react';
 import { cn } from '@/lib/utils';
 import { ANALYSIS_STAGES } from '@/lib/constants';
 import type { AnalysisStage } from '@/hooks/use-analyzer';
-import { useI18n } from '@/lib/i18n';
+import { useI18n, type TranslationKey } from '@/lib/i18n';
 
 interface LoadingAnalyzerProps {
   stage: AnalysisStage;

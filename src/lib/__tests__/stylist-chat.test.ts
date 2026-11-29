@@ -1,12 +1,13 @@
 import { describe, it, expect } from 'vitest';
-import { generateStylistResponse, getQuickReplies, type StylistContext, type GarmentItem } from '@/lib/stylist-chat';
+import { generateStylistResponse, getQuickReplies, type StylistContext } from '@/lib/stylist-chat';
+import type { GarmentItem } from '@/types';
 
 describe('Stylist Chat - Deterministic Response Engine', () => {
   const mockWardrobe: GarmentItem[] = [
-    { id: '1', name: 'Navy Shirt', category: 'top', dominantColor: '#1E3A5F', colorName: 'Navy', hex: '#1E3A5F', tags: ['formal'], isFavorite: false, addedAt: Date.now() },
-    { id: '2', name: 'Khaki Pants', category: 'bottom', dominantColor: '#C2B280', colorName: 'Khaki', hex: '#C2B280', tags: ['casual'], isFavorite: false, addedAt: Date.now() },
-    { id: '3', name: 'White Tee', category: 'top', dominantColor: '#FFFFFF', colorName: 'White', hex: '#FFFFFF', tags: ['basic'], isFavorite: true, addedAt: Date.now() },
-    { id: '4', name: 'Black Jeans', category: 'bottom', dominantColor: '#000000', colorName: 'Black', hex: '#000000', tags: ['casual'], isFavorite: false, addedAt: Date.now() },
+    { id: '1', name: 'Navy Shirt', category: 'top', dominantColor: '#1E3A5F', colorName: 'Navy', imageDataUrl: '', thumbnailDataUrl: '', tags: ['formal'], favorite: false, uploadedAt: Date.now(), metadata: { width: 100, height: 100, fileSize: 1000, extractedColors: [] } },
+    { id: '2', name: 'Khaki Pants', category: 'bottom', dominantColor: '#C2B280', colorName: 'Khaki', imageDataUrl: '', thumbnailDataUrl: '', tags: ['casual'], favorite: false, uploadedAt: Date.now(), metadata: { width: 100, height: 100, fileSize: 1000, extractedColors: [] } },
+    { id: '3', name: 'White Tee', category: 'top', dominantColor: '#FFFFFF', colorName: 'White', imageDataUrl: '', thumbnailDataUrl: '', tags: ['basic'], favorite: true, uploadedAt: Date.now(), metadata: { width: 100, height: 100, fileSize: 1000, extractedColors: [] } },
+    { id: '4', name: 'Black Jeans', category: 'bottom', dominantColor: '#000000', colorName: 'Black', imageDataUrl: '', thumbnailDataUrl: '', tags: ['casual'], favorite: false, uploadedAt: Date.now(), metadata: { width: 100, height: 100, fileSize: 1000, extractedColors: [] } },
   ];
 
   const mockContext: StylistContext = {

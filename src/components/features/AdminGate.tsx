@@ -123,6 +123,6 @@ export function AdminGate({ isOpen, onUnlock }: AdminGateProps) {
   );
 }
 
-function Label({ htmlFor, children }: { htmlFor: string; children: React.ReactNode }) {
-  return <label htmlFor={htmlFor} className="block">{children}</label>;
+function Label({ htmlFor, children, className }: { htmlFor: string; children: React.ReactNode; className?: string }) {
+  return <label htmlFor={htmlFor} className={`block ${className || ''}`}>{children}</label>;
 }

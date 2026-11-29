@@ -10,7 +10,7 @@ import { Badge } from '@/components/ui/badge';
 import { Tabs, TabsList, TabsTrigger, TabsContent } from '@/components/ui/tabs';
 import { CameraCapture } from '@/components/features/CameraCapture';
 import { cn } from '@/lib/utils';
-import type { GarmentItem, GarmentCategory } from '@/types';
+import type { GarmentItem, GarmentCategory, SkinDepth, Undertone } from '@/types';
 import { GARMENT_CATEGORIES } from '@/types';
 import { extractGarmentColor } from '@/lib/garment-color';
 import {
@@ -27,8 +27,8 @@ import { useI18n } from '@/lib/i18n';
 
 interface MatchGarmentProps {
   wardrobeItems: GarmentItem[];
-  skinDepth?: string;
-  undertone?: string;
+  skinDepth?: SkinDepth;
+  undertone?: Undertone;
 }
 
 export function MatchGarment({ wardrobeItems, skinDepth, undertone }: MatchGarmentProps) {

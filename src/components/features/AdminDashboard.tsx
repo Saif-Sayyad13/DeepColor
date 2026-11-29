@@ -593,9 +593,25 @@ function StorageBar({ label, size, color }: { label: string; size: number; color
   );
 }
 
-import type { UserProfile } from '@/types';
+interface AdminProfileDetail {
+  id: string;
+  name: string;
+  email: string;
+  isDemo: boolean;
+  gender: string;
+  analysisCount: number;
+  wardrobeCount: number;
+  outfitCount: number;
+  lastActiveAt: number;
+  createdAt: number;
+  skinDepth: string;
+  undertone: string;
+  contrastLevel: string;
+  language: string;
+  theme: string;
+}
 
-function ProfileDetailCard({ profile, expanded, onToggle }: { profile: UserProfile; expanded: boolean; onToggle: () => void }) {
+function ProfileDetailCard({ profile, expanded, onToggle }: { profile: AdminProfileDetail; expanded: boolean; onToggle: () => void }) {
   return (
     <Card className="overflow-hidden">
       <div className="p-4 flex items-center justify-between cursor-pointer" onClick={onToggle}>
