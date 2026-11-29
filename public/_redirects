@@ -1,0 +1,22 @@
+# Cloudflare Pages Redirects
+# Format: /source /destination [status_code]
+
+# Redirect old demo URLs to new format
+/demo/male /app?demo=male 301
+/demo/female /app?demo=female 301
+
+# Redirect legacy paths
+/analyze /app?demo=male 301
+/wardrobe /app?demo=male&tab=wardrobe 301
+/match /app?demo=male&tab=match 301
+/occasions /app?demo=male&tab=occasion 301
+
+# Redirect old skin tone pages
+/skin-tone/:tone /colors-for-skin-tone/:tone 301
+/undertone/:tone /colors-for-skin-tone/:tone 301
+
+# Redirect old occasion pages
+/occasion/:occasion /outfits/:occasion 301
+
+# SPA fallback for client-side routing (if needed)
+# /* /index.html 200
