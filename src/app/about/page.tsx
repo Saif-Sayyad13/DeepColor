@@ -1,4 +1,5 @@
 import { Metadata } from 'next';
+import Link from 'next/link';
 import { Sparkles } from 'lucide-react';
 
 export const metadata: Metadata = {
@@ -22,16 +23,16 @@ export default function AboutPage() {
       <header className="fixed top-0 left-0 right-0 z-50 bg-canvas-elevated/80 backdrop-blur-sm border-b border-border">
         <nav className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8" aria-label="Main navigation">
           <div className="flex items-center justify-between h-16">
-            <a href="/" className="flex items-center gap-2" aria-label="DeepColor Home">
+            <Link href="/" className="flex items-center gap-2" aria-label="DeepColor Home">
               <div className="w-8 h-8 rounded-lg bg-brand flex items-center justify-center">
                 <Sparkles className="w-5 h-5 text-brand-fg" />
               </div>
               <span className="text-xl font-semibold text-fg">DeepColor</span>
-            </a>
-            <a href="/app/male" className="inline-flex items-center gap-2 px-4 py-2 rounded-md text-sm font-medium bg-brand text-brand-fg hover:bg-brand-hover transition-colors">
+            </Link>
+            <Link href="/app/male" className="inline-flex items-center gap-2 px-4 py-2 rounded-md text-sm font-medium bg-brand text-brand-fg hover:bg-brand-hover transition-colors">
               <Sparkles className="w-4 h-4" />
               Launch App
-            </a>
+            </Link>
           </div>
         </nav>
       </header>
@@ -45,10 +46,10 @@ export default function AboutPage() {
             An AI Fashion Stylist & Wardrobe Color-Matching platform built on peer-reviewed research.
             100% private. Zero backend. Runs entirely in your browser via WebGPU/WASM.
           </p>
-          <a href="/app?demo=male" className="inline-flex items-center gap-2 px-8 py-4 rounded-lg bg-brand text-brand-fg hover:bg-brand-hover transition-colors font-semibold text-lg">
+          <Link href="/app/male" className="inline-flex items-center gap-2 px-8 py-4 rounded-lg bg-brand text-brand-fg hover:bg-brand-hover transition-colors font-semibold text-lg">
             <Sparkles className="w-6 h-6" />
             Try DeepColor Free
-          </a>
+          </Link>
         </div>
       </main>
 

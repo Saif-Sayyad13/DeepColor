@@ -22,6 +22,21 @@
     <priority>0.8</priority>
   </url>
   <url>
+    <loc>https://deepcolor.app/app/</loc>
+    <changefreq>weekly</changefreq>
+    <priority>0.8</priority>
+  </url>
+  <url>
+    <loc>https://deepcolor.app/app/male/</loc>
+    <changefreq>weekly</changefreq>
+    <priority>0.8</priority>
+  </url>
+  <url>
+    <loc>https://deepcolor.app/app/female/</loc>
+    <changefreq>weekly</changefreq>
+    <priority>0.8</priority>
+  </url>
+  <url>
     <loc>https://deepcolor.app/colors-for-skin-tone/ivory</loc>
     <changefreq>monthly</changefreq>
     <priority>0.7</priority>
