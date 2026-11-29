@@ -39,25 +39,25 @@ export default function LandingPage() {
       icon: Sparkles,
       title: t('landing.features.skinAnalysis'),
       description: t('landing.features.skinAnalysisDesc'),
-      href: '/app?demo=male',
+      href: '/app/male',
     },
     {
       icon: Shirt,
       title: t('landing.features.matchGarments'),
       description: t('landing.features.matchGarmentsDesc'),
-      href: '/app?demo=male&tab=match',
+      href: '/app/male?tab=match',
     },
     {
       icon: Calendar,
       title: t('landing.features.occasionOutfits'),
       description: t('landing.features.occasionOutfitsDesc'),
-      href: '/app?demo=male&tab=occasion',
+      href: '/app/male?tab=occasion',
     },
     {
       icon: Smartphone,
       title: t('landing.features.digitalWardrobe'),
       description: t('landing.features.digitalWardrobeDesc'),
-      href: '/app?demo=male&tab=wardrobe',
+      href: '/app/male?tab=wardrobe',
     },
   ];
 
@@ -111,7 +111,7 @@ export default function LandingPage() {
               >
                 {t('landing.nav.tryDemo')}
               </button>
-              <Link href="/?demo=male" className={cn(btnPrimary, btnSm)}>
+              <Link href="/app/male" className={cn(btnPrimary, btnSm)}>
                 {t('landing.nav.launchApp')}
               </Link>
             </div>
@@ -137,10 +137,10 @@ export default function LandingPage() {
             </p>
 
             <div className="flex flex-col sm:flex-row items-center justify-center gap-4 animate-slide-in-from-bottom" style={{ animationDelay: '200ms' }}>
-              <Link href="/app?demo=male" className={cn(btnPrimary, btnLg, 'w-full sm:w-auto gap-2')}>
+              <Link href="/app/male" className={cn(btnPrimary, btnLg, 'w-full sm:w-auto gap-2')}>
                 <span>{t('landing.hero.ctaMale')} <ArrowRight className="w-4 h-4" /></span>
               </Link>
-              <Link href="/app?demo=female" className={cn(btnSecondary, btnLg, 'w-full sm:w-auto gap-2')}>
+              <Link href="/app/female" className={cn(btnSecondary, btnLg, 'w-full sm:w-auto gap-2')}>
                 <span>{t('landing.hero.ctaFemale')} <ArrowRight className="w-4 h-4" /></span>
               </Link>
             </div>
@@ -175,7 +175,7 @@ export default function LandingPage() {
                     <p className="text-fg-muted max-w-md mx-auto">
                       {t('landing.demo.description')}
                     </p>
-                    <Link href="/app?demo=male" className={cn(btnPrimary, btnLg)}>
+                    <Link href="/app/male" className={cn(btnPrimary, btnLg)}>
                       <Sparkles className="w-5 h-5 mr-2" />
                       {t('landing.demo.launch')}
                     </Link>
@@ -412,10 +412,10 @@ export default function LandingPage() {
             <nav className="space-y-3" aria-label="Product">
               <h4 className="font-semibold text-fg">{t('landing.footer.product')}</h4>
               <ul className="space-y-2">
-                <li><Link href="/?demo=male&tab=skin" className="text-fg-muted hover:text-brand transition-colors text-sm">{t('nav.skinAnalysis')}</Link></li>
-                <li><Link href="/?demo=male&tab=match" className="text-fg-muted hover:text-brand transition-colors text-sm">{t('nav.matchGarment')}</Link></li>
-                <li><Link href="/?demo=male&tab=wardrobe" className="text-fg-muted hover:text-brand transition-colors text-sm">{t('nav.myWardrobe')}</Link></li>
-                <li><Link href="/?demo=male&tab=occasion" className="text-fg-muted hover:text-brand transition-colors text-sm">{t('nav.occasionOutfits')}</Link></li>
+                <li><Link href="/app/male?tab=skin" className="text-fg-muted hover:text-brand transition-colors text-sm">{t('nav.skinAnalysis')}</Link></li>
+                <li><Link href="/app/male?tab=match" className="text-fg-muted hover:text-brand transition-colors text-sm">{t('nav.matchGarment')}</Link></li>
+                <li><Link href="/app/male?tab=wardrobe" className="text-fg-muted hover:text-brand transition-colors text-sm">{t('nav.myWardrobe')}</Link></li>
+                <li><Link href="/app/male?tab=occasion" className="text-fg-muted hover:text-brand transition-colors text-sm">{t('nav.occasionOutfits')}</Link></li>
               </ul>
             </nav>
 
@@ -474,7 +474,7 @@ export default function LandingPage() {
                 {t('landing.modal.subtitle')}
               </p>
               <Link
-                href="/app?demo=male"
+                href="/app/male"
                 className={cn(btnPrimary, 'w-full justify-center')}
                 onClick={() => setShowDemo(false)}
               >
@@ -482,7 +482,7 @@ export default function LandingPage() {
                 {t('landing.modal.maleDemo')}
               </Link>
               <Link
-                href="/app?demo=female"
+                href="/app/female"
                 className={cn(btnSecondary, 'w-full justify-center')}
                 onClick={() => setShowDemo(false)}
               >

@@ -28,7 +28,7 @@ export default function AboutPage() {
               </div>
               <span className="text-xl font-semibold text-fg">DeepColor</span>
             </a>
-            <a href="/app?demo=male" className="inline-flex items-center gap-2 px-4 py-2 rounded-md text-sm font-medium bg-brand text-brand-fg hover:bg-brand-hover transition-colors">
+            <a href="/app/male" className="inline-flex items-center gap-2 px-4 py-2 rounded-md text-sm font-medium bg-brand text-brand-fg hover:bg-brand-hover transition-colors">
               <Sparkles className="w-4 h-4" />
               Launch App
             </a>

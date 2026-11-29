@@ -38,8 +38,8 @@ test('DeepColor Skin Analysis and Wardrobe upload', async ({ page }) => {
   const tmpDir = '/tmp';
   fs.writeFileSync(path.join(tmpDir, 'test-shirt.svg'), shirtSvg);
 
-  // Navigate to the app (demo mode with pre-loaded profile) - user portal is at /app
-  await page.goto('http://localhost:3000/app?demo=male', { waitUntil: 'networkidle' });
+  // Navigate to the app (demo mode with pre-loaded profile) - user portal is at /app/male/
+  await page.goto('http://localhost:3000/app/male/', { waitUntil: 'networkidle' });
   await page.waitForTimeout(30000); // Extra time for demo profile to load, model to initialize, and any overlays to settle
 
   console.log('Page loaded. Page title:', await page.title());
@@ -58,68 +58,25 @@ test('DeepColor Skin Analysis and Wardrobe upload', async ({ page }) => {
   const errorVisible = await errorMsg.first().isVisible({ timeout: 2000 }).catch(() => false);
   console.log('Error visible:', errorVisible);
 
-  // Force-close Command Palette by:
-  // 1. Clicking on the backdrop at viewport corners (0,0) which should be outside the centered dialog
-  // 2. Dispatching Escape keydown via JavaScript on window
-  // 3. Using page.keyboard.press as fallback
-  // 4. If all else fails, remove from DOM
-
-  // First, wait for the Command Palette to be present
+  // Check if Command Palette is open (it shouldn't be after the auto-open bug fix)
   const cmdPaletteDialog = page.locator('[role="dialog"][aria-label="Command palette"]');
-  await cmdPaletteDialog.waitFor({ state: 'attached', timeout: 10000 });
-
-  // Get viewport size to click at corners (backdrop covers full viewport)
-  const viewport = page.viewportSize();
-  console.log('Viewport size:', viewport);
-
-  // Try clicking at multiple backdrop positions - corners and edges
-  const backdropClicks = [
-    { x: 0, y: 0 },           // Top-left corner
-    { x: 0, y: viewport?.height || 800 }, // Bottom-left
-    { x: viewport?.width || 1280, y: 0 }, // Top-right
-    { x: 10, y: 10 },         // Near top-left
-  ];
-
-  for (const pos of backdropClicks) {
-    await page.mouse.click(pos.x, pos.y);
-    await page.waitForTimeout(300);
-  }
-
-  // Dispatch Escape on window (the CommandPalette listens on document, which receives from window)
-  await page.evaluate(() => {
-    const event = new KeyboardEvent('keydown', {
-      key: 'Escape',
-      code: 'Escape',
-      keyCode: 27,
-      which: 27,
-      bubbles: true,
-      cancelable: true
-    });
-    window.dispatchEvent(event);
-  });
-  await page.waitForTimeout(500);
-
-  // Press Escape multiple times via Playwright keyboard
-  for (let i = 0; i < 5; i++) {
-    await page.keyboard.press('Escape');
-    await page.waitForTimeout(200);
-  }
-
-  // Verify Command Palette is closed
   const cmdPaletteVisible = await cmdPaletteDialog.isVisible({ timeout: 2000 }).catch(() => false);
-  console.log('Command Palette visible after close attempts:', cmdPaletteVisible);
+  console.log('Command Palette visible on page load:', cmdPaletteVisible);
 
-  // If still visible, remove it from DOM
+  // If it somehow opened, close it
   if (cmdPaletteVisible) {
-    console.log('Command Palette still visible, removing from DOM...');
-    await page.evaluate(() => {
-      const dialog = document.querySelector('[role="dialog"][aria-label="Command palette"]');
-      if (dialog) {
-        dialog.remove();
-      }
-    });
+    await page.keyboard.press('Escape');
     await page.waitForTimeout(500);
   }
+
+  // Backdrop click positions for closing any dialogs
+  const viewport = page.viewportSize();
+  const backdropClicks = [
+    { x: 0, y: 0 },
+    { x: 0, y: viewport?.height || 800 },
+    { x: viewport?.width || 1280, y: 0 },
+    { x: 10, y: 10 },
+  ];
 
   // Debug: print all tabs found
   const allTabs = await page.locator('[role="tab"]').all();

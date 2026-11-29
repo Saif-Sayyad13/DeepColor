@@ -29,7 +29,7 @@ export default function NotFound() {
               <Home className="w-5 h-5" />
               Go Home
             </a>
-            <a href="/app?demo=male" className="inline-flex items-center gap-2 px-6 py-3 rounded-lg bg-canvas-elevated text-fg border border-border hover:bg-canvas-sunken hover:border-border-strong transition-colors font-medium w-full sm:w-auto">
+            <a href="/app/male" className="inline-flex items-center gap-2 px-6 py-3 rounded-lg bg-canvas-elevated text-fg border border-border hover:bg-canvas-sunken hover:border-border-strong transition-colors font-medium w-full sm:w-auto">
               <Sparkles className="w-5 h-5" />
               Launch App
             </a>
