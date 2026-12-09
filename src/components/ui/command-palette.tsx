@@ -20,11 +20,11 @@ export function CommandPalette({
   customItems = [],
   customShortcuts = [],
 }: CommandPaletteProps) {
-  if (!isOpen) return null;
-
   const [query, setQuery] = React.useState('');
   const [selectedIndex, setSelectedIndex] = React.useState(0);
   const itemsRef = React.useRef<HTMLDivElement>(null);
+  const inputRef = React.useRef<HTMLInputElement>(null);
+  const wasOpenRef = React.useRef(false);
 
   // Combine default and custom items
   const allItems = React.useMemo(() => {
@@ -89,8 +89,6 @@ export function CommandPalette({
   }, [isOpen, onClose, filteredItems, selectedIndex]);
 
   // Focus input on open - track previous open state to avoid synchronous setState
-  const inputRef = React.useRef<HTMLInputElement>(null);
-  const wasOpenRef = React.useRef(false);
   React.useEffect(() => {
     if (isOpen && !wasOpenRef.current) {
       wasOpenRef.current = true;
@@ -110,7 +108,7 @@ export function CommandPalette({
     }
   }, [selectedIndex]);
 
-  // Group items by section (must be before early return for hooks rules)
+  // Group items by section
   const groupedItems = React.useMemo(() => {
     const groups: Record<string, CommandPaletteItem[]> = {};
     filteredItems.forEach(item => {
@@ -120,6 +118,8 @@ export function CommandPalette({
     });
     return groups;
   }, [filteredItems]);
+
+  if (!isOpen) return null;
 
   return (
     <div
