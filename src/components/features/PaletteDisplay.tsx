@@ -273,6 +273,7 @@ export function PaletteDisplay({
 
       {/* Manual Adjuster Drawer */}
       <ManualAdjusterDrawer
+        key={analysis.id}
         analysis={analysis}
         isOpen={adjusterOpen}
         onToggle={() => setAdjusterOpen(!adjusterOpen)}

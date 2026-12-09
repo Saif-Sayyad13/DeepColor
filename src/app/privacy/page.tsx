@@ -107,7 +107,7 @@ export default function PrivacyPage() {
                 <li><strong>Export:</strong> One-click JSON export of all profiles, analyses, wardrobe, and telemetry</li>
                 <li><strong>Delete per profile:</strong> Remove all data for a specific profile</li>
                 <li><strong>Delete all:</strong> Nuclear option — wipe everything from your browser</li>
-                <li><strong>No account deletion needed:</strong> Since there's no account, clearing browser data removes everything</li>
+                <li><strong>No account deletion needed:</strong> Since there is no account, clearing browser data removes everything</li>
               </ul>
             </section>
 
@@ -163,7 +163,7 @@ export default function PrivacyPage() {
                 Data persists in your browser until you:
               </p>
               <ul className="list-disc list-inside space-y-2 text-fg-muted mt-4 pl-4">
-                <li>Manually delete it via the app's export/delete controls</li>
+                <li>Manually delete it via the app export/delete controls</li>
                 <li>Clear your browser data/site data for deepcolor.app</li>
                 <li>Uninstall the PWA (clears all associated storage)</li>
               </ul>
@@ -174,11 +174,11 @@ export default function PrivacyPage() {
 
             <section>
               <h2 className="text-2xl font-semibold text-fg flex items-center gap-2">
-                <Shield className="w-6 h-6 text-brand" /> 9. Children's Privacy
+                <Shield className="w-6 h-6 text-brand" /> 9. Children&apos;s Privacy
               </h2>
               <p className="text-fg-muted mt-2 leading-relaxed">
                 DeepColor is not directed at children under 13. Since we collect no data and have no server,
-                there is no mechanism for children's data to be collected or transmitted.
+                there is no mechanism for children&apos;s data to be collected or transmitted.
               </p>
             </section>
 
@@ -198,7 +198,7 @@ export default function PrivacyPage() {
                 <Shield className="w-6 h-6 text-brand" /> Contact
               </h2>
               <p className="text-fg-muted mt-2 leading-relaxed">
-                Questions about this policy or DeepColor's privacy architecture?
+                Questions about this policy or DeepColor&apos;s privacy architecture?
                 <br />
                 <strong>Saif Sayyad</strong> — <a href="mailto:saif@deepcolor.app" className="text-brand hover:underline">saif@deepcolor.app</a>
                 <br />

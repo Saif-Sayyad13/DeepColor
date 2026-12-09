@@ -29,23 +29,18 @@ export function ManualAdjusterDrawer({
   className,
 }: ManualAdjusterDrawerProps) {
   const { t } = useI18n();
+  // Initialize state from analysis override - use lazy initializer to avoid useEffect sync
   const [localOverride, setLocalOverride] = React.useState<{
     skinDepth?: SkinDepth;
     undertone?: Undertone;
     contrastLevel?: ContrastLevel;
-  }>({});
+  }>(() => analysis.metadata.override || { skinDepth: undefined, undertone: undefined, contrastLevel: undefined });
 
   const hasOverride = analysis.metadata.override && (
     analysis.metadata.override.skinDepth ||
     analysis.metadata.override.undertone ||
     analysis.metadata.override.contrastLevel
   );
-
-  const currentOverride = analysis.metadata.override || {};
-
-  React.useEffect(() => {
-    setLocalOverride({ ...currentOverride });
-  }, [currentOverride]);
 
   const handleSkinDepthChange = (value: SkinDepth | undefined) => {
     setLocalOverride(prev => ({ ...prev, skinDepth: value }));

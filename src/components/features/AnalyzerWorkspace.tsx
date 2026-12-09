@@ -83,7 +83,7 @@ export function AnalyzerWorkspace() {
   const {
     formatInferenceTime,
     formatConfidence,
-  } = useTelemetry();
+  } = useTelemetry(profileId);
 
   const {
     items: wardrobeItems,
