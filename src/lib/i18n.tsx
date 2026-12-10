@@ -24,6 +24,7 @@ export type TranslationKey =
   | 'common.yes'
   | 'common.no'
   | 'common.ok'
+  | 'common.or'
   // Navigation
   | 'nav.skinAnalysis'
   | 'nav.matchGarment'
@@ -217,6 +218,11 @@ export type TranslationKey =
   | 'onboarding.completeTitle'
   | 'onboarding.completeSubtitle'
   | 'onboarding.enterDeepColor'
+  | 'onboarding.welcomeBack'
+  | 'onboarding.welcomeBackSubtitle'
+  | 'onboarding.emailError'
+  | 'onboarding.otpError'
+  | 'onboarding.resendError'
   // Profile
   | 'profile.title'
   | 'profile.switchProfile'
@@ -465,6 +471,7 @@ export const translationsEn: Translations = {
   'common.yes': 'Yes',
   'common.no': 'No',
   'common.ok': 'OK',
+  'common.or': 'or',
   // Navigation
   'nav.skinAnalysis': 'Skin Analysis',
   'nav.matchGarment': 'Match Garment',
@@ -658,6 +665,11 @@ export const translationsEn: Translations = {
   'onboarding.completeTitle': 'You\'re All Set!',
   'onboarding.completeSubtitle': 'Welcome to DeepColor. Let\'s find your colors.',
   'onboarding.enterDeepColor': 'Enter DeepColor',
+  'onboarding.welcomeBack': 'Welcome back',
+  'onboarding.welcomeBackSubtitle': 'Your profile is ready. Let\'s find your colors.',
+  'onboarding.emailError': 'Please enter a valid email address',
+  'onboarding.otpError': 'Invalid OTP. Please try again.',
+  'onboarding.resendError': 'Failed to resend OTP. Please try again.',
   // Profile
   'profile.title': 'Profile',
   'profile.switchProfile': 'Switch Profile',
@@ -905,6 +917,7 @@ export const translationsHi: Translations = {
   'common.yes': 'हाँ',
   'common.no': 'नहीं',
   'common.ok': 'ठीक है',
+  'common.or': 'या',
   // Navigation
   'nav.skinAnalysis': 'स्किन टोन विश्लेषण',
   'nav.matchGarment': 'वस्त्र मिलान',
@@ -1098,6 +1111,11 @@ export const translationsHi: Translations = {
   'onboarding.completeTitle': 'आप तैयार हैं!',
   'onboarding.completeSubtitle': 'डीपकलर में आपका स्वागत है। चलिए आपके रंग ढूंढते हैं।',
   'onboarding.enterDeepColor': 'डीपकलर में प्रवेश करें',
+  'onboarding.welcomeBack': 'वापस स्वागत है',
+  'onboarding.welcomeBackSubtitle': 'आपकी प्रोफाइल तैयार है। चलिए आपके रंग ढूंढते हैं।',
+  'onboarding.emailError': 'कृपया एक वैध ईमेल पता दर्ज करें',
+  'onboarding.otpError': 'अमान्य OTP। कृपया पुनः प्रयास करें।',
+  'onboarding.resendError': 'OTP पुनः भेजने में विफल। कृपया पुनः प्रयास करें।',
   // Profile
   'profile.title': 'प्रोफाइल',
   'profile.switchProfile': 'प्रोफाइल बदलें',
@@ -1345,6 +1363,7 @@ export const translationsHinglish: Translations = {
   'common.yes': 'Haan',
   'common.no': 'Nahi',
   'common.ok': 'Theek hai',
+  'common.or': 'Ya',
   // Navigation
   'nav.skinAnalysis': 'Skin Tone Analysis',
   'nav.matchGarment': 'Garment Match',
@@ -1538,6 +1557,11 @@ export const translationsHinglish: Translations = {
   'onboarding.completeTitle': 'Aap taiyaar hain!',
   'onboarding.completeSubtitle': 'DeepColor mein swagat hai. Chaliye aapke colors dhundhte hain.',
   'onboarding.enterDeepColor': 'DeepColor mein enter karein',
+  'onboarding.welcomeBack': 'Wapas welcome hai',
+  'onboarding.welcomeBackSubtitle': 'Aapki profile taiyaar hai. Chaliye aapke colors dhundhte hain.',
+  'onboarding.emailError': 'Valid email address enter karein',
+  'onboarding.otpError': 'Invalid OTP. Phir try karein.',
+  'onboarding.resendError': 'OTP resend failed. Phir try karein.',
   // Profile
   'profile.title': 'Profile',
   'profile.switchProfile': 'Profile switch karein',

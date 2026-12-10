@@ -2,15 +2,10 @@
 // falls back to skin-chroma analysis on HTML5 Canvas
 // No external ML models, no MediaPipe, no WASM
 
-export interface FaceDetectionResult {
-  x: number;
-  y: number;
-  width: number;
-  height: number;
-  confidence: number;
-  landmarks?: Array<{ x: number; y: number }>;
-  source: 'face-detector-api' | 'skin-chroma' | 'fallback';
-}
+import type { FaceDetectionResult } from '@/types';
+
+// Re-export the shared FaceDetectionResult type
+export type { FaceDetectionResult };
 
 interface FaceDetectorOptions {
   fastMode?: boolean;

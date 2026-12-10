@@ -131,6 +131,9 @@ export function useProfile() {
   const [otpPhone, setOtpPhone] = useState<string>('');
   const initRef = useRef(false);
 
+  // isHydrated is true when initial loading is complete
+  const isHydrated = !loading;
+
   // Load profiles on mount
   useEffect(() => {
     if (initRef.current) return;
@@ -343,10 +346,86 @@ export function useProfile() {
     await refreshProfiles();
   }, [refreshProfiles]);
 
+  // Create demo profile (male/female)
+  const createDemoProfile = useCallback(async (gender: Gender): Promise<UserProfile | null> => {
+    try {
+      const profile = await createProfile({
+        name: gender === 'male' ? 'Demo Male' : 'Demo Female',
+        email: `demo-${gender}@deepcolor.app`,
+        gender,
+        isDemo: true,
+        preferences: {
+          theme: 'system',
+          language: 'en',
+          reduceMotion: false,
+          autoSave: true,
+          cameraEnabled: true,
+        },
+      });
+      await refreshProfiles();
+      await setActiveProfile(profile.id);
+      setActiveProfileState(profile);
+      return profile;
+    } catch (e) {
+      setError(e instanceof Error ? e.message : 'Failed to create demo profile');
+      return null;
+    }
+  }, [refreshProfiles]);
+
+  // Create profile with email - accepts either full data object or just email string
+  const createProfileWithEmail = useCallback(async (data: string | {
+    name: string;
+    email: string;
+    phone?: string;
+    gender: Gender;
+  }): Promise<UserProfile | null> => {
+    try {
+      // Handle both string (email only) and object forms
+      const email = typeof data === 'string' ? data : data.email;
+      const name = typeof data === 'string' ? 'User' : data.name;
+      const gender = typeof data === 'string' ? 'unisex' as Gender : data.gender;
+      const phone = typeof data === 'string' ? undefined : data.phone;
+
+      const profile = await createProfile({
+        name,
+        email,
+        phone,
+        gender,
+        isDemo: false,
+        phoneVerified: !!phone,
+        preferences: {
+          theme: 'system',
+          language: 'en',
+          reduceMotion: false,
+          autoSave: true,
+          cameraEnabled: true,
+        },
+      });
+      await refreshProfiles();
+      await setActiveProfile(profile.id);
+      setActiveProfileState(profile);
+      return profile;
+    } catch (e) {
+      setError(e instanceof Error ? e.message : 'Failed to create profile');
+      return null;
+    }
+  }, [refreshProfiles]);
+
+  // Clear active profile
+  const clearProfile = useCallback(async (): Promise<void> => {
+    try {
+      setActiveProfileState(null);
+    } catch (e) {
+      setError(e instanceof Error ? e.message : 'Failed to clear profile');
+    }
+  }, []);
+
   return {
     profiles,
     activeProfile,
+    profile: activeProfile, // alias for backward compatibility
     loading,
+    isHydrated,
     error,
     setError,
     switchProfile,
@@ -355,6 +434,10 @@ export function useProfile() {
     removeProfile,
     resetDemo,
     refreshProfiles,
+    // Profile creation
+    createDemoProfile,
+    createProfileWithEmail,
+    clearProfile,
     // OTP
     otpState,
     otpPhone,
