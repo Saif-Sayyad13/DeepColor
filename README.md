@@ -154,8 +154,8 @@ npm run build
 
 This project is based on the IEEE-published research paper:
 - **Title**: "DeepColor: A CNN-Based Skin Tone Detection and Personalized Color Recommendation System"
-- **Authors**: Sakshi Nikam, Laxmi Aher, Saif Sayyad
-- **Institution**: G.H. Raisoni College of Engineering & Management, Pune
+- **Authors**: Saif Sayyad
+- **Institution**: SPPU 
 - **DOI**: [10.1109/...](https://ieeexplore.ieee.org/document/11377529)
 
 The CNN model achieves 81.12% test accuracy across 5 skin tone categories using the UTKFace dataset.
