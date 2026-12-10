@@ -9,6 +9,7 @@ import {
   QUALITY_GATES,
 } from '@/lib/constants';
 import { getFaceEllipse, pointInEllipse } from '@/lib/face-detection';
+import { analyzeInWorker } from '@/lib/worker-client';
 
 // ---- Safe getImageData helper for Safari/WebKit ----
 // WebKit throws IndexSizeError if coords/dimensions are out of bounds
@@ -914,7 +915,7 @@ export async function analyzeImage(
   processingTime: number;
   computeBackend: 'webgpu' | 'wasm' | 'demo';
   faceDetected: boolean;
-  boundingBox: { x: number; y: number; width: number; height: number } | null;
+  boundingBox: FaceDetectionResult | null;
   undertone: Undertone;
   contrastLevel: ContrastLevel;
   allScores: { depth: Record<SkinDepth, number>; undertone: Record<Undertone, number>; contrast: Record<ContrastLevel, number> };
@@ -1026,7 +1027,7 @@ export async function analyzeImagePixelBased(
   processingTime: number;
   computeBackend: 'webgpu' | 'wasm' | 'demo';
   faceDetected: boolean;
-  boundingBox: { x: number; y: number; width: number; height: number } | null;
+  boundingBox: FaceDetectionResult | null;
   undertone: Undertone;
   contrastLevel: ContrastLevel;
   allScores: { depth: Record<SkinDepth, number>; undertone: Record<Undertone, number>; contrast: Record<ContrastLevel, number> };
@@ -1143,7 +1144,7 @@ function fallbackAnalysis(
   processingTime: number;
   computeBackend: 'webgpu' | 'wasm' | 'demo';
   faceDetected: boolean;
-  boundingBox: { x: number; y: number; width: number; height: number } | null;
+  boundingBox: FaceDetectionResult | null;
   undertone: Undertone;
   contrastLevel: ContrastLevel;
   allScores: { depth: Record<SkinDepth, number>; undertone: Record<Undertone, number>; contrast: Record<ContrastLevel, number> };

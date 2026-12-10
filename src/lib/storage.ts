@@ -377,7 +377,7 @@ async function openDatabaseWithFallback(): Promise<IDBPDatabase<DeepColorDB> | n
               }) as any;
             } else {
               const storeNameTyped = storeName as 'profiles' | 'analyses' | 'wardrobe' | 'telemetry' | 'preferences';
-              store = db.transaction(storeNameTyped, 'versionchange').objectStore(storeNameTyped) as any;
+              store = db.transaction(storeNameTyped, 'readwrite').objectStore(storeNameTyped) as any;
             }
             for (const [indexName, indexKeyPath] of Object.entries(storeDef.indexes)) {
               if (!store.indexNames.contains(indexName)) {

@@ -6,6 +6,16 @@ export type Occasion = 'college-fit' | 'placement-interview' | 'date-night' | 's
 export type Gender = 'male' | 'female' | 'unisex';
 export type Language = 'en' | 'hi' | 'hinglish';
 
+export interface FaceDetectionResult {
+  x: number;
+  y: number;
+  width: number;
+  height: number;
+  confidence: number;
+  landmarks?: Array<{ x: number; y: number }>;
+  source: 'blazeface' | 'mediapipe' | 'manual' | 'demo' | 'face-detector-api' | 'skin-chroma' | 'fallback';
+}
+
 export interface SkinAnalysisResult {
   skinDepth: SkinDepth;
   undertone: Undertone;
