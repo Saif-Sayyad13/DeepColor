@@ -6,7 +6,7 @@ import { CompactOutfitCard, OutfitPreviewCard } from '@/components/ui/outfit-pre
 import { Button } from '@/components/ui/button';
 import { Card } from '@/components/ui/card';
 import { Badge } from '@/components/ui/badge';
-import { Tabs, TabsList, TabsTrigger, TabsContent } from '@/components/ui/tabs';
+import { Tabs, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { cn } from '@/lib/utils';
 import { useI18n } from '@/lib/i18n';
 import type { OutfitRecommendation, Occasion, GarmentItem, Gender, SkinDepth, Undertone, ContrastLevel } from '@/types';
@@ -25,6 +25,9 @@ import {
   Layers,
   Palette,
   Sparkle,
+  CheckCircle,
+  XCircle,
+  Tag,
 } from 'lucide-react';
 
 interface OccasionOutfitsProps {
@@ -46,11 +49,13 @@ export function OccasionOutfits({ wardrobeItems, skinDepth, undertone, contrastL
     generateOutfits,
     clearRecommendations,
     getOccasionConfig,
+    wearAvoidBreakdown,
   } = useOccasion(wardrobeItems, skinDepth, undertone, contrastLevel, gender);
 
   const [expandedOutfit, setExpandedOutfit] = React.useState<string | null>(null);
   const [showStoreSuggestions, setShowStoreSuggestions] = React.useState<string | null>(null);
   const [showFestiveColors, setShowFestiveColors] = React.useState(false);
+  const [showWearAvoid, setShowWearAvoid] = React.useState(true);
 
   const occasionConfig = getOccasionConfig(selectedOccasion);
   const festiveColors = getFestiveColorsForOccasion(selectedOccasion, gender);
@@ -400,8 +405,126 @@ export function OccasionOutfits({ wardrobeItems, skinDepth, undertone, contrastL
           )}
         </Card>
       )}
+
+      {/* What to Wear vs What to Avoid */}
+      {wearAvoidBreakdown && (
+        <Card className="p-6">
+          <div className="flex items-center justify-between mb-4">
+            <h4 className="font-semibold text-fg flex items-center gap-2">
+              <Palette className="h-5 w-5 text-brand" />
+              {t('occasion.wearAvoid') || 'What to Wear vs What to Avoid'}
+            </h4>
+            <Button
+              variant="ghost"
+              size="sm"
+              onClick={() => setShowWearAvoid(!showWearAvoid)}
+              className="gap-1"
+            >
+              <Sparkle className="h-4 w-4" />
+              {showWearAvoid ? 'Hide' : 'Show'} Guide
+            </Button>
+          </div>
+          {showWearAvoid && (
+            <div className="space-y-6 animate-slide-down">
+              {/* Wear Colors */}
+              <div>
+                <h5 className="font-medium text-fg mb-3 flex items-center gap-2">
+                  <CheckCircle className="h-5 w-5 text-success" />
+                  Wear These Colors
+                </h5>
+                <p className="text-sm text-fg-muted mb-3">
+                  Optimized for your {skinDepth} skin with {undertone} undertone and {occasionConfig.name}
+                </p>
+                <div className="flex flex-wrap gap-3">
+                  {wearAvoidBreakdown.wearColors.map((color, i) => (
+                    <div
+                      key={i}
+                      className="group flex items-center gap-3 p-3 rounded-xl bg-success/5 border border-success/20 min-w-[200px] transition-all hover:bg-success/10"
+                    >
+                      <div
+                        className="w-10 h-10 rounded-lg flex-shrink-0 border-2 flex items-center justify-center"
+                        style={{ backgroundColor: color.hex, borderColor: color.hex }}
+                      >
+                        <CheckCircle className="h-5 w-5" style={{ color: getTextColorForBg(color.hex) }} />
+                      </div>
+                      <div className="flex-1 min-w-0">
+                        <p className="font-medium text-fg truncate">{color.name}</p>
+                        <p className="text-xs text-fg-muted capitalize">{color.category}</p>
+                        <p className="text-xs text-fg-subtle truncate">{color.reason}</p>
+                      </div>
+                      <span className="text-xs font-mono text-fg-subtle">{color.hex.toUpperCase()}</span>
+                    </div>
+                  ))}
+                </div>
+              </div>
+
+              {/* Avoid Colors */}
+              <div>
+                <h5 className="font-medium text-fg mb-3 flex items-center gap-2">
+                  <XCircle className="h-5 w-5 text-error" />
+                  Avoid These Colors
+                </h5>
+                <p className="text-sm text-fg-muted mb-3">
+                  These clash with your natural coloring or the {occasionConfig.name} dress code
+                </p>
+                <div className="flex flex-wrap gap-3">
+                  {wearAvoidBreakdown.avoidColors.map((color, i) => (
+                    <div
+                      key={i}
+                      className="group flex items-center gap-3 p-3 rounded-xl bg-error/5 border border-error/20 min-w-[200px] transition-all hover:bg-error/10"
+                    >
+                      <div
+                        className="w-10 h-10 rounded-lg flex-shrink-0 border-2 flex items-center justify-center"
+                        style={{ backgroundColor: color.hex, borderColor: color.hex }}
+                      >
+                        <XCircle className="h-5 w-5" style={{ color: getTextColorForBg(color.hex) }} />
+                      </div>
+                      <div className="flex-1 min-w-0">
+                        <p className="font-medium text-fg truncate">{color.name}</p>
+                        <p className="text-xs text-fg-subtle truncate">{color.reason}</p>
+                      </div>
+                      <span className="text-xs font-mono text-fg-subtle">{color.hex.toUpperCase()}</span>
+                    </div>
+                  ))}
+                </div>
+              </div>
+
+              {/* General Guidelines */}
+              <div className="pt-4 border-t border-border">
+                <h5 className="font-medium text-fg mb-3 flex items-center gap-2">
+                  <Tag className="h-5 w-5 text-brand" />
+                  Styling Guidelines
+                </h5>
+                <ul className="space-y-2 text-sm text-fg-muted">
+                  {wearAvoidBreakdown.generalGuidelines.map((tip, i) => (
+                    <li key={i} className="flex items-start gap-2">
+                      <span className="text-brand mt-0.5">•</span>
+                      <span>{tip}</span>
+                    </li>
+                  ))}
+                </ul>
+              </div>
+            </div>
+          )}
+        </Card>
+      )}
     </div>
   );
+}
+
+// Helper function for text color on colored backgrounds
+function getTextColorForBg(hex: string): string {
+  const rgb = hexToRgb(hex);
+  if (!rgb) return '#0A0A0A';
+  const luminance = (0.2126 * rgb.r + 0.7152 * rgb.g + 0.0722 * rgb.b) / 255;
+  return luminance > 0.5 ? '#0A0A0A' : '#FAFAFA';
+}
+
+function hexToRgb(hex: string): { r: number; g: number; b: number } | null {
+  const result = /^#?([a-f\d]{2})([a-f\d]{2})([a-f\d]{2})$/i.exec(hex);
+  return result
+    ? { r: parseInt(result[1], 16), g: parseInt(result[2], 16), b: parseInt(result[3], 16) }
+    : null;
 }
 
 function GarmentDetailItem({ item, label, icon }: { item: GarmentItem; label: string; icon: React.ReactNode }) {

@@ -1,7 +1,7 @@
 'use client';
 
 import { useState, useEffect, useCallback, useRef } from 'react';
-import type { UserProfile, Gender, Language, OtpState } from '@/types';
+import type { UserProfile, Gender, Language } from '@/types';
 import {
   getProfiles,
   getProfile,
@@ -14,68 +14,7 @@ import {
   exportAllData,
   deleteAllData,
 } from '@/lib/storage';
-import { OTP_CONFIG } from '@/lib/constants';
 import { generateId } from '@/lib/utils';
-
-// --- Demo OTP Provider ---
-interface OtpRecord {
-  code: string;
-  expiresAt: number;
-}
-
-class DemoOtpProvider {
-  private sentCodes = new Map<string, OtpRecord>();
-
-  // Test helper to clear codes
-  clearCodes(): void {
-    this.sentCodes.clear();
-  }
-
-  // Test helper to get codes (for verification in tests)
-  getCodes(): ReadonlyMap<string, OtpRecord> {
-    return this.sentCodes;
-  }
-
-  async send(phone: string): Promise<void> {
-    const code = Array.from({ length: 6 }, () => Math.floor(Math.random() * 10)).join('');
-    const expiresAt = Date.now() + OTP_CONFIG.expiryMinutes * 60 * 1000;
-    this.sentCodes.set(phone, { code, expiresAt });
-
-    // Show in toast for testing
-    if (typeof window !== 'undefined') {
-      const event = new CustomEvent('deepcolor:otp-sent', {
-        detail: { phone, code, expiresAt },
-      });
-      window.dispatchEvent(event);
-    }
-  }
-
-  async verify(phone: string, code: string): Promise<boolean> {
-    const record = this.sentCodes.get(phone);
-    if (!record) return false;
-    if (Date.now() > record.expiresAt) {
-      this.sentCodes.delete(phone);
-      return false;
-    }
-    const valid = record.code === code;
-    if (valid) this.sentCodes.delete(phone);
-    return valid;
-  }
-}
-
-export const demoOtpProvider = new DemoOtpProvider();
-
-const OTP_PROVIDERS = {
-  demo: demoOtpProvider,
-} as const;
-
-type OtpProviderKey = keyof typeof OTP_PROVIDERS;
-
-function getOtpProvider(): typeof demoOtpProvider {
-  if (OTP_CONFIG.DEMO_OTP_ENABLED) return OTP_PROVIDERS.demo;
-  // Real provider would be swapped here
-  return OTP_PROVIDERS.demo;
-}
 
 // --- Validators ---
 export function validateName(name: string): { valid: boolean; error?: string } {
@@ -97,38 +36,12 @@ export function validateEmail(email: string): { valid: boolean; error?: string }
   return { valid: true };
 }
 
-export function validatePhone(phone: string): { valid: boolean; error?: string; normalized?: string } {
-  // Strip spaces, +91, leading 0
-  const cleaned = phone.replace(/\s+/g, '').replace(/^\+91/, '').replace(/^0/, '');
-  if (!/^\d{10}$/.test(cleaned)) {
-    return { valid: false, error: 'Enter a valid 10-digit mobile number' };
-  }
-  if (!/^[6-9]/.test(cleaned)) {
-    return { valid: false, error: 'Mobile number must start with 6-9' };
-  }
-  return { valid: true, normalized: cleaned };
-}
-
-export function normalizePhone(phone: string): string {
-  return phone.replace(/\s+/g, '').replace(/^\+91/, '').replace(/^0/, '');
-}
-
-export function formatPhoneDisplay(phone: string): string {
-  const cleaned = normalizePhone(phone);
-  if (cleaned.length === 10) {
-    return `+91 ${cleaned.slice(0, 5)} ${cleaned.slice(5)}`;
-  }
-  return phone;
-}
-
 // --- Hook ---
 export function useProfile() {
   const [profiles, setProfiles] = useState<UserProfile[]>([]);
   const [activeProfile, setActiveProfileState] = useState<UserProfile | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
-  const [otpState, setOtpState] = useState<OtpState | null>(null);
-  const [otpPhone, setOtpPhone] = useState<string>('');
   const initRef = useRef(false);
 
   // isHydrated is true when initial loading is complete
@@ -253,88 +166,6 @@ export function useProfile() {
     }
   }, [refreshProfiles]);
 
-  // OTP functions
-  const sendOtp = useCallback(async (phone: string): Promise<boolean> => {
-    const validation = validatePhone(phone);
-    if (!validation.valid) {
-      setError(validation.error || 'Invalid phone number');
-      return false;
-    }
-
-    const normalized = validation.normalized!;
-    const provider = getOtpProvider();
-
-    try {
-      await provider.send(normalized);
-      setOtpPhone(normalized);
-      setOtpState({
-        code: '',
-        expiresAt: Date.now() + OTP_CONFIG.expiryMinutes * 60 * 1000,
-        attempts: 0,
-        resendCooldown: OTP_CONFIG.resendCooldownSeconds,
-      });
-
-      // Countdown for resend
-      const interval = setInterval(() => {
-        setOtpState(prev => {
-          if (!prev) return null;
-          if (prev.resendCooldown <= 1) {
-            clearInterval(interval);
-            return { ...prev, resendCooldown: 0 };
-          }
-          return { ...prev, resendCooldown: prev.resendCooldown - 1 };
-        });
-      }, 1000);
-
-      return true;
-    } catch (e) {
-      setError(e instanceof Error ? e.message : 'Failed to send OTP');
-      return false;
-    }
-  }, []);
-
-  const verifyOtp = useCallback(async (code: string): Promise<boolean> => {
-    if (!otpState || !otpPhone) return false;
-
-    if (Date.now() > otpState.expiresAt) {
-      setError('OTP expired. Please request a new one.');
-      return false;
-    }
-
-    if (otpState.attempts >= OTP_CONFIG.maxAttempts) {
-      if (otpState.lockedUntil && Date.now() < otpState.lockedUntil) {
-        setError(`Too many attempts. Try again in ${Math.ceil((otpState.lockedUntil - Date.now()) / 60000)} minutes.`);
-        return false;
-      }
-      // Reset attempts after lockout
-      setOtpState(prev => prev ? { ...prev, attempts: 0, lockedUntil: undefined } : null);
-    }
-
-    const provider = getOtpProvider();
-    const valid = await provider.verify(otpPhone, code);
-
-    if (valid) {
-      setOtpState(null);
-      setOtpPhone('');
-      return true;
-    } else {
-      setOtpState(prev => prev ? {
-        ...prev,
-        attempts: prev.attempts + 1,
-        lockedUntil: prev.attempts + 1 >= OTP_CONFIG.maxAttempts
-          ? Date.now() + OTP_CONFIG.lockoutMinutes * 60 * 1000
-          : undefined,
-      } : null);
-      setError('Invalid OTP. Please try again.');
-      return false;
-    }
-  }, [otpState, otpPhone]);
-
-  const resendOtp = useCallback(async (): Promise<boolean> => {
-    if (!otpPhone) return false;
-    return sendOtp(otpPhone);
-  }, [otpPhone, sendOtp]);
-
   // Export data
   const exportData = useCallback(async (profileId: string) => {
     return exportAllData(profileId);
@@ -372,27 +203,18 @@ export function useProfile() {
     }
   }, [refreshProfiles]);
 
-  // Create profile with email - accepts either full data object or just email string
-  const createProfileWithEmail = useCallback(async (data: string | {
+  // Create profile with email - accepts full data object with name, email, gender
+  const createProfileWithEmail = useCallback(async (data: {
     name: string;
     email: string;
-    phone?: string;
     gender: Gender;
   }): Promise<UserProfile | null> => {
     try {
-      // Handle both string (email only) and object forms
-      const email = typeof data === 'string' ? data : data.email;
-      const name = typeof data === 'string' ? 'User' : data.name;
-      const gender = typeof data === 'string' ? 'unisex' as Gender : data.gender;
-      const phone = typeof data === 'string' ? undefined : data.phone;
-
       const profile = await createProfile({
-        name,
-        email,
-        phone,
-        gender,
+        name: data.name,
+        email: data.email,
+        gender: data.gender,
         isDemo: false,
-        phoneVerified: !!phone,
         preferences: {
           theme: 'system',
           language: 'en',
@@ -438,53 +260,38 @@ export function useProfile() {
     createDemoProfile,
     createProfileWithEmail,
     clearProfile,
-    // OTP
-    otpState,
-    otpPhone,
-    sendOtp,
-    verifyOtp,
-    resendOtp,
     // Validators
     validateName,
     validateEmail,
-    validatePhone,
-    normalizePhone,
-    formatPhoneDisplay,
     // Data
     exportData,
     deleteData,
   };
 }
 
-// --- Onboarding State ---
+// --- Onboarding State (simplified, no phone/OTP) ---
 export interface OnboardingState {
-  step: 'welcome' | 'choose-path' | 'demo-male' | 'demo-female' | 'create-profile' | 'verify-phone' | 'complete';
+  step: 'welcome' | 'choose-path' | 'demo-male' | 'demo-female' | 'create-profile' | 'complete';
   formData: {
     name: string;
     email: string;
-    phone: string;
     gender: Gender;
     consent: boolean;
   };
   errors: {
     name?: string;
     email?: string;
-    phone?: string;
     gender?: string;
     consent?: string;
   };
-  otpState?: OtpState | null;
-  otpPhone?: string;
   error?: string;
 }
 
 export function useOnboarding() {
   const [state, setState] = useState<OnboardingState>({
     step: 'welcome',
-    formData: { name: '', email: '', phone: '', gender: 'unisex', consent: false },
+    formData: { name: '', email: '', gender: 'unisex', consent: false },
     errors: {},
-    otpState: null,
-    otpPhone: '',
     error: undefined,
   });
 
@@ -500,17 +307,12 @@ export function useOnboarding() {
     const { formData } = state;
     const errors: OnboardingState['errors'] = {};
 
-    if (step === 'create-profile' || step === 'verify-phone') {
+    if (step === 'create-profile') {
       const nameVal = validateName(formData.name);
       if (!nameVal.valid) errors.name = nameVal.error;
 
       const emailVal = validateEmail(formData.email);
       if (!emailVal.valid) errors.email = emailVal.error;
-
-      if (formData.phone) {
-        const phoneVal = validatePhone(formData.phone);
-        if (!phoneVal.valid) errors.phone = phoneVal.error;
-      }
 
       if (!formData.gender) errors.gender = 'Select a gender/style';
 
@@ -525,7 +327,7 @@ export function useOnboarding() {
   const nextStep = useCallback(() => {
     setState(prev => {
       const steps: OnboardingState['step'][] = [
-        'welcome', 'choose-path', 'create-profile', 'verify-phone', 'complete'
+        'welcome', 'choose-path', 'create-profile', 'complete'
       ];
       const idx = steps.indexOf(prev.step);
       if (idx < steps.length - 1) return { ...prev, step: steps[idx + 1] };
@@ -536,7 +338,7 @@ export function useOnboarding() {
   const prevStep = useCallback(() => {
     setState(prev => {
       const steps: OnboardingState['step'][] = [
-        'welcome', 'choose-path', 'create-profile', 'verify-phone', 'complete'
+        'welcome', 'choose-path', 'create-profile', 'complete'
       ];
       const idx = steps.indexOf(prev.step);
       if (idx > 0) return { ...prev, step: steps[idx - 1] };
@@ -544,14 +346,14 @@ export function useOnboarding() {
     });
   }, []);
 
-  const setPath = useCallback((path: 'demo-male' | 'demo-female' | 'create-profile') => {
+  const setPath = useCallback((path: OnboardingState['step']) => {
     setState(prev => ({ ...prev, step: path }));
   }, []);
 
   const reset = useCallback(() => {
     setState({
       step: 'welcome',
-      formData: { name: '', email: '', phone: '', gender: 'unisex', consent: false },
+      formData: { name: '', email: '', gender: 'unisex', consent: false },
       errors: {},
     });
   }, []);

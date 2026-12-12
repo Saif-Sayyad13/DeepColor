@@ -1,5 +1,5 @@
 import type { GarmentItem, OutfitRecommendation, Occasion, SkinDepth, Undertone, ContrastLevel, GarmentCategory, OccasionConfig, Gender } from '@/types';
-import { OUTFIT_SCORING_WEIGHTS } from '@/lib/constants';
+import { OUTFIT_SCORING_WEIGHTS, getFestiveColorsForOccasion } from '@/lib/constants';
 import { MALE_OCCASION_TEMPLATES, FEMALE_OCCASION_TEMPLATES, CATALOG_ITEMS } from '@/lib/constants';
 import { OCCASIONS } from '@/types';
 import { SKIN_DEPTHS, UNDERTONES } from '@/types';
@@ -446,6 +446,223 @@ export function generateOutfitRecommendations(
     isStoreSuggestion: outfit.isStoreSuggestion,
     storeSuggestions: outfit.storeSuggestions,
   }));
+}
+
+// ---- What to Wear vs What to Avoid for Occasions ----
+export interface WearAvoidBreakdown {
+  occasion: Occasion;
+  skinDepth: SkinDepth;
+  undertone: Undertone;
+  wearColors: { hex: string; name: string; reason: string; category: 'top' | 'bottom' | 'layer' | 'footwear' | 'accessory' }[];
+  avoidColors: { hex: string; name: string; reason: string }[];
+  generalGuidelines: string[];
+}
+
+function getColorName(hex: string): string {
+  const indianNames: Record<string, string> = {
+    '#FFFFFF': 'Crisp White',
+    '#FFFFF0': 'Ivory',
+    '#F5F5DC': 'Beige',
+    '#F4E4BC': 'Sand',
+    '#DCC896': 'Khaki',
+    '#C3B091': 'Light Khaki',
+    '#1A1A1A': 'Jet Black',
+    '#36454F': 'Charcoal',
+    '#1B2A4A': 'Midnight Navy',
+    '#4A6FA5': 'Denim Blue',
+    '#8B4513': 'Saddle Brown',
+    '#D2B48C': 'Tan',
+    '#C19A6B': 'Camel',
+    '#800020': 'Burgundy',
+    '#DC143C': 'Crimson',
+    '#FF69B4': 'Hot Pink',
+    '#FFB6C1': 'Pastel Pink',
+    '#E2725B': 'Rust',
+    '#50C878': 'Emerald Green',
+    '#6B8E23': 'Olive Green',
+    '#228B22': 'Forest Green',
+    '#8FBC8F': 'Sage Green',
+    '#FFDB58': 'Mustard Yellow',
+    '#F59E0B': 'Amber',
+    '#FF9933': 'Saffron Orange',
+    '#FFA500': 'Orange',
+    '#FF6347': 'Tomato Red',
+    '#FF0000': 'Bright Red',
+    '#800080': 'Purple',
+    '#9370DB': 'Medium Purple',
+    '#4169E1': 'Royal Blue',
+    '#00CED1': 'Dark Turquoise',
+    '#A8D0E6': 'Sky Blue',
+    '#6366F1': 'Indigo',
+    '#84CC16': 'Lime Green',
+    '#65A30D': 'Olive',
+    '#FFD700': 'Gold',
+    '#C0C0C0': 'Silver',
+    '#A0522D': 'Sienna',
+    '#CD5C5C': 'Indian Red',
+    '#DAA520': 'Goldenrod',
+    '#FF8C00': 'Dark Orange',
+    '#4682B4': 'Steel Blue',
+    '#9400D3': 'Dark Violet',
+    '#F0F8FF': 'Alice Blue',
+    '#FF1493': 'Deep Pink',
+    '#00FFFF': 'Cyan',
+    '#20B2AA': 'Light Sea Green',
+    '#8A2BE2': 'Blue Violet',
+    '#9932CC': 'Dark Orchid',
+    '#FF2400': 'Red',
+    '#000080': 'Navy',
+    '#0000CD': 'Medium Blue',
+  };
+  return indianNames[hex.toUpperCase()] || hex;
+}
+
+function getOccasionWearColors(
+  occasion: Occasion,
+  skinDepth: SkinDepth,
+  undertone: Undertone,
+  gender: Gender
+): { hex: string; name: string; reason: string; category: 'top' | 'bottom' | 'layer' | 'footwear' | 'accessory' }[] {
+  const skinInfo = SKIN_DEPTHS[skinDepth];
+  const undertoneInfo = UNDERTONES[undertone];
+  const occasionConfig = OCCASIONS[occasion];
+  const festiveColors = getFestiveColorsForOccasion(occasion, gender);
+
+  const glowColors = [...skinInfo.palette.glow, ...undertoneInfo.glowColors];
+  const uniqueGlow = [...new Set(glowColors.map(c => c.toLowerCase()))].map(c => c.charAt(0).toUpperCase() + c.slice(1));
+
+  const wearColors: { hex: string; name: string; reason: string; category: 'top' | 'bottom' | 'layer' | 'footwear' | 'accessory' }[] = [];
+
+  // Add festive/cultural colors first (highest priority for festive occasions)
+  for (const fc of festiveColors.slice(0, 3)) {
+    wearColors.push({
+      hex: fc.hex,
+      name: fc.indianName || getColorName(fc.hex),
+      reason: `${fc.context} — cultural significance for ${occasionConfig.name}`,
+      category: 'top',
+    });
+  }
+
+  // Add glow colors that match occasion color temperature
+  const matchingGlow = uniqueGlow.filter(hex => {
+    const temp = getColorTemperature(hex);
+    return occasionConfig.colorTemperature === 'any' || occasionConfig.colorTemperature === temp;
+  });
+
+  const categories: ('top' | 'bottom' | 'layer' | 'footwear' | 'accessory')[] = ['top', 'bottom', 'layer', 'footwear', 'accessory'];
+  let catIndex = 0;
+
+  for (const hex of matchingGlow.slice(0, 5)) {
+    wearColors.push({
+      hex,
+      name: getColorName(hex),
+      reason: `Harmonizes with your ${skinDepth} skin depth and ${undertone} undertone`,
+      category: categories[catIndex % categories.length],
+    });
+    catIndex++;
+  }
+
+  // Add occasion-specific template colors
+  const template = getOccasionTemplate(occasion, gender);
+  if (template?.slots) {
+    for (const [category, slot] of Object.entries(template.slots)) {
+      if (slot && wearColors.length < 8) {
+        wearColors.push({
+          hex: slot.color,
+          name: slot.name,
+          reason: `Classic ${occasionConfig.name} staple — ${slot.tags.join(', ')}`,
+          category: category as 'top' | 'bottom' | 'layer' | 'footwear' | 'accessory',
+        });
+      }
+    }
+  }
+
+  return wearColors.slice(0, 8);
+}
+
+function getOccasionAvoidColors(
+  occasion: Occasion,
+  skinDepth: SkinDepth,
+  undertone: Undertone
+): { hex: string; name: string; reason: string }[] {
+  const skinInfo = SKIN_DEPTHS[skinDepth];
+  const undertoneInfo = UNDERTONES[undertone];
+  const occasionConfig = OCCASIONS[occasion];
+
+  const avoidColors: { hex: string; name: string; reason: string }[] = [];
+
+  // Colors that wash out this skin tone
+  const allAvoidColors = [...skinInfo.palette.avoid, ...undertoneInfo.avoidColors];
+  const uniqueAvoid = [...new Set(allAvoidColors.map(c => c.toLowerCase()))].map(c => c.charAt(0).toUpperCase() + c.slice(1));
+
+  for (const hex of uniqueAvoid.slice(0, 4)) {
+    avoidColors.push({
+      hex,
+      name: getColorName(hex),
+      reason: `Washes out ${skinDepth} skin with ${undertone} undertone`,
+    });
+  }
+
+  // Occasion-banned colors
+  for (const hex of occasionConfig.bannedColors.slice(0, 3)) {
+    if (!avoidColors.some(c => c.hex.toLowerCase() === hex.toLowerCase())) {
+      avoidColors.push({
+        hex,
+        name: getColorName(hex),
+        reason: `Not appropriate for ${occasionConfig.name} dress code`,
+      });
+    }
+  }
+
+  // Colors with wrong temperature for occasion
+  if (occasionConfig.colorTemperature !== 'any') {
+    const wrongTempColors = ['#FF0000', '#00FFFF', '#FF00FF', '#FFFF00', '#800080', '#FFA500'];
+    for (const hex of wrongTempColors) {
+      const temp = getColorTemperature(hex);
+      if (temp !== occasionConfig.colorTemperature && temp !== 'neutral' && avoidColors.length < 6) {
+        if (!avoidColors.some(c => c.hex.toLowerCase() === hex.toLowerCase())) {
+          avoidColors.push({
+            hex,
+            name: getColorName(hex),
+            reason: `${occasionConfig.colorTemperature} tones preferred for ${occasionConfig.name}`,
+          });
+        }
+      }
+    }
+  }
+
+  return avoidColors.slice(0, 6);
+}
+
+export function generateWearAvoidBreakdown(
+  occasion: Occasion,
+  skinDepth: SkinDepth,
+  undertone: Undertone,
+  contrastLevel: ContrastLevel,
+  gender: Gender = 'unisex'
+): WearAvoidBreakdown {
+  const occasionConfig = OCCASIONS[occasion];
+
+  const wearColors = getOccasionWearColors(occasion, skinDepth, undertone, gender);
+  const avoidColors = getOccasionAvoidColors(occasion, skinDepth, undertone);
+
+  const generalGuidelines = [
+    ...occasionConfig.styleGuidelines,
+    `Your ${skinDepth} skin with ${undertone} undertone glows in ${wearColors.slice(0, 3).map(c => c.name).join(', ')}`,
+    `Avoid ${avoidColors.slice(0, 2).map(c => c.name).join(' and ')} — they clash with your natural coloring`,
+    contrastLevel === 'high' ? 'High contrast outfits (light top + dark bottom) will flatter you most' :
+    contrastLevel === 'low' ? 'Monochromatic and tone-on-tone looks work beautifully for you' :
+    'Balanced contrast with one focal point creates your best look',
+  ];
+
+  return {
+    occasion,
+    skinDepth,
+    undertone,
+    wearColors,
+    avoidColors,
+    generalGuidelines,
+  };
 }
 
 export function calculateHarmonyMatches(

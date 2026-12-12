@@ -1,6 +1,6 @@
-import { useState, useCallback, useEffect } from 'react';
+import { useState, useCallback, useEffect, useMemo } from 'react';
 import type { OutfitRecommendation, Occasion, GarmentItem, SkinDepth, Undertone, ContrastLevel, Gender } from '@/types';
-import { generateOutfitRecommendations } from '@/lib/outfit-engine';
+import { generateOutfitRecommendations, generateWearAvoidBreakdown, type WearAvoidBreakdown } from '@/lib/outfit-engine';
 import { OCCASIONS, OCCASION_ORDER } from '@/lib/constants';
 
 interface OccasionState {
@@ -50,7 +50,7 @@ export function useOccasion(
         contrastLevel,
         state.selectedOccasion,
         gender,
-        5
+        10
       );
 
       setState(prev => ({
@@ -78,6 +78,17 @@ export function useOccasion(
     return OCCASIONS[occasion];
   }, []);
 
+  // Generate wear/avoid breakdown for current occasion and skin tone
+  const wearAvoidBreakdown = useMemo(() => {
+    return generateWearAvoidBreakdown(
+      state.selectedOccasion,
+      skinDepth,
+      undertone,
+      contrastLevel,
+      gender
+    );
+  }, [state.selectedOccasion, skinDepth, undertone, contrastLevel, gender]);
+
   return {
     ...state,
     occasions,
@@ -85,5 +96,6 @@ export function useOccasion(
     generateOutfits,
     clearRecommendations,
     getOccasionConfig,
+    wearAvoidBreakdown,
   };
 }

@@ -158,6 +158,7 @@ export type TranslationKey =
   | 'occasion.requiredItems'
   | 'occasion.festiveColors'
   | 'occasion.culturalContext'
+  | 'occasion.wearAvoid'
   // Onboarding
   | 'onboarding.welcome'
   | 'onboarding.choosePath'
@@ -259,6 +260,7 @@ export type TranslationKey =
   | 'profile.deleteConfirmTitle'
   | 'profile.deleteConfirmMessage'
   | 'profile.deletePermanently'
+  | 'profile.photosNeverLeaveDevice'
   // Settings
   | 'settings.title'
   | 'settings.general'
@@ -605,6 +607,7 @@ export const translationsEn: Translations = {
   'occasion.requiredItems': 'Required Items',
   'occasion.festiveColors': 'Festive Color Suggestions',
   'occasion.culturalContext': 'cultural context',
+  'occasion.wearAvoid': 'What to Wear vs What to Avoid',
   // Onboarding
   'onboarding.welcome': 'Welcome to DeepColor',
   'onboarding.choosePath': 'Choose how to get started',
@@ -706,6 +709,7 @@ export const translationsEn: Translations = {
   'profile.deleteConfirmTitle': 'Delete Profile?',
   'profile.deleteConfirmMessage': 'This will permanently delete the profile and all its data (analyses, wardrobe, preferences). This cannot be undone.',
   'profile.deletePermanently': 'Delete Permanently',
+  'profile.photosNeverLeaveDevice': 'Photos never leave your device',
   // Settings
   'settings.title': 'Settings',
   'settings.general': 'General',
@@ -1051,6 +1055,7 @@ export const translationsHi: Translations = {
   'occasion.requiredItems': 'आवश्यक आइटम',
   'occasion.festiveColors': 'त्योहारी रंग सुझाव',
   'occasion.culturalContext': 'सांस्कृतिक संदर्भ',
+  'occasion.wearAvoid': 'क्या पहनें बनाम क्या टालें',
   // Onboarding
   'onboarding.welcome': 'डीपकलर में आपका स्वागत है',
   'onboarding.choosePath': 'शुरू करने का तरीका चुनें',
@@ -1152,6 +1157,7 @@ export const translationsHi: Translations = {
   'profile.deleteConfirmTitle': 'प्रोफाइल हटाएं?',
   'profile.deleteConfirmMessage': 'यह प्रोफाइल और उसका सारा डेटा (विश्लेषण, वार्डरोब, प्राथमिकताएं) स्थायी रूप से हटा देगा। यह पूर्ववत नहीं किया जा सकता।',
   'profile.deletePermanently': 'स्थायी रूप से हटाएं',
+  'profile.photosNeverLeaveDevice': 'आपकी तस्वीरें कभी आपके डिवाइस से बाहर नहीं जातीं',
   // Settings
   'settings.title': 'सेटिंग्स',
   'settings.general': 'सामान्य',
@@ -1497,6 +1503,7 @@ export const translationsHinglish: Translations = {
   'occasion.requiredItems': 'Required items',
   'occasion.festiveColors': 'Festive color suggestions',
   'occasion.culturalContext': 'cultural context',
+  'occasion.wearAvoid': 'Kya pehnein vs kya avoid karein',
   // Onboarding
   'onboarding.welcome': 'DeepColor mein aapka swagat hai',
   'onboarding.choosePath': 'Shuru karne ka tareeka chunein',
@@ -1598,6 +1605,7 @@ export const translationsHinglish: Translations = {
   'profile.deleteConfirmTitle': 'Profile delete karein?',
   'profile.deleteConfirmMessage': 'Ye profile aur uska saara data (analyses, wardrobe, preferences) permanently delete ho jayega. Ye undo nahi ho sakta.',
   'profile.deletePermanently': 'Permanently delete karein',
+  'profile.photosNeverLeaveDevice': 'Aapki photos kabhi device se bahar nahi jaati',
   // Settings
   'settings.title': 'Settings',
   'settings.general': 'General',

@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { validateName, validateEmail, validatePhone, normalizePhone, formatPhoneDisplay } from '@/hooks/use-profile';
+import { validateName, validateEmail } from '@/hooks/use-profile';
 
 describe('Validators', () => {
   describe('validateName', () => {
@@ -49,38 +49,6 @@ describe('Validators', () => {
 
     it('should normalize to lowercase', () => {
       expect(validateEmail('TEST@EXAMPLE.COM')).toEqual({ valid: true });
-    });
-  });
-
-  describe('validatePhone', () => {
-    it('should accept valid Indian mobile numbers', () => {
-      expect(validatePhone('9876543210')).toEqual({ valid: true, normalized: '9876543210' });
-      expect(validatePhone('+91 98765 43210')).toEqual({ valid: true, normalized: '9876543210' });
-      expect(validatePhone('09876543210')).toEqual({ valid: true, normalized: '9876543210' });
-      expect(validatePhone('98765 43210')).toEqual({ valid: true, normalized: '9876543210' });
-    });
-
-    it('should reject invalid phone numbers', () => {
-      expect(validatePhone('1234567890')).toEqual({ valid: false, error: 'Mobile number must start with 6-9' });
-      expect(validatePhone('987654321')).toEqual({ valid: false, error: 'Enter a valid 10-digit mobile number' });
-      expect(validatePhone('98765432101')).toEqual({ valid: false, error: 'Enter a valid 10-digit mobile number' });
-      expect(validatePhone('abcdefghij')).toEqual({ valid: false, error: 'Enter a valid 10-digit mobile number' });
-    });
-  });
-
-  describe('normalizePhone', () => {
-    it('should normalize various formats', () => {
-      expect(normalizePhone('+91 98765 43210')).toBe('9876543210');
-      expect(normalizePhone('09876543210')).toBe('9876543210');
-      expect(normalizePhone('98765 43210')).toBe('9876543210');
-      expect(normalizePhone('9876543210')).toBe('9876543210');
-    });
-  });
-
-  describe('formatPhoneDisplay', () => {
-    it('should format for display', () => {
-      expect(formatPhoneDisplay('9876543210')).toBe('+91 98765 43210');
-      expect(formatPhoneDisplay('+91 98765 43210')).toBe('+91 98765 43210');
     });
   });
 });

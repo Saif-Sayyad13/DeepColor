@@ -18,8 +18,7 @@ import {
   Loader2,
   ChevronRight,
 } from 'lucide-react';
-import { OTP_CONFIG } from '@/lib/constants';
-import { validateName, validateEmail, validatePhone } from '@/hooks/use-profile';
+import { validateName, validateEmail } from '@/hooks/use-profile';
 import { useI18n } from '@/lib/i18n';
 
 interface OnboardingGateProps {
@@ -30,10 +29,8 @@ interface OnboardingGateProps {
 export function OnboardingGate({ onComplete, isOpen }: OnboardingGateProps) {
   const { t } = useI18n();
   const { state, updateField, validateStep, nextStep, prevStep, setPath, reset } = useOnboarding();
-  const { addProfile, sendOtp, verifyOtp, resendOtp, switchProfile, otpPhone, otpState } = useProfile();
+  const { addProfile, switchProfile } = useProfile();
   const [submitting, setSubmitting] = React.useState(false);
-  const [otpDigits, setOtpDigits] = React.useState<string[]>(['', '', '', '', '', '']);
-  const otpInputsRef = React.useRef<Array<HTMLInputElement | null>>([]);
   const handleSubmitRef = React.useRef<() => Promise<void>>(() => Promise.resolve());
   const demoAutoSubmittedRef = React.useRef<Set<string>>(new Set());
 
@@ -58,23 +55,17 @@ export function OnboardingGate({ onComplete, isOpen }: OnboardingGateProps) {
         }
       } else if (state.step === 'create-profile') {
         nextStep();
-      } else if (state.step === 'verify-phone') {
-        if (state.formData.phone) {
-          const normalized = state.formData.phone.replace(/\s+/g, '').replace(/^\+91/, '').replace(/^0/, '');
-          await sendOtp(normalized);
-        } else {
-          const profile = await addProfile({
-            name: state.formData.name.trim().replace(/\s+/g, ' '),
-            email: state.formData.email.trim().toLowerCase(),
-            gender: state.formData.gender,
-            isDemo: false,
-            phoneVerified: false,
-            preferences: { theme: 'system', language: 'en', reduceMotion: false, autoSave: true, cameraEnabled: true },
-          });
-          if (profile) {
-            await switchProfile(profile.id);
-            onComplete(profile.id);
-          }
+      } else if (state.step === 'complete') {
+        const profile = await addProfile({
+          name: state.formData.name.trim().replace(/\s+/g, ' '),
+          email: state.formData.email.trim().toLowerCase(),
+          gender: state.formData.gender,
+          isDemo: false,
+          preferences: { theme: 'system', language: 'en', reduceMotion: false, autoSave: true, cameraEnabled: true },
+        });
+        if (profile) {
+          await switchProfile(profile.id);
+          onComplete(profile.id);
         }
       }
     } catch (e) {
@@ -82,7 +73,7 @@ export function OnboardingGate({ onComplete, isOpen }: OnboardingGateProps) {
     } finally {
       setSubmitting(false);
     }
-  }, [state.step, state.formData, validateStep, nextStep, switchProfile, onComplete, sendOtp, addProfile]);
+  }, [state.step, state.formData, validateStep, nextStep, switchProfile, onComplete, addProfile]);
 
   // Update ref after render to avoid "Cannot access refs during render" error
   React.useLayoutEffect(() => {
@@ -102,77 +93,7 @@ export function OnboardingGate({ onComplete, isOpen }: OnboardingGateProps) {
     }
   }, [isOpen, state.step]);
 
-  // Effect to auto-send OTP when entering verify-phone step with a phone number
-  const otpSentRef = React.useRef<Set<string>>(new Set());
-  React.useEffect(() => {
-    if (!isOpen) return;
-    if (state.step === 'verify-phone' && state.formData.phone && !otpSentRef.current.has(state.formData.phone)) {
-      otpSentRef.current.add(state.formData.phone);
-      const normalized = state.formData.phone.replace(/\s+/g, '').replace(/^\+91/, '').replace(/^0/, '');
-      sendOtp(normalized);
-    }
-    // Reset when leaving verify-phone or phone changes
-    if (state.step !== 'verify-phone') {
-      otpSentRef.current.clear();
-    }
-  }, [isOpen, state.step, state.formData.phone, sendOtp]);
-
   if (!isOpen) return null;
-
-  const handleOtpChange = (index: number, value: string) => {
-    if (!/^\d*$/.test(value)) return;
-    const newDigits = [...otpDigits];
-    newDigits[index] = value.slice(0, 1);
-    setOtpDigits(newDigits);
-
-    if (value.length === 1 && index < 5) {
-      otpInputsRef.current[index + 1]?.focus();
-    }
-  };
-
-  const handleOtpKeyDown = (index: number, e: React.KeyboardEvent) => {
-    if (e.key === 'Backspace' && !otpDigits[index] && index > 0) {
-      otpInputsRef.current[index - 1]?.focus();
-    }
-  };
-
-  const handleOtpPaste = (e: React.ClipboardEvent) => {
-    e.preventDefault();
-    const paste = e.clipboardData.getData('text').replace(/\D/g, '').slice(0, 6);
-    const newDigits = paste.split('').map((d, i) => i < 6 ? d : '');
-    while (newDigits.length < 6) newDigits.push('');
-    setOtpDigits(newDigits);
-    otpInputsRef.current[Math.min(paste.length, 5)]?.focus();
-  };
-
-  const handleOtpVerify = async () => {
-    const code = otpDigits.join('');
-    if (code.length !== 6) return;
-
-    const valid = await verifyOtp(code);
-    if (valid) {
-      const profile = await addProfile({
-        name: state.formData.name.trim().replace(/\s+/g, ' '),
-        email: state.formData.email.trim().toLowerCase(),
-        phone: state.formData.phone,
-        phoneVerified: true,
-        gender: state.formData.gender,
-        isDemo: false,
-        preferences: { theme: 'system', language: 'en', reduceMotion: false, autoSave: true, cameraEnabled: true },
-      });
-      if (profile) {
-        await switchProfile(profile.id);
-        onComplete(profile.id);
-      }
-    }
-  };
-
-  const handleResendOtp = async () => {
-    if (state.otpState?.resendCooldown && state.otpState.resendCooldown > 0) return;
-    await resendOtp();
-    setOtpDigits(['', '', '', '', '', '']);
-    otpInputsRef.current[0]?.focus();
-  };
 
   const renderWelcome = () => (
     <div className="text-center space-y-8">
@@ -308,34 +229,6 @@ export function OnboardingGate({ onComplete, isOpen }: OnboardingGateProps) {
         </div>
 
         <div>
-          <Label htmlFor="phone" className="text-sm font-medium text-fg">
-            {t('onboarding.phoneLabel')}
-          </Label>
-          <div className="relative">
-            <span className="absolute left-3 top-1/2 -translate-y-1/2 text-fg-muted">+91</span>
-            <Input
-              id="phone"
-              value={state.formData.phone}
-              onChange={e => {
-                const cleaned = e.target.value.replace(/\D/g, '').replace(/^0/, '').slice(0, 10);
-                updateField('phone', cleaned);
-              }}
-              onBlur={() => state.formData.phone && validatePhone(state.formData.phone)}
-              placeholder={t('onboarding.phonePlaceholder')}
-              inputMode="numeric"
-              className="pl-10"
-              aria-invalid={!!state.errors.phone}
-              aria-describedby={state.errors.phone ? 'phone-error' : undefined}
-              maxLength={10}
-            />
-          </div>
-          {state.errors.phone && (
-            <p id="phone-error" className="mt-1 text-sm text-error" role="alert">{state.errors.phone}</p>
-          )}
-          <p className="text-xs text-fg-muted mt-1">{t('onboarding.phoneHint')}</p>
-        </div>
-
-        <div>
           <Label className="text-sm font-medium text-fg">{t('onboarding.genderLabel')}</Label>
           <div className="grid grid-cols-3 gap-3 mt-2" role="radiogroup" aria-label="Gender">
             {(['male', 'female', 'unisex'] as const).map(g => (
@@ -384,92 +277,6 @@ export function OnboardingGate({ onComplete, isOpen }: OnboardingGateProps) {
     </div>
   );
 
-  const renderVerifyPhone = () => {
-    if (!state.formData.phone) {
-      return (
-        <div className="text-center space-y-6">
-          <div className="w-16 h-16 rounded-2xl bg-success/10 flex items-center justify-center mx-auto">
-            <Shield className="w-8 h-8 text-success" />
-          </div>
-          <h2 className="text-2xl font-semibold text-fg">{t('onboarding.completeTitle')}</h2>
-          <p className="text-fg-muted">No phone verification needed. Your profile is ready.</p>
-          <Button variant="primary" onClick={handleSubmit} disabled={submitting} className="max-w-xs mx-auto">
-            {submitting ? <Loader2 className="w-4 h-4 animate-spin" /> : t('onboarding.enterDeepColor')}
-          </Button>
-        </div>
-      );
-    }
-
-    return (
-      <div className="space-y-6">
-        <div className="text-center">
-          <h2 className="text-2xl font-semibold text-fg">{t('onboarding.verifyPhoneTitle')}</h2>
-          <p className="text-fg-muted mt-1">
-            {t('onboarding.verifyPhoneSubtitle')} <strong>{state.formData.phone.replace(/(\d{5})(\d{5})/, '+91 $1 $2')}</strong>
-          </p>
-        </div>
-
-        <div className="flex gap-3 justify-center" role="group" aria-label={t('onboarding.otpDigitsLabel')}>
-          {Array.from({ length: 6 }).map((_, i) => (
-            <Input
-              key={i}
-              ref={(el) => { otpInputsRef.current[i] = el; }}
-              value={otpDigits[i]}
-              onChange={e => handleOtpChange(i, e.target.value)}
-              onKeyDown={e => handleOtpKeyDown(i, e)}
-              onPaste={handleOtpPaste}
-              maxLength={1}
-              inputMode="numeric"
-              className="w-12 h-14 text-center text-2xl font-mono"
-              aria-label={`${t('onboarding.otpDigitsLabel')} ${i + 1}`}
-              autoFocus={i === 0}
-            />
-          ))}
-        </div>
-
-        {state.otpState && (
-          <p className="text-center text-sm text-fg-muted">
-            {state.otpState.resendCooldown > 0
-              ? `${t('onboarding.resendIn')} ${state.otpState.resendCooldown}s`
-              : (
-                <>
-                  Didn&apos;t receive it?{' '}
-                  <Button variant="ghost" size="sm" onClick={handleResendOtp} className="p-0 h-auto">
-                    {t('onboarding.resendCode')}
-                  </Button>
-                </>
-              )}
-          </p>
-        )}
-
-        <div className="space-y-3">
-          <Button
-            variant="primary"
-            className="w-full"
-            onClick={handleOtpVerify}
-            disabled={otpDigits.some(d => !d) || submitting}
-          >
-            {submitting ? <Loader2 className="w-4 h-4 animate-spin" /> : t('onboarding.verifyAndContinue')}
-          </Button>
-          <Button variant="ghost" onClick={prevStep} className="w-full">
-            <ArrowLeft className="w-4 h-4 mr-2" /> {t('onboarding.changeNumber')}
-          </Button>
-        </div>
-
-        {OTP_CONFIG.DEMO_OTP_ENABLED && otpPhone && otpState && (
-          <Alert className="border-warning/30 bg-warning/5">
-            <AlertDescription className="flex items-center justify-between">
-              <span className="text-sm">{t('onboarding.demoModeOTP')}</span>
-              <code className="font-mono text-lg tracking-widest bg-canvas px-2 py-1 rounded">
-                {otpDigits.join('') || '••••••'}
-              </code>
-            </AlertDescription>
-          </Alert>
-        )}
-      </div>
-    );
-  };
-
   const renderComplete = () => (
     <div className="text-center space-y-6">
       <div className="w-20 h-20 rounded-2xl bg-success/10 flex items-center justify-center mx-auto">
@@ -489,7 +296,6 @@ export function OnboardingGate({ onComplete, isOpen }: OnboardingGateProps) {
     'demo-male': renderWelcome,
     'demo-female': renderWelcome,
     'create-profile': renderCreateProfile,
-    'verify-phone': renderVerifyPhone,
     complete: renderComplete,
   };
 
