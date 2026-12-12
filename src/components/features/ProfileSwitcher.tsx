@@ -1,7 +1,7 @@
 'use client';
 
 import * as React from 'react';
-import { useProfile } from '@/hooks/use-profile';
+import { useProfile, useOnboarding } from '@/hooks/use-profile';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
@@ -12,7 +12,6 @@ import {
   DropdownMenuItem,
   DropdownMenuLabel,
   DropdownMenuSeparator,
-  DropdownMenuCheckboxItem,
 } from '@/components/ui/dropdown-menu';
 import { Avatar, AvatarImage, AvatarFallback } from '@/components/ui/avatar';
 import {
@@ -24,11 +23,11 @@ import {
   Plus,
   Shield,
   Loader2,
+  Globe,
+  X,
 } from 'lucide-react';
-import { formatPhoneDisplay } from '@/hooks/use-profile';
 import { OnboardingGate } from '@/components/features/OnboardingGate';
 import { useI18n } from '@/lib/i18n';
-import { Globe } from 'lucide-react';
 
 export function ProfileSwitcher() {
   const { t, language, setLanguage } = useI18n();
@@ -37,19 +36,24 @@ export function ProfileSwitcher() {
     activeProfile,
     loading,
     switchProfile,
-    addProfile,
     editProfile,
     removeProfile,
     resetDemo,
     exportData,
     deleteData,
   } = useProfile();
+  const { state: onboardingState, setPath } = useOnboarding();
 
   const [showOnboarding, setShowOnboarding] = React.useState(false);
   const [editingProfileId, setEditingProfileId] = React.useState<string | null>(null);
   const [editForm, setEditForm] = React.useState({ name: '', gender: 'unisex' as 'male' | 'female' | 'unisex' });
   const [deletingProfileId, setDeletingProfileId] = React.useState<string | null>(null);
   const [exportingProfileId, setExportingProfileId] = React.useState<string | null>(null);
+
+  const handleOnboardingComplete = React.useCallback((profileId: string) => {
+    setShowOnboarding(false);
+    setPath('welcome'); // Reset onboarding state
+  }, [setPath]);
 
   if (loading) {
     return (
@@ -150,9 +154,6 @@ export function ProfileSwitcher() {
                 <div className="flex-1 min-w-0">
                   <p className="font-medium text-fg truncate">{activeProfile.name}</p>
                   <p className="text-xs text-fg-muted truncate">{activeProfile.email}</p>
-                  {activeProfile.phone && (
-                    <p className="text-xs text-fg-muted truncate">{formatPhoneDisplay(activeProfile.phone)}</p>
-                  )}
                 </div>
                 {activeProfile.isDemo && (
                   <span className="text-xs px-2 py-0.5 bg-brand/10 text-brand rounded-full">
@@ -207,6 +208,12 @@ export function ProfileSwitcher() {
                 <Trash2 className="w-4 h-4" />
                 {t('profile.deleteAllData')}
               </DropdownMenuItem>
+
+              {/* Privacy Note */}
+              <DropdownMenuLabel className="px-2 py-1 text-xs text-success flex items-center gap-1">
+                <Shield className="w-3 h-3" />
+                {t('profile.photosNeverLeaveDevice') || 'Photos never leave your device'}
+              </DropdownMenuLabel>
 
               <DropdownMenuSeparator />
             </>
@@ -402,7 +409,7 @@ export function ProfileSwitcher() {
       {/* Onboarding Gate */}
       <OnboardingGate
         isOpen={showOnboarding}
-        onComplete={() => setShowOnboarding(false)}
+        onComplete={handleOnboardingComplete}
       />
     </>
   );

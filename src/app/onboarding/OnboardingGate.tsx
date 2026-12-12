@@ -2,7 +2,7 @@
 
 import * as React from 'react';
 import { useState, useEffect, useCallback } from 'react';
-import { X, Sparkles, User, Mail, Smartphone, ArrowRight, Shield, CheckCircle, Loader2, AlertCircle } from 'lucide-react';
+import { X, Sparkles, User, Mail, ArrowRight, Shield, CheckCircle, Loader2, AlertCircle } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import { useI18n } from '@/lib/i18n';
 import { useProfile } from '@/hooks/use-profile';
@@ -19,14 +19,13 @@ interface OnboardingGateProps {
 
 export default function OnboardingGate({ children }: OnboardingGateProps) {
   const { t } = useI18n();
-  const { profile, isHydrated, createDemoProfile, createProfileWithEmail, verifyOtp, resendOtp, clearProfile } = useProfile();
+  const { profile, isHydrated, createDemoProfile, createProfileWithEmail, clearProfile } = useProfile();
   const [showModal, setShowModal] = useState(false);
-  const [step, setStep] = useState<'welcome' | 'choose-path' | 'email' | 'verify-otp' | 'demo-ready'>('welcome');
+  const [step, setStep] = useState<'welcome' | 'choose-path' | 'create-profile' | 'demo-ready'>('welcome');
+  const [name, setName] = useState('');
   const [email, setEmail] = useState('');
-  const [otp, setOtp] = useState('');
+  const [gender, setGender] = useState<'male' | 'female' | 'unisex'>('unisex');
   const [otpError, setOtpError] = useState('');
-  const [otpSent, setOtpSent] = useState(false);
-  const [resendCooldown, setResendCooldown] = useState(0);
   const [isLoading, setIsLoading] = useState(false);
   const [welcomeBack, setWelcomeBack] = useState(false);
 
@@ -44,16 +43,6 @@ export default function OnboardingGate({ children }: OnboardingGateProps) {
     }
   }, [isHydrated, profile]);
 
-  // Resend cooldown timer
-  useEffect(() => {
-    if (resendCooldown > 0) {
-      const timer = setInterval(() => {
-        setResendCooldown(prev => Math.max(0, prev - 1));
-      }, 1000);
-      return () => clearInterval(timer);
-    }
-  }, [resendCooldown]);
-
   const handleClose = useCallback(() => {
     localStorage.setItem('deepcolor_onboarding_seen', 'true');
     setShowModal(false);
@@ -66,6 +55,7 @@ export default function OnboardingGate({ children }: OnboardingGateProps) {
       handleClose();
     } catch (error) {
       console.error('Failed to create demo profile:', error);
+      setOtpError(t('onboarding.emailError'));
     } finally {
       setIsLoading(false);
     }
@@ -78,58 +68,27 @@ export default function OnboardingGate({ children }: OnboardingGateProps) {
       handleClose();
     } catch (error) {
       console.error('Failed to create demo profile:', error);
-    } finally {
-      setIsLoading(false);
-    }
-  };
-
-  const handleEmailSubmit = async (e: React.FormEvent) => {
-    e.preventDefault();
-    if (!email.trim()) return;
-
-    setIsLoading(true);
-    setOtpError('');
-    try {
-      await createProfileWithEmail(email.trim().toLowerCase());
-      setOtpSent(true);
-      setStep('verify-otp');
-      setResendCooldown(30);
-    } catch (error) {
       setOtpError(t('onboarding.emailError'));
     } finally {
       setIsLoading(false);
     }
   };
 
-  const handleOtpSubmit = async (e: React.FormEvent) => {
+  const handleCreateProfile = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!otp.trim() || otp.length !== 6) return;
+    if (!name.trim() || !email.trim()) return;
 
     setIsLoading(true);
     setOtpError('');
     try {
-      const success = await verifyOtp(otp.trim());
-      if (success) {
-        handleClose();
-      } else {
-        setOtpError(t('onboarding.otpError'));
-      }
+      await createProfileWithEmail({
+        name: name.trim(),
+        email: email.trim().toLowerCase(),
+        gender,
+      });
+      handleClose();
     } catch (error) {
-      setOtpError(t('onboarding.otpError'));
-    } finally {
-      setIsLoading(false);
-    }
-  };
-
-  const handleResendOtp = async () => {
-    if (resendCooldown > 0 || !email) return;
-    setIsLoading(true);
-    setOtpError('');
-    try {
-      await resendOtp();
-      setResendCooldown(30);
-    } catch (error) {
-      setOtpError(t('onboarding.resendError'));
+      setOtpError(t('onboarding.emailError'));
     } finally {
       setIsLoading(false);
     }
@@ -229,7 +188,7 @@ export default function OnboardingGate({ children }: OnboardingGateProps) {
               </div>
               <button
                 type="button"
-                onClick={() => setStep('email')}
+                onClick={() => setStep('create-profile')}
                 className={cn(btnSecondary, btnLg, 'w-full')}
                 disabled={isLoading}
               >
@@ -240,9 +199,9 @@ export default function OnboardingGate({ children }: OnboardingGateProps) {
           </div>
         )}
 
-        {/* Email Step */}
-        {step === 'email' && (
-          <form onSubmit={handleEmailSubmit} className="p-8 space-y-6">
+        {/* Create Profile Step (Name + Email + Gender) */}
+        {step === 'create-profile' && (
+          <form onSubmit={handleCreateProfile} className="p-8 space-y-6">
             <div className="text-center space-y-2">
               <h2 className="text-xl font-semibold text-fg">
                 {t('onboarding.createProfileTitle')}
@@ -252,6 +211,24 @@ export default function OnboardingGate({ children }: OnboardingGateProps) {
               </p>
             </div>
             <div className="space-y-4">
+              <label htmlFor="name" className="block text-sm font-medium text-fg">
+                {t('onboarding.nameLabel')}
+              </label>
+              <div className="relative">
+                <User className="absolute left-3 top-1/2 -translate-y-1/2 w-5 h-5 text-fg-subtle" />
+                <input
+                  id="name"
+                  type="text"
+                  autoComplete="name"
+                  value={name}
+                  onChange={(e) => setName(e.target.value)}
+                  placeholder={t('onboarding.namePlaceholder')}
+                  className="w-full pl-10 pr-4 py-3 rounded-lg bg-canvas-sunken border border-border text-fg placeholder-fg-subtle focus:outline-none focus:ring-2 focus:ring-brand focus:border-transparent"
+                  disabled={isLoading}
+                  required
+                  maxLength={50}
+                />
+              </div>
               <label htmlFor="email" className="block text-sm font-medium text-fg">
                 {t('onboarding.emailLabel')}
               </label>
@@ -269,6 +246,27 @@ export default function OnboardingGate({ children }: OnboardingGateProps) {
                   required
                 />
               </div>
+              <label className="block text-sm font-medium text-fg">
+                {t('onboarding.genderLabel')}
+              </label>
+              <div className="grid grid-cols-3 gap-2" role="radiogroup">
+                {(['male', 'female', 'unisex'] as const).map(g => (
+                  <button
+                    type="button"
+                    role="radio"
+                    aria-checked={gender === g}
+                    onClick={() => setGender(g)}
+                    className={cn(
+                      'px-4 py-2 rounded-lg text-sm font-medium transition-all',
+                      gender === g
+                        ? 'bg-brand text-brand-fg'
+                        : 'bg-canvas-sunken text-fg-muted hover:bg-border hover:text-fg'
+                    )}
+                  >
+                    {g === 'male' ? t('profile.genderMale') : g === 'female' ? t('profile.genderFemale') : t('profile.genderAll')}
+                  </button>
+                ))}
+              </div>
               {otpError && (
                 <p className="text-sm text-error flex items-center gap-1">
                   <AlertCircle className="w-4 h-4" />
@@ -278,81 +276,15 @@ export default function OnboardingGate({ children }: OnboardingGateProps) {
               <button
                 type="submit"
                 className={cn(btnPrimary, btnLg, 'w-full')}
-                disabled={isLoading || !email.trim()}
+                disabled={isLoading || !name.trim() || !email.trim()}
               >
-                {isLoading ? <Loader2 className="w-5 h-5 animate-spin" /> : t('onboarding.sendOTP')}
+                {isLoading ? <Loader2 className="w-5 h-5 animate-spin" /> : t('onboarding.createProfileBtn')}
                 <ArrowRight className="w-4 h-4" />
               </button>
             </div>
             <button
               type="button"
               onClick={() => { setStep('choose-path'); setOtpError(''); }}
-              className={cn(btnGhost, btnSm, 'w-full')}
-              disabled={isLoading}
-            >
-              {t('common.back')}
-            </button>
-          </form>
-        )}
-
-        {/* OTP Verify Step */}
-        {step === 'verify-otp' && (
-          <form onSubmit={handleOtpSubmit} className="p-8 space-y-6">
-            <div className="text-center space-y-2">
-              <h2 className="text-xl font-semibold text-fg">
-                {t('onboarding.verifyPhoneTitle')}
-              </h2>
-              <p className="text-fg-muted text-sm">
-                {t('onboarding.verifyPhoneSubtitle')} <span className="font-medium text-fg">{email}</span>
-              </p>
-            </div>
-            <div className="space-y-4">
-              <label htmlFor="otp" className="block text-sm font-medium text-fg">
-                {t('onboarding.enterOTP')}
-              </label>
-              <input
-                id="otp"
-                type="text"
-                inputMode="numeric"
-                autoComplete="one-time-code"
-                value={otp}
-                onChange={(e) => setOtp(e.target.value.replace(/\D/g, '').slice(0, 6))}
-                placeholder="••••••"
-                className="w-full px-4 py-3 rounded-lg bg-canvas-sunken border border-border text-fg placeholder-fg-subtle focus:outline-none focus:ring-2 focus:ring-brand focus:border-transparent text-center tracking-widest text-xl font-mono"
-                disabled={isLoading}
-                maxLength={6}
-                required
-              />
-              {otpError && (
-                <p className="text-sm text-error flex items-center justify-center gap-1">
-                  <AlertCircle className="w-4 h-4" />
-                  {otpError}
-                </p>
-              )}
-              <button
-                type="submit"
-                className={cn(btnPrimary, btnLg, 'w-full')}
-                disabled={isLoading || otp.length !== 6}
-              >
-                {isLoading ? <Loader2 className="w-5 h-5 animate-spin" /> : t('onboarding.verifyOTP')}
-                <ArrowRight className="w-4 h-4" />
-              </button>
-            </div>
-            <div className="text-center">
-              <button
-                type="button"
-                onClick={handleResendOtp}
-                disabled={resendCooldown > 0 || isLoading}
-                className={cn(btnGhost, btnSm, 'text-fg-muted')}
-              >
-                {resendCooldown > 0
-                  ? `${t('onboarding.resendIn')} ${resendCooldown}s`
-                  : t('onboarding.resendCode')}
-              </button>
-            </div>
-            <button
-              type="button"
-              onClick={() => { setStep('email'); setOtpError(''); setOtp(''); }}
               className={cn(btnGhost, btnSm, 'w-full')}
               disabled={isLoading}
             >
