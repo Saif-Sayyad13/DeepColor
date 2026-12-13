@@ -40,6 +40,7 @@ import {
 import { ProfileSwitcher } from '@/components/features/ProfileSwitcher';
 import { useI18n } from '@/lib/i18n';
 import { StylistChat, ChatButton } from '@/components/features/StylistChat';
+import { useTheme } from '@/providers/ThemeProvider';
 import type { GarmentItem } from '@/types';
 
 export function AnalyzerWorkspace() {
@@ -100,6 +101,8 @@ export function AnalyzerWorkspace() {
   const [lastInferenceTime, setLastInferenceTime] = React.useState(0);
   const [activeTab, setActiveTab] = React.useState<'skin' | 'match' | 'wardrobe' | 'occasion'>('skin');
   const [bestOutfit, setBestOutfit] = React.useState<OutfitRecommendation | null>(null);
+
+  const { easyMode, setEasyMode } = useTheme();
 
   // Wrapper function for Tabs compatibility
   const handleTabChange = (value: string) => setActiveTab(value as 'skin' | 'match' | 'wardrobe' | 'occasion');
@@ -242,6 +245,14 @@ export function AnalyzerWorkspace() {
 
             <div className="flex items-center gap-3">
               <ProfileSwitcher />
+              <Button variant="ghost" size="icon" onClick={() => setEasyMode(!easyMode)} aria-label={easyMode ? 'Disable Easy Mode' : 'Enable Easy Mode'} title={easyMode ? 'Easy Mode: ON (click to disable)' : 'Easy Mode: OFF (click to enable)'}>
+                <span className="relative flex items-center justify-center w-8 h-8 rounded-lg transition-colors" style={{ backgroundColor: easyMode ? 'var(--brand-muted)' : 'transparent' }}>
+                  <svg className="h-5 w-5 transition-colors" style={{ color: easyMode ? 'var(--brand)' : 'var(--fg-muted)' }} fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M9 12l2 2 4-4m5.618-4.016A11.955 11.955 0 0112 2.944a11.955 11.955 0 01-8.618 3.04A12.02 12.02 0 003 9c0 5.591 3.824 10.29 9 11.622 5.176-1.332 9-6.03 9-11.622 0-1.042-.133-2.052-.382-3.016z" />
+                  </svg>
+                  <span className="absolute -top-1 -right-1 w-3 h-3 rounded-full border-2 border-canvas-elevated" style={{ backgroundColor: easyMode ? 'var(--success)' : 'var(--fg-subtle)' }} />
+                </span>
+              </Button>
               <Button variant="ghost" size="icon" onClick={() => setCommandPaletteOpen(true)} aria-label="Command palette (⌘K)">
                 <kbd className="px-2 py-1 text-xs font-mono bg-canvas-sunken border border-border rounded">⌘K</kbd>
               </Button>

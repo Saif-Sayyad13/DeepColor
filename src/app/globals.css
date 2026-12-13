@@ -239,6 +239,75 @@
     color: transparent;
   }
 
+  /* Easy Mode (Age-Friendly) - larger text, higher contrast, simpler UI */
+  .easy-mode {
+    --font-size-multiplier: 1.3;
+    --spacing-multiplier: 1.25;
+    --border-width-multiplier: 2;
+    --contrast-boost: 1;
+  }
+
+  .easy-mode body {
+    font-size: calc(1rem * var(--font-size-multiplier));
+    line-height: 1.7;
+  }
+
+  .easy-mode :root {
+    --color-border: rgba(0, 0, 0, 0.15);
+    --color-border-strong: rgba(0, 0, 0, 0.25);
+    --color-fg-muted: #52525B;
+    --color-fg-subtle: #71717A;
+  }
+
+  .easy-mode.dark :root {
+    --color-border: rgba(255, 255, 255, 0.15);
+    --color-border-strong: rgba(255, 255, 255, 0.25);
+    --color-fg-muted: #A1A1AA;
+    --color-fg-subtle: #D4D4D8;
+  }
+
+  .easy-mode * {
+    font-size: calc(1em * var(--font-size-multiplier)) !important;
+  }
+
+  .easy-mode .text-xs { font-size: calc(0.75rem * var(--font-size-multiplier)) !important; }
+  .easy-mode .text-sm { font-size: calc(0.875rem * var(--font-size-multiplier)) !important; }
+  .easy-mode .text-base { font-size: calc(1rem * var(--font-size-multiplier)) !important; }
+  .easy-mode .text-lg { font-size: calc(1.125rem * var(--font-size-multiplier)) !important; }
+  .easy-mode .text-xl { font-size: calc(1.25rem * var(--font-size-multiplier)) !important; }
+  .easy-mode .text-2xl { font-size: calc(1.5rem * var(--font-size-multiplier)) !important; }
+  .easy-mode .text-3xl { font-size: calc(1.875rem * var(--font-size-multiplier)) !important; }
+  .easy-mode .text-4xl { font-size: calc(2.25rem * var(--font-size-multiplier)) !important; }
+  .easy-mode .text-5xl { font-size: calc(3rem * var(--font-size-multiplier)) !important; }
+
+  .easy-mode .p-1 { padding: calc(0.25rem * var(--spacing-multiplier)) !important; }
+  .easy-mode .p-2 { padding: calc(0.5rem * var(--spacing-multiplier)) !important; }
+  .easy-mode .p-3 { padding: calc(0.75rem * var(--spacing-multiplier)) !important; }
+  .easy-mode .p-4 { padding: calc(1rem * var(--spacing-multiplier)) !important; }
+  .easy-mode .p-6 { padding: calc(1.5rem * var(--spacing-multiplier)) !important; }
+  .easy-mode .p-8 { padding: calc(2rem * var(--spacing-multiplier)) !important; }
+
+  .easy-mode .gap-1 { gap: calc(0.25rem * var(--spacing-multiplier)) !important; }
+  .easy-mode .gap-2 { gap: calc(0.5rem * var(--spacing-multiplier)) !important; }
+  .easy-mode .gap-3 { gap: calc(0.75rem * var(--spacing-multiplier)) !important; }
+  .easy-mode .gap-4 { gap: calc(1rem * var(--spacing-multiplier)) !important; }
+  .easy-mode .gap-6 { gap: calc(1.5rem * var(--spacing-multiplier)) !important; }
+
+  .easy-mode button, .easy-mode [role="button"] {
+    min-height: 48px;
+    min-width: 48px;
+  }
+
+  .easy-mode input, .easy-mode select, .easy-mode textarea {
+    min-height: 48px;
+    font-size: calc(1rem * var(--font-size-multiplier)) !important;
+    padding: calc(0.75rem * var(--spacing-multiplier)) calc(1rem * var(--spacing-multiplier)) !important;
+  }
+
+  .easy-mode .rounded-lg, .easy-mode .rounded-xl, .easy-mode .rounded-2xl {
+    border-width: calc(1px * var(--border-width-multiplier)) !important;
+  }
+
   /* Animations */
   @keyframes animate-in {
     from { opacity: 0; }

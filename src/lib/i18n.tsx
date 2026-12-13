@@ -268,6 +268,11 @@ export type TranslationKey =
   | 'settings.data'
   | 'settings.about'
   | 'settings.version'
+  // Easy Mode
+  | 'easyMode.title'
+  | 'easyMode.description'
+  | 'easyMode.enabled'
+  | 'easyMode.disabled'
   // Telemetry
   | 'telemetry.localOnly'
   | 'telemetry.privacy'
@@ -717,6 +722,11 @@ export const translationsEn: Translations = {
   'settings.data': 'Data & Privacy',
   'settings.about': 'About',
   'settings.version': 'Version',
+  // Easy Mode
+  'easyMode.title': 'Easy Mode',
+  'easyMode.description': 'Larger text, bigger buttons, higher contrast for all ages (5-90)',
+  'easyMode.enabled': 'Easy Mode: ON',
+  'easyMode.disabled': 'Easy Mode: OFF',
   // Telemetry
   'telemetry.localOnly': '100% Local Processing',
   'telemetry.privacy': 'Your photos never leave your device',
@@ -1165,6 +1175,11 @@ export const translationsHi: Translations = {
   'settings.data': 'डेटा और गोपनीयता',
   'settings.about': 'के बारे में',
   'settings.version': 'संस्करण',
+  // Easy Mode
+  'easyMode.title': 'ईज़ी मोड',
+  'easyMode.description': 'बड़ा टेक्स्ट, बड़े बटन, अधिक कंट्रास्ट - सभी उम्र के लिए (5-90)',
+  'easyMode.enabled': 'ईज़ी मोड: चालू',
+  'easyMode.disabled': 'ईज़ी मोड: बंद',
   // Telemetry
   'telemetry.localOnly': '100% स्थानीय प्रसंस्करण',
   'telemetry.privacy': 'आपकी तस्वीरें कभी आपके डिवाइस से बाहर नहीं जातीं',
@@ -1613,6 +1628,11 @@ export const translationsHinglish: Translations = {
   'settings.data': 'Data & Privacy',
   'settings.about': 'About',
   'settings.version': 'Version',
+  // Easy Mode
+  'easyMode.title': 'Easy Mode',
+  'easyMode.description': 'Larger text, bigger buttons, higher contrast for all ages (5-90)',
+  'easyMode.enabled': 'Easy Mode: ON',
+  'easyMode.disabled': 'Easy Mode: OFF',
   // Telemetry
   'telemetry.localOnly': '100% Local Processing',
   'telemetry.privacy': 'Aapki photos kabhi device se bahar nahi jaati',

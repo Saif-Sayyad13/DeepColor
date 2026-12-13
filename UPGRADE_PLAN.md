@@ -53,7 +53,7 @@
 | 1 | Fix hydration mismatch & Next.js warnings | ✅ COMPLETED |
 | 2 | Simplify auth & remove OTP blockers | ✅ COMPLETED |
 | 3 | Expand Occasion Outfit Generator | ✅ COMPLETED |
-| 4 | Visual Garment Previews (SVG + Images) | ⬜ NOT STARTED |
+| 4 | Visual Garment Previews (SVG + Images) | 🔄 IN PROGRESS |
 | 5 | Complete Color Universe & Age-Friendly UI | ⬜ NOT STARTED |
 | 6 | Upgrade AI Stylist Chat | ⬜ NOT STARTED |
 | 7 | Mandatory verification (all steps) | ⬜ IN PROGRESS |
