@@ -9,20 +9,40 @@ interface DemoPageClientProps {
 }
 
 export function DemoPageClient({ demo }: DemoPageClientProps) {
-  const { activeProfile, switchProfile, loading: profileLoading } = useProfile();
+  const { activeProfile, switchProfile, createDemoProfile, loading: profileLoading } = useProfile();
+  const [pending, setPending] = React.useState(false);
+  const demoId = demo === 'male' ? 'demo-aarav' : 'demo-ananya';
+  const [resolved, setResolved] = React.useState(false);
 
   React.useEffect(() => {
-    if (profileLoading) return;
+    if (profileLoading || pending) return;
 
-    const demoId = demo === 'male' ? 'demo-aarav' : 'demo-ananya';
-
-    if (activeProfile?.id !== demoId) {
-      switchProfile(demoId);
+    // Demo profile already active — nothing to do.
+    if (activeProfile?.id === demoId) {
+      setResolved(true);
+      return;
     }
-  }, [demo, activeProfile?.id, profileLoading, switchProfile]);
 
-  // Show loading while switching
-  if (profileLoading || (activeProfile?.id !== (demo === 'male' ? 'demo-aarav' : 'demo-ananya'))) {
+    // Need to switch (or create) the demo profile for this route.
+    setPending(true);
+    let cancelled = false;
+    (async () => {
+      const switched = await switchProfile(demoId);
+      if (!switched) {
+        // Canonical demo profile missing (e.g. created via onboarding
+        // with a generated id) — create it for this gender instead.
+        await createDemoProfile(demo);
+      }
+      if (!cancelled) {
+        setPending(false);
+        setResolved(true);
+      }
+    })();
+    return () => { cancelled = true; };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [demo, demoId, activeProfile?.id, profileLoading, pending]);
+
+  if (profileLoading || (pending && !resolved)) {
     return (
       <div className="min-h-screen bg-canvas flex items-center justify-center">
         <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-brand"></div>

@@ -669,11 +669,13 @@ export async function setActiveProfile(id: string): Promise<void> {
 
 export async function ensureDemoProfiles(): Promise<void> {
   const existing = await getProfiles();
-  if (existing.some(p => p.isDemo)) return;
+  const hasAarav = existing.some(p => p.id === 'demo-aarav');
+  const hasAnanya = existing.some(p => p.id === 'demo-ananya');
+  if (hasAarav && hasAnanya) return;
 
-  const aarav = await createProfile({ id: 'demo-aarav', name: 'Aarav', email: 'demo-aarav@deepcolor.app', gender: 'male', isDemo: true, phoneVerified: true, preferences: { theme: 'system', language: 'en', reduceMotion: false, autoSave: true, cameraEnabled: true, largeText: false, colorBlindSafe: false, budgetTier: 'mid-range' } });
-  const ananya = await createProfile({ id: 'demo-ananya', name: 'Ananya', email: 'demo-ananya@deepcolor.app', gender: 'female', isDemo: true, phoneVerified: true, preferences: { theme: 'system', language: 'en', reduceMotion: false, autoSave: true, cameraEnabled: true, largeText: false, colorBlindSafe: false, budgetTier: 'mid-range' } });
-  await setActiveProfile(aarav.id);
+  const aarav = hasAarav ? null : await createProfile({ id: 'demo-aarav', name: 'Aarav', email: 'demo-aarav@deepcolor.app', gender: 'male', isDemo: true, phoneVerified: true, preferences: { theme: 'system', language: 'en', reduceMotion: false, autoSave: true, cameraEnabled: true, largeText: false, colorBlindSafe: false, budgetTier: 'mid-range' } });
+  const ananya = hasAnanya ? null : await createProfile({ id: 'demo-ananya', name: 'Ananya', email: 'demo-ananya@deepcolor.app', gender: 'female', isDemo: true, phoneVerified: true, preferences: { theme: 'system', language: 'en', reduceMotion: false, autoSave: true, cameraEnabled: true, largeText: false, colorBlindSafe: false, budgetTier: 'mid-range' } });
+  if (aarav !== null && aarav.id) await setActiveProfile(aarav.id);
 }
 
 // ============================================================================

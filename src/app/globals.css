@@ -383,3 +383,21 @@
   .animate-pulse-ring { animation: pulse-ring 1.5s ease-in-out infinite; }
   .animate-progress { animation: progress 2s ease-in-out infinite; }
 }
+/* Accessibility: Easy / Large Text mode (html font-size bump scales all rem-based text) */
+html.text-scale-large {
+  font-size: 118.75%;
+}
+
+/* Accessibility: Color-Blind Safe mode — enforce color-independent indicators */
+html[data-color-blind-safe] [role="status"],
+html[data-color-blind-safe] [data-success] {
+  font-weight: 600;
+}
+html[data-color-blind-safe] .color-swatch,
+html[data-color-blind-safe] [data-color-swatch] {
+  outline: 1.5px solid var(--border-strong);
+  outline-offset: 2px;
+}
+html[data-color-blind-safe] [class*="bg-"] {
+  forced-color-adjust: auto;
+}
