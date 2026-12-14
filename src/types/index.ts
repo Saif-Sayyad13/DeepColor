@@ -6,6 +6,14 @@ export type Occasion = 'college-fit' | 'placement-interview' | 'date-night' | 's
 export type Gender = 'male' | 'female' | 'unisex';
 export type Language = 'en' | 'hi' | 'hinglish';
 
+export type BudgetTier = 'everyday' | 'mid-range' | 'luxury';
+
+export const BUDGET_TIERS: Record<BudgetTier, { label: string; priceRangeINR: string; description: string }> = {
+  everyday: { label: 'Everyday', priceRangeINR: 'Under ₹1,500', description: 'Budget-friendly picks from street markets & value brands' },
+  'mid-range': { label: 'Mid-Range', priceRangeINR: '₹1,500 – ₹7,000', description: 'Quality brands like Myntra/Ajio house labels & H&M, Zara' },
+  luxury: { label: 'Luxury', priceRangeINR: '₹7,000+', description: 'Premium & designer labels' },
+};
+
 export interface FaceDetectionResult {
   x: number;
   y: number;
@@ -637,6 +645,9 @@ export interface UserProfile {
     reduceMotion: boolean;
     autoSave: boolean;
     cameraEnabled: boolean;
+    largeText: boolean;
+    colorBlindSafe: boolean;
+    budgetTier: BudgetTier;
   };
 }
 

@@ -76,6 +76,9 @@ export function normalizeProfile(record: Record<string, unknown> | StoredProfile
       reduceMotion: Boolean(prefs?.reduceMotion),
       autoSave: prefs?.autoSave !== false,
       cameraEnabled: prefs?.cameraEnabled !== false,
+      largeText: Boolean(prefs?.largeText),
+      colorBlindSafe: Boolean(prefs?.colorBlindSafe),
+      budgetTier: (prefs?.budgetTier as UserProfile['preferences']['budgetTier']) || 'mid-range',
     },
   };
 }
@@ -105,6 +108,9 @@ type StoredProfile = {
     reduceMotion: boolean;
     autoSave: boolean;
     cameraEnabled: boolean;
+    largeText?: boolean;
+    colorBlindSafe?: boolean;
+    budgetTier?: 'everyday' | 'mid-range' | 'luxury';
   };
 };
 
@@ -518,7 +524,7 @@ async function migrateLegacyData(db: IDBPDatabase<DeepColorDB> | null): Promise<
       const migratedProfileId = 'migrated-profile';
       let migratedProfile = local.profiles.find(p => p.id === migratedProfileId);
       if (!migratedProfile) {
-        migratedProfile = { id: migratedProfileId, name: 'Migrated Profile', email: 'migrated@local', gender: 'unisex', isDemo: false, phoneVerified: false, createdAt: Date.now(), lastActiveAt: Date.now(), preferences: { theme: 'system', language: 'en', reduceMotion: false, autoSave: true, cameraEnabled: true } };
+        migratedProfile = { id: migratedProfileId, name: 'Migrated Profile', email: 'migrated@local', gender: 'unisex', isDemo: false, phoneVerified: false, createdAt: Date.now(), lastActiveAt: Date.now(), preferences: { theme: 'system', language: 'en', reduceMotion: false, autoSave: true, cameraEnabled: true, largeText: false, colorBlindSafe: false, budgetTier: 'mid-range' } };
         local.profiles.push(migratedProfile);
       }
       for (const analysis of oldAnalyses) {
@@ -665,8 +671,8 @@ export async function ensureDemoProfiles(): Promise<void> {
   const existing = await getProfiles();
   if (existing.some(p => p.isDemo)) return;
 
-  const aarav = await createProfile({ id: 'demo-aarav', name: 'Aarav', email: 'demo-aarav@deepcolor.app', gender: 'male', isDemo: true, phoneVerified: true, preferences: { theme: 'system', language: 'en', reduceMotion: false, autoSave: true, cameraEnabled: true } });
-  const ananya = await createProfile({ id: 'demo-ananya', name: 'Ananya', email: 'demo-ananya@deepcolor.app', gender: 'female', isDemo: true, phoneVerified: true, preferences: { theme: 'system', language: 'en', reduceMotion: false, autoSave: true, cameraEnabled: true } });
+  const aarav = await createProfile({ id: 'demo-aarav', name: 'Aarav', email: 'demo-aarav@deepcolor.app', gender: 'male', isDemo: true, phoneVerified: true, preferences: { theme: 'system', language: 'en', reduceMotion: false, autoSave: true, cameraEnabled: true, largeText: false, colorBlindSafe: false, budgetTier: 'mid-range' } });
+  const ananya = await createProfile({ id: 'demo-ananya', name: 'Ananya', email: 'demo-ananya@deepcolor.app', gender: 'female', isDemo: true, phoneVerified: true, preferences: { theme: 'system', language: 'en', reduceMotion: false, autoSave: true, cameraEnabled: true, largeText: false, colorBlindSafe: false, budgetTier: 'mid-range' } });
   await setActiveProfile(aarav.id);
 }
 

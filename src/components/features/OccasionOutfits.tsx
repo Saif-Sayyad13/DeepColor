@@ -9,8 +9,11 @@ import { Badge } from '@/components/ui/badge';
 import { Tabs, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { cn } from '@/lib/utils';
 import { useI18n } from '@/lib/i18n';
-import type { OutfitRecommendation, Occasion, GarmentItem, Gender, SkinDepth, Undertone, ContrastLevel } from '@/types';
-import { OCCASIONS, OCCASION_ORDER, getFestiveColorsForOccasion } from '@/lib/constants';
+import type { OutfitRecommendation, Occasion, GarmentItem, Gender, SkinDepth, Undertone, ContrastLevel, BudgetTier } from '@/types';
+import { BUDGET_TIERS } from '@/types';
+import { BudgetTierSelector } from '@/components/features/BudgetTierSelector';
+import { GarmentPreview } from '@/components/features/GarmentPreview';
+import { OCCASIONS, OCCASION_ORDER, getFestiveColorsForOccasion, CATALOG_ITEMS } from '@/lib/constants';
 import {
   Shirt,
   Footprints,
@@ -54,6 +57,7 @@ export function OccasionOutfits({ wardrobeItems, skinDepth, undertone, contrastL
 
   const [expandedOutfit, setExpandedOutfit] = React.useState<string | null>(null);
   const [showStoreSuggestions, setShowStoreSuggestions] = React.useState<string | null>(null);
+  const [budgetTier, setBudgetTier] = React.useState<BudgetTier>('mid-range');
   const [showFestiveColors, setShowFestiveColors] = React.useState(false);
   const [showWearAvoid, setShowWearAvoid] = React.useState(true);
 
@@ -66,6 +70,13 @@ export function OccasionOutfits({ wardrobeItems, skinDepth, undertone, contrastL
   const renderOccasionTabs = () => (
     <Tabs value={selectedOccasion} onValueChange={handleOccasionChange} className="w-full">
       <TabsList className="grid w-full grid-cols-5 overflow-x-auto pb-2">
+        <div className="flex flex-col gap-2 mb-4">
+          <h4 className="font-semibold text-fg text-sm">
+            Shopping budget <span className="font-normal text-fg-muted">({BUDGET_TIERS[budgetTier].priceRangeINR})</span>
+          </h4>
+          <BudgetTierSelector value={budgetTier} onChange={setBudgetTier} />
+        </div>
+
         {OCCASION_ORDER.map((occasionId: Occasion) => {
           const config = OCCASIONS[occasionId];
           return (
@@ -211,9 +222,18 @@ export function OccasionOutfits({ wardrobeItems, skinDepth, undertone, contrastL
                 </Button>
                 {showStoreSuggestions === outfit.id && (
                   <div className="mt-3 space-y-2 animate-slide-down">
-                    {outfit.storeSuggestions.map((suggestion, i) => (
-                      <StoreSuggestionCard key={i} suggestion={suggestion} />
-                    ))}
+                    {outfit.storeSuggestions
+                      .filter((s) => {
+                        if (budgetTier === 'luxury') return true; // luxury shows all
+                        const max = BUDGET_TIERS[budgetTier] === BUDGET_TIERS.everyday ? 1500 : 7000;
+                        const cat = CATALOG_ITEMS.find(
+                          (c) => c.category === s.category && c.hex.toLowerCase() === s.color.toLowerCase()
+                        );
+                        return !cat || cat.priceRangeINR.min <= max;
+                      })
+                      .map((suggestion, i) => (
+                        <StoreSuggestionCard key={i} suggestion={suggestion} />
+                      ))}
                   </div>
                 )}
               </div>

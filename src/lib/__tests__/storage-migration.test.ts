@@ -86,7 +86,7 @@ describe('Storage Migration', () => {
     it('should save and retrieve storage', () => {
       const testStorage = {
         profiles: [
-          { id: '1', name: 'User 1', email: 'user1@test.com', gender: 'male' as const, isDemo: false, createdAt: 1000, lastActiveAt: 1000, preferences: { theme: 'system' as const, language: 'en' as const, reduceMotion: false, autoSave: true, cameraEnabled: true } }
+          { id: '1', name: 'User 1', email: 'user1@test.com', gender: 'male' as const, isDemo: false, createdAt: 1000, lastActiveAt: 1000, preferences: { theme: 'system' as const, language: 'en' as const, reduceMotion: false, autoSave: true, cameraEnabled: true, largeText: false, colorBlindSafe: false, budgetTier: 'mid-range' as const } }
         ],
         activeProfileId: '1',
         schemaVersion: SCHEMA_VERSION,

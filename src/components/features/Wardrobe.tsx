@@ -5,6 +5,7 @@ import { useWardrobe } from '@/hooks/use-wardrobe';
 import { useI18n } from '@/lib/i18n';
 import { toast } from 'sonner';
 import { GarmentSwatch } from '@/components/ui/garment-swatch';
+import { GarmentPreview } from '@/components/features/GarmentPreview';
 import { Button } from '@/components/ui/button';
 import { Card } from '@/components/ui/card';
 import { Badge } from '@/components/ui/badge';
@@ -62,6 +63,7 @@ export function Wardrobe({ skinDepth, undertone }: WardrobeProps) {
   const [uploadTags, setUploadTags] = React.useState('');
   const [dragActive, setDragActive] = React.useState<string | null>(null);
   const [showConfirmDelete, setShowConfirmDelete] = React.useState<string | null>(null);
+  const [previewItem, setPreviewItem] = React.useState<GarmentItem | null>(null);
 
   // Camera capture state
   const [isCameraOpen, setIsCameraOpen] = React.useState(false);
@@ -250,6 +252,13 @@ export function Wardrobe({ skinDepth, undertone }: WardrobeProps) {
 
         {/* Actions on hover */}
         <div className="absolute inset-0 flex items-center justify-center gap-2 opacity-0 group-hover:opacity-100 transition-opacity bg-black/40">
+          <button
+            onClick={(e) => { e.stopPropagation(); setPreviewItem(item); }}
+            className="p-2 rounded-full bg-white/90 text-fg hover:bg-white transition-colors"
+            aria-label="Preview item with store search links"
+          >
+            <Eye className="h-4 w-4" />
+          </button>
           <button
             onClick={(e) => { e.stopPropagation(); handleEdit(item); }}
             className="p-2 rounded-full bg-white/90 text-fg hover:bg-white transition-colors"
@@ -726,6 +735,27 @@ export function Wardrobe({ skinDepth, undertone }: WardrobeProps) {
         onCapture={handleCameraCapture}
         facingMode="environment"
       />
-    </div>
+    
+      {/* Garment Preview Dialog */}
+      <Dialog open={!!previewItem} onOpenChange={(open) => !open && setPreviewItem(null)}>
+        <DialogContent className="max-w-sm">
+          <DialogHeader>
+            <DialogTitle>{previewItem?.name}</DialogTitle>
+            <DialogDescription>Color preview with shopping search links</DialogDescription>
+          </DialogHeader>
+          {previewItem && (
+            <GarmentPreview
+              garment={{
+                name: previewItem.name,
+                hex: previewItem.dominantColor,
+                colorName: previewItem.colorName,
+                category: previewItem.category,
+                imageUrl: previewItem.thumbnailDataUrl,
+              }}
+            />
+          )}
+        </DialogContent>
+      </Dialog>
+</div>
   );
 }

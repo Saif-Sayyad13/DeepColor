@@ -61,7 +61,7 @@ export function OnboardingGate({ onComplete, isOpen }: OnboardingGateProps) {
           email: state.formData.email.trim().toLowerCase(),
           gender: state.formData.gender,
           isDemo: false,
-          preferences: { theme: 'system', language: 'en', reduceMotion: false, autoSave: true, cameraEnabled: true },
+          preferences: { theme: 'system', language: 'en', reduceMotion: false, autoSave: true, cameraEnabled: true, largeText: false, colorBlindSafe: false, budgetTier: 'mid-range' },
         });
         if (profile) {
           await switchProfile(profile.id);

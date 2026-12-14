@@ -927,3 +927,79 @@ export const PWA_CONFIG = {
 // Re-export types
 export type { Occasion, GarmentCategory, SkinDepth, Undertone, ContrastLevel, Gender } from '@/types';
 export { OCCASIONS, OCCASION_ORDER, GARMENT_CATEGORIES, SKIN_DEPTHS, SKIN_DEPTH_ORDER, UNDERTONES, UNDERTONE_ORDER, CONTRAST_LEVELS, CONTRAST_ORDER } from '@/types';
+// ============================================================================
+// Expanded Color Universe - 57 shades for stylists ( neutrals, pastels, jewel,
+// earth, metallics, Indian festive )
+// ============================================================================
+
+export interface ExpandedShade {
+  id: string;
+  name: string;
+  hex: string;
+  undertone: 'cool' | 'warm' | 'neutral' | 'olive';
+  category: 'neutrals' | 'pastels' | 'jewel' | 'earth' | 'metallics' | 'festive';
+  season: string;
+  contrastLevel: 'low' | 'medium' | 'high';
+  /** Text label designed to stay readable under color-vision deficiency */
+  colorBlindLabel: string;
+}
+
+export const EXPANDED_COLOR_UNIVERSE: ExpandedShade[] = [
+  { id: 'optic-white', name: 'Optic White', hex: '#FFFFFF', undertone: 'cool', category: 'neutrals', season: 'all-season', contrastLevel: 'high', colorBlindLabel: 'White' },
+  { id: 'ivory', name: 'Ivory', hex: '#FFFFF0', undertone: 'warm', category: 'neutrals', season: 'all-season', contrastLevel: 'low', colorBlindLabel: 'Cream white' },
+  { id: 'bone', name: 'Bone', hex: '#E8E2D5', undertone: 'neutral', category: 'neutrals', season: 'all-season', contrastLevel: 'low', colorBlindLabel: 'Light beige' },
+  { id: 'oatmeal', name: 'Oatmeal', hex: '#D9CBB8', undertone: 'warm', category: 'neutrals', season: 'all-season', contrastLevel: 'low', colorBlindLabel: 'Beige' },
+  { id: 'greige', name: 'Greige', hex: '#B8B2A7', undertone: 'neutral', category: 'neutrals', season: 'all-season', contrastLevel: 'medium', colorBlindLabel: 'Gray-beige' },
+  { id: 'dove-gray', name: 'Dove Gray', hex: '#A9A9A9', undertone: 'cool', category: 'neutrals', season: 'all-season', contrastLevel: 'medium', colorBlindLabel: 'Light gray' },
+  { id: 'slate-gray', name: 'Slate Gray', hex: '#708090', undertone: 'cool', category: 'neutrals', season: 'all-season', contrastLevel: 'medium', colorBlindLabel: 'Medium gray' },
+  { id: 'charcoal', name: 'Charcoal', hex: '#36454F', undertone: 'neutral', category: 'neutrals', season: 'winter', contrastLevel: 'high', colorBlindLabel: 'Dark gray' },
+  { id: 'jet-black', name: 'Jet Black', hex: '#0F0F0F', undertone: 'neutral', category: 'neutrals', season: 'winter', contrastLevel: 'high', colorBlindLabel: 'Black' },
+  { id: 'espresso-brown', name: 'Espresso Brown', hex: '#3B2A20', undertone: 'warm', category: 'neutrals', season: 'winter', contrastLevel: 'high', colorBlindLabel: 'Very dark brown' },
+  { id: 'taupe', name: 'Taupe', hex: '#8B8378', undertone: 'neutral', category: 'neutrals', season: 'autumn', contrastLevel: 'medium', colorBlindLabel: 'Brown-gray' },
+  { id: 'blush-pink', name: 'Blush Pink', hex: '#F8C8DC', undertone: 'cool', category: 'pastels', season: 'spring', contrastLevel: 'low', colorBlindLabel: 'Soft pink' },
+  { id: 'baby-pink', name: 'Baby Pink', hex: '#FFB6C1', undertone: 'cool', category: 'pastels', season: 'spring', contrastLevel: 'low', colorBlindLabel: 'Light pink' },
+  { id: 'peach-nude', name: 'Peach Nude', hex: '#FFDAB9', undertone: 'warm', category: 'pastels', season: 'spring', contrastLevel: 'low', colorBlindLabel: 'Light peach' },
+  { id: 'apricot-cream', name: 'Apricot Cream', hex: '#FDD5B1', undertone: 'warm', category: 'pastels', season: 'spring', contrastLevel: 'low', colorBlindLabel: 'Pale orange' },
+  { id: 'butter-yellow', name: 'Butter Yellow', hex: '#FFF4B8', undertone: 'warm', category: 'pastels', season: 'summer', contrastLevel: 'low', colorBlindLabel: 'Pale yellow' },
+  { id: 'powder-blue', name: 'Powder Blue', hex: '#B0E0E6', undertone: 'cool', category: 'pastels', season: 'summer', contrastLevel: 'low', colorBlindLabel: 'Light blue' },
+  { id: 'sky-mist', name: 'Sky Mist', hex: '#CFE8F5', undertone: 'cool', category: 'pastels', season: 'summer', contrastLevel: 'low', colorBlindLabel: 'Very light blue' },
+  { id: 'mint-cream', name: 'Mint Cream', hex: '#E0F2E0', undertone: 'cool', category: 'pastels', season: 'spring', contrastLevel: 'low', colorBlindLabel: 'Pale green' },
+  { id: 'sage', name: 'Sage', hex: '#9CAF88', undertone: 'neutral', category: 'pastels', season: 'spring', contrastLevel: 'medium', colorBlindLabel: 'Muted green' },
+  { id: 'lilac', name: 'Lilac', hex: '#C8A2C8', undertone: 'cool', category: 'pastels', season: 'spring', contrastLevel: 'low', colorBlindLabel: 'Light purple' },
+  { id: 'lavender-mist', name: 'Lavender Mist', hex: '#E6E6FA', undertone: 'cool', category: 'pastels', season: 'spring', contrastLevel: 'low', colorBlindLabel: 'Very light purple' },
+  { id: 'periwinkle', name: 'Periwinkle', hex: '#CCCCFF', undertone: 'cool', category: 'pastels', season: 'summer', contrastLevel: 'low', colorBlindLabel: 'Blue-purple' },
+  { id: 'seafoam', name: 'Seafoam', hex: '#A7E8BD', undertone: 'cool', category: 'pastels', season: 'summer', contrastLevel: 'low', colorBlindLabel: 'Light green-blue' },
+  { id: 'sapphire', name: 'Sapphire', hex: '#0F52BA', undertone: 'cool', category: 'jewel', season: 'winter', contrastLevel: 'high', colorBlindLabel: 'Deep blue' },
+  { id: 'emerald', name: 'Emerald', hex: '#28887A', undertone: 'cool', category: 'jewel', season: 'winter', contrastLevel: 'high', colorBlindLabel: 'Deep green' },
+  { id: 'ruby', name: 'Ruby', hex: '#9B1B30', undertone: 'cool', category: 'jewel', season: 'winter', contrastLevel: 'high', colorBlindLabel: 'Deep red' },
+  { id: 'amethyst', name: 'Amethyst', hex: '#6A3AA0', undertone: 'cool', category: 'jewel', season: 'winter', contrastLevel: 'high', colorBlindLabel: 'Purple' },
+  { id: 'teal', name: 'Teal', hex: '#008080', undertone: 'cool', category: 'jewel', season: 'all-season', contrastLevel: 'high', colorBlindLabel: 'Blue-green' },
+  { id: 'royal-indigo', name: 'Royal Indigo', hex: '#312E81', undertone: 'cool', category: 'jewel', season: 'winter', contrastLevel: 'high', colorBlindLabel: 'Very dark blue-purple' },
+  { id: 'garnet', name: 'Garnet', hex: '#733635', undertone: 'warm', category: 'jewel', season: 'winter', contrastLevel: 'high', colorBlindLabel: 'Dark red-brown' },
+  { id: 'peacock-blue', name: 'Peacock Blue', hex: '#1F6F8B', undertone: 'cool', category: 'jewel', season: 'all-season', contrastLevel: 'high', colorBlindLabel: 'Blue-green dark' },
+  { id: 'plum-wine', name: 'Plum Wine', hex: '#673147', undertone: 'cool', category: 'jewel', season: 'winter', contrastLevel: 'high', colorBlindLabel: 'Dark purple-red' },
+  { id: 'forest-green', name: 'Forest Green', hex: '#228B22', undertone: 'cool', category: 'jewel', season: 'autumn', contrastLevel: 'high', colorBlindLabel: 'Bright green' },
+  { id: 'camel', name: 'Camel', hex: '#C19A6B', undertone: 'warm', category: 'earth', season: 'autumn', contrastLevel: 'medium', colorBlindLabel: 'Tan brown' },
+  { id: 'cognac', name: 'Cognac', hex: '#9A5B33', undertone: 'warm', category: 'earth', season: 'autumn', contrastLevel: 'high', colorBlindLabel: 'Rich brown' },
+  { id: 'terracotta', name: 'Terracotta', hex: '#E2725B', undertone: 'warm', category: 'earth', season: 'autumn', contrastLevel: 'medium', colorBlindLabel: 'Orange-red' },
+  { id: 'rust', name: 'Rust', hex: '#B7410E', undertone: 'warm', category: 'earth', season: 'autumn', contrastLevel: 'high', colorBlindLabel: 'Dark orange-brown' },
+  { id: 'olive', name: 'Olive', hex: '#6B8E23', undertone: 'olive', category: 'earth', season: 'autumn', contrastLevel: 'medium', colorBlindLabel: 'Yellow-green' },
+  { id: 'khaki', name: 'Khaki', hex: '#C3B091', undertone: 'warm', category: 'earth', season: 'autumn', contrastLevel: 'low', colorBlindLabel: 'Pale brown-green' },
+  { id: 'mehndi-green', name: 'Mehndi Green', hex: '#7A8B3D', undertone: 'olive', category: 'earth', season: 'autumn', contrastLevel: 'medium', colorBlindLabel: 'Olive green' },
+  { id: 'chocolate', name: 'Chocolate', hex: '#5C4033', undertone: 'warm', category: 'earth', season: 'winter', contrastLevel: 'high', colorBlindLabel: 'Dark brown' },
+  { id: 'sandstone', name: 'Sandstone', hex: '#D2B48C', undertone: 'warm', category: 'earth', season: 'summer', contrastLevel: 'low', colorBlindLabel: 'Light tan' },
+  { id: 'gold', name: 'Gold', hex: '#D4AF37', undertone: 'warm', category: 'metallics', season: 'festive', contrastLevel: 'high', colorBlindLabel: 'Yellow gold' },
+  { id: 'rose-gold', name: 'Rose Gold', hex: '#B76E79', undertone: 'warm', category: 'metallics', season: 'festive', contrastLevel: 'medium', colorBlindLabel: 'Pink-gold' },
+  { id: 'silver', name: 'Silver', hex: '#C0C0C0', undertone: 'cool', category: 'metallics', season: 'all-season', contrastLevel: 'medium', colorBlindLabel: 'Light gray metal' },
+  { id: 'champagne', name: 'Champagne', hex: '#E8D5A3', undertone: 'warm', category: 'metallics', season: 'festive', contrastLevel: 'low', colorBlindLabel: 'Pale gold' },
+  { id: 'bronze', name: 'Bronze', hex: '#B08D57', undertone: 'warm', category: 'metallics', season: 'autumn', contrastLevel: 'medium', colorBlindLabel: 'Brown-gold' },
+  { id: 'copper', name: 'Copper', hex: '#B87333', undertone: 'warm', category: 'metallics', season: 'autumn', contrastLevel: 'high', colorBlindLabel: 'Orange-brown metal' },
+  { id: 'rani-pink', name: 'Rani Pink', hex: '#E7305B', undertone: 'cool', category: 'festive', season: 'festive', contrastLevel: 'high', colorBlindLabel: 'Bright pink' },
+  { id: 'haldi-yellow', name: 'Haldi Yellow', hex: '#F4C430', undertone: 'warm', category: 'festive', season: 'festive', contrastLevel: 'high', colorBlindLabel: 'Turmeric yellow' },
+  { id: 'sindoor-red', name: 'Sindoor Red', hex: '#C21807', undertone: 'warm', category: 'festive', season: 'festive', contrastLevel: 'high', colorBlindLabel: 'Bright red' },
+  { id: 'marigold', name: 'Marigold', hex: '#EAA221', undertone: 'warm', category: 'festive', season: 'festive', contrastLevel: 'high', colorBlindLabel: 'Orange-yellow' },
+  { id: 'kumkum-crimson', name: 'Kumkum Crimson', hex: '#B0132F', undertone: 'cool', category: 'festive', season: 'festive', contrastLevel: 'high', colorBlindLabel: 'Deep red' },
+  { id: 'bandhani-magenta', name: 'Bandhani Magenta', hex: '#C2185B', undertone: 'cool', category: 'festive', season: 'festive', contrastLevel: 'high', colorBlindLabel: 'Dark pink' },
+  { id: 'kanjivaram-purple', name: 'Kanjivaram Purple', hex: '#5D2A64', undertone: 'cool', category: 'festive', season: 'festive', contrastLevel: 'high', colorBlindLabel: 'Dark violet' },
+  { id: 'temple-saffron', name: 'Temple Saffron', hex: '#FF9933', undertone: 'warm', category: 'festive', season: 'festive', contrastLevel: 'high', colorBlindLabel: 'Orange' },
+];

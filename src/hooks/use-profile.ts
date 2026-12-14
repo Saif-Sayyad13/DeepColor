@@ -191,6 +191,9 @@ export function useProfile() {
           reduceMotion: false,
           autoSave: true,
           cameraEnabled: true,
+          largeText: false,
+          colorBlindSafe: false,
+          budgetTier: 'mid-range',
         },
       });
       await refreshProfiles();
@@ -221,6 +224,9 @@ export function useProfile() {
           reduceMotion: false,
           autoSave: true,
           cameraEnabled: true,
+          largeText: false,
+          colorBlindSafe: false,
+          budgetTier: 'mid-range',
         },
       });
       await refreshProfiles();

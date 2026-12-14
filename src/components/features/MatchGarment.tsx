@@ -9,8 +9,10 @@ import { Card } from '@/components/ui/card';
 import { Badge } from '@/components/ui/badge';
 import { Tabs, TabsList, TabsTrigger, TabsContent } from '@/components/ui/tabs';
 import { CameraCapture } from '@/components/features/CameraCapture';
+import { GarmentPreview } from '@/components/features/GarmentPreview';
+import { BudgetTierSelector } from '@/components/features/BudgetTierSelector';
 import { cn } from '@/lib/utils';
-import type { GarmentItem, GarmentCategory, SkinDepth, Undertone } from '@/types';
+import type { GarmentItem, GarmentCategory, SkinDepth, Undertone, BudgetTier } from '@/types';
 import { GARMENT_CATEGORIES } from '@/types';
 import { extractGarmentColor } from '@/lib/garment-color';
 import {
@@ -56,6 +58,7 @@ export function MatchGarment({ wardrobeItems, skinDepth, undertone }: MatchGarme
   const [cameraPalette, setCameraPalette] = React.useState<string[]>([]);
   const [cameraConfidence, setCameraConfidence] = React.useState<number>(0);
   const [showSaveToWardrobe, setShowSaveToWardrobe] = React.useState(false);
+  const [budgetTier, setBudgetTier] = React.useState<BudgetTier>('mid-range');
 
   const filteredItems = wardrobeItems.filter(item => item.category === selectedCategory);
   const targetCat = targetCategory as GarmentCategory;
@@ -215,6 +218,18 @@ export function MatchGarment({ wardrobeItems, skinDepth, undertone }: MatchGarme
             </Button>
           </div>
           <div className="flex items-center gap-4">
+            <div className="w-40 shrink-0 hidden sm:block">
+              <GarmentPreview
+                compact
+                garment={{
+                  name: selectedGarment?.name || 'Picked Color',
+                  hex: selectedGarment?.dominantColor || pickedColor!,
+                  colorName: selectedGarment?.colorName || 'Custom',
+                  category: selectedCategory,
+                  imageUrl: selectedGarment?.thumbnailDataUrl,
+                }}
+              />
+            </div>
             <GarmentSwatch
               color={selectedGarment?.dominantColor || pickedColor!}
               name={selectedGarment?.name || 'Picked Color'}
@@ -239,6 +254,12 @@ export function MatchGarment({ wardrobeItems, skinDepth, undertone }: MatchGarme
               )}
             </div>
           </div>
+        </div>
+
+        {/* Budget tier */}
+        <div className="flex flex-col gap-2">
+          <h4 className="font-semibold text-fg text-sm">Shopping budget</h4>
+          <BudgetTierSelector value={budgetTier} onChange={setBudgetTier} />
         </div>
 
         {/* Matches */}
