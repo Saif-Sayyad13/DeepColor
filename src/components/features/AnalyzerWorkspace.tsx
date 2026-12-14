@@ -48,6 +48,7 @@ export function AnalyzerWorkspace() {
   const { activeProfile } = useProfile();
   const profileId = activeProfile?.id;
   const userGender: Gender = (activeProfile?.gender as Gender) || 'unisex';
+  const userBudgetTier = activeProfile?.preferences.budgetTier;
 
   const {
     stage,
@@ -201,7 +202,8 @@ export function AnalyzerWorkspace() {
     wardrobeItems: wardrobeItems as GarmentItem[],
     occasion: undefined as undefined, // Could be set from occasion tab
     gender: userGender,
-  }), [result, wardrobeItems, userGender]);
+    budgetTier: userBudgetTier,
+  }), [result, wardrobeItems, userGender, userBudgetTier]);
 
   const tabs = [
     { id: 'skin', label: t('nav.skinAnalysis'), icon: LayoutDashboard },

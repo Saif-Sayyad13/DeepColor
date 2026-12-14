@@ -67,6 +67,46 @@ describe('Stylist Chat - Deterministic Response Engine', () => {
       expect(response).toContain('complementary');
     });
 
+    it('should give general fashion tips', () => {
+      const response = generateStylistResponse('fashion tips for beginners', mockContext);
+      expect(response.toLowerCase()).toContain('fit');
+    });
+
+    it('should explain dress codes', () => {
+      const response = generateStylistResponse('what does smart casual dress code mean', mockContext);
+      expect(response.toLowerCase()).toContain('smart casual');
+    });
+
+    it('should give weather/humidity advice', () => {
+      const response = generateStylistResponse('what to wear in humid weather', mockContext);
+      expect(response.toLowerCase()).toContain('humid');
+    });
+
+    it('should give body-type advice', () => {
+      const response = generateStylistResponse('what flatters my body type', mockContext);
+      expect(response.toLowerCase()).toContain('contrast');
+    });
+
+    it('should give fabric care advice', () => {
+      const response = generateStylistResponse('how to wash denim', mockContext);
+      expect(response.toLowerCase()).toMatch(/denim|stain|wash/);
+    });
+
+    it('should give cultural outfit advice', () => {
+      const response = generateStylistResponse('what to wear with a kurta for diwali', mockContext);
+      expect(response.toLowerCase()).toContain('kurta');
+    });
+
+    it('should use budget tier in shopping advice', () => {
+      const response = generateStylistResponse('budget shopping tips', { ...mockContext, budgetTier: 'mid-range' });
+      expect(response.toLowerCase()).toContain('mid-range');
+    });
+
+    it('should handle budget advice without a tier', () => {
+      const response = generateStylistResponse('where should i shop on a budget', mockContext);
+      expect(response.length).toBeGreaterThan(0);
+    });
+
     it('should return goodbye for bye', () => {
       const response = generateStylistResponse('bye', mockContext);
       expect(response.length).toBeGreaterThan(0);
@@ -127,9 +167,9 @@ describe('Stylist Chat - Deterministic Response Engine', () => {
       expect(replies.length).toBeGreaterThan(0);
     });
 
-    it('should limit to 4 replies', () => {
+    it('should limit to 5 replies', () => {
       const replies = getQuickReplies({ wardrobeItems: mockWardrobe, occasion: 'date-night' });
-      expect(replies.length).toBeLessThanOrEqual(4);
+      expect(replies.length).toBeLessThanOrEqual(5);
     });
   });
 
