@@ -1860,39 +1860,36 @@ interface I18nContextType {
 const I18nContext = createContext<I18nContextType | undefined>(undefined);
 
 export function I18nProvider({ children, initialLanguage = 'en' }: { children: ReactNode; initialLanguage?: Language }) {
-  const [language, setLanguage] = useState<Language>(initialLanguage);
-  const [mounted, setMounted] = useState(false);
-
-  // Read language from localStorage only after mount (client-side only)
-  useEffect(() => {
-    setMounted(true);
+  // Read saved language during the initial render (client) so it applies immediately;
+  // during SSR fall back to initialLanguage to avoid a hydration mismatch.
+  const [language, setLanguage] = useState<Language>(() => {
+    if (typeof window === 'undefined') return initialLanguage;
     try {
       const saved = localStorage.getItem('deepcolor_language') as Language | null;
-      if (saved && ['en', 'hi', 'hinglish'].includes(saved)) {
-        setLanguage(saved);
-      }
+      if (saved && ['en', 'hi', 'hinglish'].includes(saved)) return saved;
     } catch {
       // Ignore localStorage errors
     }
-  }, []);
+    return initialLanguage;
+  });
 
-  // Save language to localStorage
+  // Persist language to localStorage (client-side only; no setState in the effect body)
   useEffect(() => {
-    if (!mounted) return;
+    if (typeof window === 'undefined') return;
     try {
       localStorage.setItem('deepcolor_language', language);
     } catch {
       // Ignore localStorage errors
     }
-  }, [language, mounted]);
+  }, [language]);
 
   const t = (key: TranslationKey): string => {
     const translations = allTranslations[language];
     return translations[key] || allTranslations.en[key] || key;
   };
 
-  // During SSR and before mount, render with initialLanguage to avoid hydration mismatch
-  if (!mounted) {
+  // During SSR, render with initialLanguage to avoid hydration mismatch
+  if (typeof window === 'undefined') {
     const ssrT = (key: TranslationKey): string => {
       const translations = allTranslations[initialLanguage];
       return translations[key] || allTranslations.en[key] || key;

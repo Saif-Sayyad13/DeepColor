@@ -1,7 +1,7 @@
 'use client';
 
 import * as React from 'react';
-import { useState, useEffect, useCallback } from 'react';
+import { useState, useCallback } from 'react';
 import { X, Sparkles, User, Mail, ArrowRight, Shield, CheckCircle, Loader2, AlertCircle } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import { useI18n } from '@/lib/i18n';
@@ -20,32 +20,29 @@ interface OnboardingGateProps {
 export default function OnboardingGate({ children }: OnboardingGateProps) {
   const { t } = useI18n();
   const { profile, isHydrated, createDemoProfile, createProfileWithEmail, clearProfile } = useProfile();
-  const [showModal, setShowModal] = useState(false);
-  const [step, setStep] = useState<'welcome' | 'choose-path' | 'create-profile' | 'demo-ready'>('welcome');
+  const [userStep, setUserStep] = useState<'welcome' | 'choose-path' | 'create-profile' | 'demo-ready' | null>(
+    null
+  );
   const [name, setName] = useState('');
   const [email, setEmail] = useState('');
   const [gender, setGender] = useState<'male' | 'female' | 'unisex'>('unisex');
   const [otpError, setOtpError] = useState('');
   const [isLoading, setIsLoading] = useState(false);
-  const [welcomeBack, setWelcomeBack] = useState(false);
 
-  // Check if onboarding should be shown
-  useEffect(() => {
-    if (!isHydrated) return;
-
-    const hasSeenOnboarding = localStorage.getItem('deepcolor_onboarding_seen');
-    const hasProfile = !!profile;
-
-    if (!hasSeenOnboarding || !hasProfile) {
-      setShowModal(true);
-      setStep(hasProfile ? 'demo-ready' : 'welcome');
-      if (hasProfile) setWelcomeBack(true);
-    }
-  }, [isHydrated, profile]);
+  // Derived during render (no setState inside effects) to stay hydration-safe:
+  // SSR and the first client render both have isHydrated === false, so they agree
+  // (children render). The modal only appears after hydration completes.
+  const hasSeenOnboarding =
+    typeof window !== 'undefined' && localStorage.getItem('deepcolor_onboarding_seen') === 'true';
+  const hasProfile = !!profile;
+  const showModal = isHydrated && (!hasSeenOnboarding || !hasProfile);
+  const step: 'welcome' | 'choose-path' | 'create-profile' | 'demo-ready' = userStep ?? (
+    isHydrated && hasProfile ? 'demo-ready' : 'welcome'
+  );
+  const welcomeBack = isHydrated && hasProfile && userStep === null;
 
   const handleClose = useCallback(() => {
     localStorage.setItem('deepcolor_onboarding_seen', 'true');
-    setShowModal(false);
   }, []);
 
   const handleDemoMale = async () => {
@@ -100,9 +97,7 @@ export default function OnboardingGate({ children }: OnboardingGateProps) {
 
   const handleSignOut = async () => {
     await clearProfile();
-    setWelcomeBack(false);
-    setStep('welcome');
-    setShowModal(true);
+    setUserStep('welcome');
   };
 
   if (!showModal) {
@@ -139,7 +134,7 @@ export default function OnboardingGate({ children }: OnboardingGateProps) {
               </p>
               <button
                 type="button"
-                onClick={() => setStep('choose-path')}
+                onClick={() => setUserStep('choose-path')}
                 className={cn(btnPrimary, btnLg, 'w-full')}
                 disabled={isLoading}
               >
@@ -188,7 +183,7 @@ export default function OnboardingGate({ children }: OnboardingGateProps) {
               </div>
               <button
                 type="button"
-                onClick={() => setStep('create-profile')}
+                onClick={() => setUserStep('create-profile')}
                 className={cn(btnSecondary, btnLg, 'w-full')}
                 disabled={isLoading}
               >
@@ -250,8 +245,8 @@ export default function OnboardingGate({ children }: OnboardingGateProps) {
                 {t('onboarding.genderLabel')}
               </label>
               <div className="grid grid-cols-3 gap-2" role="radiogroup">
-                {(['male', 'female', 'unisex'] as const).map(g => (
-                  <button
+                {(['male', 'female', 'unisex'] as const).map((g) => (
+                  <button key={g}
                     type="button"
                     role="radio"
                     aria-checked={gender === g}
@@ -284,7 +279,7 @@ export default function OnboardingGate({ children }: OnboardingGateProps) {
             </div>
             <button
               type="button"
-              onClick={() => { setStep('choose-path'); setOtpError(''); }}
+              onClick={() => { setUserStep('choose-path'); setOtpError(''); }}
               className={cn(btnGhost, btnSm, 'w-full')}
               disabled={isLoading}
             >

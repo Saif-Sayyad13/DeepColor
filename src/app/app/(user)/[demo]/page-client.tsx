@@ -10,22 +10,20 @@ interface DemoPageClientProps {
 
 export function DemoPageClient({ demo }: DemoPageClientProps) {
   const { activeProfile, switchProfile, createDemoProfile, loading: profileLoading } = useProfile();
-  const [pending, setPending] = React.useState(false);
   const demoId = demo === 'male' ? 'demo-aarav' : 'demo-ananya';
-  const [resolved, setResolved] = React.useState(false);
+
+  // Derived: once the demo profile is active, the app is ready to render.
+  const resolved = activeProfile?.id === demoId;
+  const attempted = React.useRef(false);
 
   React.useEffect(() => {
-    if (profileLoading || pending) return;
+    if (profileLoading || resolved || attempted.current) return;
 
     // Demo profile already active — nothing to do.
-    if (activeProfile?.id === demoId) {
-      setResolved(true);
-      return;
-    }
+    attempted.current = true;
 
     // Need to switch (or create) the demo profile for this route.
-    setPending(true);
-    let cancelled = false;
+    // No setState here: the store update flips `resolved` and triggers a re-render.
     (async () => {
       const switched = await switchProfile(demoId);
       if (!switched) {
@@ -33,16 +31,11 @@ export function DemoPageClient({ demo }: DemoPageClientProps) {
         // with a generated id) — create it for this gender instead.
         await createDemoProfile(demo);
       }
-      if (!cancelled) {
-        setPending(false);
-        setResolved(true);
-      }
     })();
-    return () => { cancelled = true; };
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [demo, demoId, activeProfile?.id, profileLoading, pending]);
+  }, [demo, demoId, resolved, profileLoading]);
 
-  if (profileLoading || (pending && !resolved)) {
+  if (profileLoading || !resolved) {
     return (
       <div className="min-h-screen bg-canvas flex items-center justify-center">
         <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-brand"></div>

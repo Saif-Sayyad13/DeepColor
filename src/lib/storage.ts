@@ -245,6 +245,20 @@ type DeepColorDB = DBSchema & {
   preferences: { key: string; value: StoredPreferences; indexes: { 'by-id': string } };
 };
 
+/**
+ * Structural type for the object-store operations used in upgrade callbacks.
+ * Compatible with stores created in a versionchange transaction. Indexes can
+ * only be created in a versionchange transaction (createIndex throws
+ * InvalidStateError outside one), so stores opened readwrite are only queried.
+ */
+type ReadStore = {
+  indexNames: { contains(name: string): boolean };
+};
+
+type UpgradeStore = ReadStore & {
+  createIndex(name: string, keyPath: string): unknown;
+};
+
 // ============================================================================
 // DATABASE CONNECTION MANAGEMENT
 // ============================================================================
@@ -286,7 +300,7 @@ function verifySchema(db: IDBPDatabase<DeepColorDB>): boolean {
       }
       const storeNameTyped = storeName as 'profiles' | 'analyses' | 'wardrobe' | 'telemetry' | 'preferences';
       const tx = db.transaction(storeNameTyped, 'readonly');
-      const store = tx.objectStore(storeNameTyped) as any;
+      const store: ReadStore = tx.objectStore(storeNameTyped);
       for (const indexName of Object.keys(storeDef.indexes)) {
         if (!store.indexNames.contains(indexName)) {
           console.warn(`[Storage] Index "${indexName}" missing on store "${storeName}"`);
@@ -305,7 +319,7 @@ async function exportStoreRecords(db: IDBPDatabase<DeepColorDB>, storeName: stri
   try {
     const storeNameTyped = storeName as 'profiles' | 'analyses' | 'wardrobe' | 'telemetry' | 'preferences';
     const tx = db.transaction(storeNameTyped, 'readonly');
-    const store = tx.objectStore(storeNameTyped) as any;
+    const store = tx.objectStore(storeNameTyped);
     const records: unknown[] = [];
     let cursor = await store.openCursor();
     while (cursor) {
@@ -329,10 +343,11 @@ async function rebuildDatabase(exportedData: Map<string, unknown[]>): Promise<ID
         for (const storeName of STORE_NAMES) {
           const storeDef = STORE_SCHEMAS[storeName];
           if (!db.objectStoreNames.contains(storeName)) {
-            const store = db.createObjectStore(storeName as any, {
+            const storeNameTyped = storeName as 'profiles' | 'analyses' | 'wardrobe' | 'telemetry' | 'preferences';
+            const store: UpgradeStore = db.createObjectStore(storeNameTyped, {
               keyPath: storeDef.keyPath,
               autoIncrement: storeDef.autoIncrement,
-            }) as any;
+            });
             for (const [indexName, indexKeyPath] of Object.entries(storeDef.indexes)) {
               store.createIndex(indexName, indexKeyPath);
             }
@@ -375,19 +390,26 @@ async function openDatabaseWithFallback(): Promise<IDBPDatabase<DeepColorDB> | n
           console.log(`[Storage] Upgrading from version ${oldVersion} to ${DB_VERSION}`);
           for (const storeName of STORE_NAMES) {
             const storeDef = STORE_SCHEMAS[storeName];
-            let store: any;
+            const storeNameTyped = storeName as 'profiles' | 'analyses' | 'wardrobe' | 'telemetry' | 'preferences';
             if (!db.objectStoreNames.contains(storeName)) {
-              store = db.createObjectStore(storeName as any, {
+              const store: UpgradeStore = db.createObjectStore(storeNameTyped, {
                 keyPath: storeDef.keyPath,
                 autoIncrement: storeDef.autoIncrement,
-              }) as any;
+              });
+              for (const [indexName, indexKeyPath] of Object.entries(storeDef.indexes)) {
+                if (!store.indexNames.contains(indexName)) {
+                  store.createIndex(indexName, indexKeyPath);
+                }
+              }
             } else {
-              const storeNameTyped = storeName as 'profiles' | 'analyses' | 'wardrobe' | 'telemetry' | 'preferences';
-              store = db.transaction(storeNameTyped, 'readwrite').objectStore(storeNameTyped) as any;
-            }
-            for (const [indexName, indexKeyPath] of Object.entries(storeDef.indexes)) {
-              if (!store.indexNames.contains(indexName)) {
-                store.createIndex(indexName, indexKeyPath);
+              // Store already exists: indexes can only be created in a
+              // versionchange transaction, so verify they are present instead.
+              const tx = db.transaction(storeNameTyped, 'readonly');
+              const store: ReadStore = tx.objectStore(storeNameTyped);
+              for (const indexName of Object.keys(storeDef.indexes)) {
+                if (!store.indexNames.contains(indexName)) {
+                  console.warn(`[Storage] Index "${indexName}" missing on store "${storeName}"`);
+                }
               }
             }
           }

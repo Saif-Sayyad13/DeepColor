@@ -225,7 +225,7 @@ class SkinAnalysisWorkerClient {
       element instanceof HTMLImageElement ? element.naturalHeight : element.height
     );
     const ctx = canvas.getContext('2d')!;
-    ctx.drawImage(element as any, 0, 0);
+    ctx.drawImage(element, 0, 0);
     return canvas;
   }
 
@@ -236,7 +236,18 @@ class SkinAnalysisWorkerClient {
   ): Promise<WorkerAnalysisResult> {
     // Dynamic import to avoid circular dependency
     const { analyzeImagePixelBased } = await import('./model');
-    const result = await analyzeImagePixelBased(imageElement as any, faceBox);
+
+    // The pixel-based analyzer draws via a main-thread canvas; OffscreenCanvas is
+    // not accepted by resolveToDrawable, so render it onto a canvas first.
+    let mainThreadSource = imageElement;
+    if (mainThreadSource instanceof OffscreenCanvas) {
+      const canvas = document.createElement('canvas');
+      canvas.width = mainThreadSource.width;
+      canvas.height = mainThreadSource.height;
+      canvas.getContext('2d')!.drawImage(mainThreadSource, 0, 0);
+      mainThreadSource = canvas;
+    }
+    const result = await analyzeImagePixelBased(mainThreadSource, faceBox);
     return {
       ...result,
       computeBackend: 'main',

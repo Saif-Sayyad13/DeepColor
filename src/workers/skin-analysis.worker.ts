@@ -290,7 +290,7 @@ async function sampleSkinPixelsRobust(
   }
 
   // Relax thresholds if too few skin pixels (deterministic second pass)
-  let finalSkinPixels = skinPixels;
+  const finalSkinPixels = skinPixels;
   if (skinPixels.length < QUALITY_GATES.minSkinPixels) {
     const relaxedPoints = rng.shuffle([...scanPoints]);
     for (const { x, y } of relaxedPoints) {
