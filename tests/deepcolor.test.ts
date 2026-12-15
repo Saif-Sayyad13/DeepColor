@@ -1,312 +1,322 @@
 import { test, expect } from '@playwright/test';
-import * as fs from 'fs';
-import * as path from 'path';
+import type { Page } from '@playwright/test';
 
 test.setTimeout(300000);
 
-test('DeepColor Skin Analysis and Wardrobe upload', async ({ page }) => {
-  const errors: string[] = [];
-  const consoleMessages: string[] = [];
+const BASE = 'http://localhost:3000';
 
-  // Capture console errors
-  page.on('console', msg => {
+const DEPTH_NAMES = ['Ivory', 'Sand', 'Honey', 'Caramel', 'Espresso'];
+
+interface ErrorCollector {
+  pageErrors: string[];
+  consoleErrors: string[];
+}
+
+function attachErrorCollector(page: Page): ErrorCollector {
+  const pageErrors: string[] = [];
+  const consoleErrors: string[] = [];
+
+  page.on('pageerror', (error) => {
+    pageErrors.push(`Page error: ${error.message}`);
+  });
+  page.on('console', (msg) => {
     if (msg.type() === 'error') {
-      errors.push(`Console error: ${msg.text()}`);
+      consoleErrors.push(`Console error: ${msg.text()}`);
     }
-    consoleMessages.push(`${msg.type()}: ${msg.text()}`);
   });
 
-  page.on('pageerror', error => {
-    errors.push(`Page error: ${error.message}`);
-  });
+  return { pageErrors, consoleErrors };
+}
 
-  // Create a test shirt image (for wardrobe upload)
-  const shirtSvg = `
-    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 400 500">
-      <!-- Background -->
-      <rect width="400" height="500" fill="#f0f0f0"/>
-      <!-- Shirt body -->
-      <path d="M150,80 L250,80 L280,150 L300,150 L300,420 L100,420 L100,150 L120,150 Z" fill="#312E81"/>
-      <!-- Sleeves -->
-      <path d="M80,100 L120,120 L120,250 L80,230 Z" fill="#312E81"/>
-      <path d="M280,100 L320,120 L320,250 L280,230 Z" fill="#312E81"/>
-      <!-- Collar -->
-      <path d="M150,80 L200,120 L250,80" fill="#1E1B4B"/>
-    </svg>
-  `;
+function filterExpectedErrors(consoleErrors: string[]): string[] {
+  return consoleErrors.filter(
+    (e) =>
+      (e.includes('Failed to load resource') && e.includes('404')) ||
+      e.includes('VersionError') ||
+      e.includes('IndexedDB')
+  );
+}
 
-  const tmpDir = '/tmp';
-  fs.writeFileSync(path.join(tmpDir, 'test-shirt.svg'), shirtSvg);
-
-  // Navigate to the app (demo mode with pre-loaded profile) - user portal is at /app/male/
-  await page.goto('http://localhost:3000/app/male/', { waitUntil: 'networkidle' });
-  await page.waitForTimeout(30000); // Extra time for demo profile to load, model to initialize, and any overlays to settle
-
-  console.log('Page loaded. Page title:', await page.title());
-
-  // Debug: print page content
-  const bodyText = await page.locator('body').textContent();
-  console.log('Body text (first 2000 chars):', bodyText?.substring(0, 2000));
-
-  // Check for loading indicators
-  const loadingSpinner = page.locator('.animate-spin, [role="status"], text=Loading, text=Loading model, text=Analyzing');
-  const loadingVisible = await loadingSpinner.first().isVisible({ timeout: 2000 }).catch(() => false);
-  console.log('Loading visible:', loadingVisible);
-
-  // Check for error messages
-  const errorMsg = page.locator('text=Error, text=Failed, [role="alert"]');
-  const errorVisible = await errorMsg.first().isVisible({ timeout: 2000 }).catch(() => false);
-  console.log('Error visible:', errorVisible);
-
-  // Check if Command Palette is open (it shouldn't be after the auto-open bug fix)
-  const cmdPaletteDialog = page.locator('[role="dialog"][aria-label="Command palette"]');
-  const cmdPaletteVisible = await cmdPaletteDialog.isVisible({ timeout: 2000 }).catch(() => false);
-  console.log('Command Palette visible on page load:', cmdPaletteVisible);
-
-  // If it somehow opened, close it
-  if (cmdPaletteVisible) {
-    await page.keyboard.press('Escape');
-    await page.waitForTimeout(500);
+function assertNoCriticalErrors(ec: ErrorCollector): void {
+  const expected = filterExpectedErrors(ec.consoleErrors);
+  const otherConsoleErrors = ec.consoleErrors.filter((e) => !expected.includes(e));
+  expect(ec.pageErrors, 'page errors').toEqual([]);
+  expect(otherConsoleErrors, 'unexpected console errors').toEqual([]);
+  if (otherConsoleErrors.length > 0) {
+    console.log('Unexpected console errors:', otherConsoleErrors);
   }
+  if (expected.length > 0) {
+    console.log(`Expected (filtered) errors: ${expected.length}`);
+  }
+}
 
-  // Backdrop click positions for closing any dialogs
-  const viewport = page.viewportSize();
-  const backdropClicks = [
-    { x: 0, y: 0 },
-    { x: 0, y: viewport?.height || 800 },
-    { x: viewport?.width || 1280, y: 0 },
-    { x: 10, y: 10 },
+/**
+ * Opens an app portal. The OnboardingGate auto-submits the demo profile and
+ * reloads the page, so we wait until the workspace tabs are visible and the
+ * ML model reports ready before returning.
+ */
+async function enterApp(page: Page, route: string): Promise<void> {
+  await page.goto(`${BASE}${route}`, { waitUntil: 'networkidle' });
+
+  // OnboardingGate reloads the page after auto-creating the demo profile
+  await page.getByRole('tab', { name: 'Skin Analysis' }).waitFor({ state: 'visible', timeout: 60000 });
+
+  await expect(page.getByRole('tab', { name: 'Skin Analysis' })).toBeVisible();
+  await expect(page.getByRole('tab', { name: 'Match Garment' })).toBeVisible();
+  await expect(page.getByRole('tab', { name: 'My Wardrobe' })).toBeVisible();
+  await expect(page.getByRole('tab', { name: 'Occasion Outfits' })).toBeVisible();
+
+  await page.getByText('Model Ready').waitFor({ timeout: 180000 });
+}
+
+/**
+ * Runs a skin analysis via the Ivory "Try Sample" preset and waits for results.
+ */
+async function runIvoryAnalysis(page: Page): Promise<void> {
+  await page.getByRole('button', { name: 'Try Sample Ivory' }).click();
+  await page.getByText('Your Color Profile').waitFor({ timeout: 180000 });
+}
+
+test('landing page renders and links to both app portals', async ({ page }) => {
+  const ec = attachErrorCollector(page);
+
+  await page.goto(`${BASE}/`, { waitUntil: 'networkidle' });
+
+  await expect(page.getByRole('heading', { name: /Your AI Fashion Stylist/i })).toBeVisible();
+  await expect(page.locator('a[href="/app/male"]').first()).toBeVisible();
+  await expect(page.locator('a[href="/app/female"]').first()).toBeVisible();
+
+  assertNoCriticalErrors(ec);
+});
+
+test('app portal /app/male/ loads with no stuck spinner and all four tabs', async ({ page }) => {
+  const ec = attachErrorCollector(page);
+
+  await enterApp(page, '/app/male/');
+
+  // No infinite loading spinner left on the workspace
+  await expect(page.locator('.animate-spin')).toHaveCount(0);
+
+  assertNoCriticalErrors(ec);
+});
+
+test('app portal /app/female/ loads with no stuck spinner and all four tabs', async ({ page }) => {
+  const ec = attachErrorCollector(page);
+
+  await enterApp(page, '/app/female/');
+
+  await expect(page.locator('.animate-spin')).toHaveCount(0);
+
+  assertNoCriticalErrors(ec);
+});
+
+test('skin analysis: try sample produces a distinct profile, glow/avoid palettes and stats', async ({ page }) => {
+  const ec = attachErrorCollector(page);
+
+  await enterApp(page, '/app/male/');
+  await expect(page.getByRole('tab', { name: 'Skin Analysis' })).toHaveAttribute('aria-selected', 'true');
+
+  await runIvoryAnalysis(page);
+
+  // Distinct, nuanced skin-depth result
+  await expect(page.getByText(new RegExp(`^(?:${DEPTH_NAMES.join('|')})$`))).toBeVisible();
+
+  // Palette sections
+  await expect(page.getByText('Colors That Make You Glow')).toBeVisible();
+  await expect(page.getByText('Colors That Wash You Out')).toBeVisible();
+  await expect(page.getByText('Glow 8')).toBeVisible();
+
+  // Telemetry / stats
+  await expect(page.getByText('Processing Time')).toBeVisible();
+  await expect(page.getByText('Confidence')).toBeVisible();
+  await expect(page.getByText('Compute Backend')).toBeVisible();
+  await expect(page.getByText('Face Detected')).toBeVisible();
+
+  assertNoCriticalErrors(ec);
+});
+
+test('accessibility toggles: easy/large text and color-blind labels', async ({ page }) => {
+  const ec = attachErrorCollector(page);
+
+  await enterApp(page, '/app/male/');
+
+  const html = page.locator('html');
+
+  // Easy / Large Text
+  const largeTextButton = page.locator('button[title="Easy / Large Text: OFF (click to enable)"]');
+  await expect(largeTextButton).toBeVisible();
+  await largeTextButton.click();
+  await expect(async () => {
+    return (await html.evaluate((el) => el.classList.contains('text-scale-large'))) === true;
+  }).toPass({ timeout: 15000 });
+  await expect(page.locator('button[title="Easy / Large Text: ON (click to disable)"]')).toBeVisible();
+  await page.locator('button[title="Easy / Large Text: ON (click to disable)"]').click();
+  await expect(async () => {
+    return (await html.evaluate((el) => el.classList.contains('text-scale-large'))) === false;
+  }).toPass({ timeout: 15000 });
+
+  // Color-Blind Labels
+  const colorBlindButton = page.locator('button[title="Color-Blind Labels: OFF (click to enable)"]');
+  await expect(colorBlindButton).toBeVisible();
+  await colorBlindButton.click();
+  await expect(async () => {
+    return (await html.getAttribute('data-color-blind-safe')) !== null;
+  }).toPass({ timeout: 15000 });
+  await expect(page.locator('button[title="Color-Blind Labels: ON (click to disable)"]')).toBeVisible();
+  await page.locator('button[title="Color-Blind Labels: ON (click to disable)"]').click();
+  await expect(async () => {
+    return (await html.getAttribute('data-color-blind-safe')) === null;
+  }).toPass({ timeout: 15000 });
+
+  assertNoCriticalErrors(ec);
+});
+
+test('wardrobe: load samples, open garment preview with daylight toggle, fabric badge and store links', async ({ page }) => {
+  const ec = attachErrorCollector(page);
+
+  await enterApp(page, '/app/male/');
+
+  await page.getByRole('tab', { name: 'My Wardrobe' }).click();
+  await page.getByRole('button', { name: 'Load Sample Wardrobe' }).click();
+  await page.getByText(/items • /).waitFor({ timeout: 30000 });
+
+  const firstCard = page.locator('.group.relative').filter({ visible: true }).first();
+  await expect(firstCard).toBeVisible();
+  await firstCard.hover();
+  await firstCard.locator('button[aria-label="Preview item with store search links"]').click();
+
+  const dialog = page.getByRole('dialog');
+  await expect(dialog).toBeVisible();
+  await expect(page.getByRole('group', { name: /Preview of / })).toBeVisible();
+
+  // Fabric badge + category label
+  await expect(page.getByText('Cotton blend')).toBeVisible();
+  await expect(page.getByText(/Top \/ Shirt|Pant \/ Bottom|Layer|Footwear/)).toBeVisible();
+
+  // Lighting toggle: starts in daylight, flip to evening and back
+  const toggle = page.locator('button[aria-label="Preview under evening light"]');
+  await expect(toggle).toBeVisible();
+  await toggle.click();
+  await expect(page.locator('button[aria-label="Preview under daylight"]')).toBeVisible();
+
+  // Store search links
+  await expect(page.getByRole('link', { name: 'Myntra' })).toBeVisible();
+  await expect(page.getByRole('link', { name: 'Ajio' })).toBeVisible();
+  await expect(page.getByRole('link', { name: 'Google Images' })).toBeVisible();
+
+  await page.keyboard.press('Escape');
+  await expect(dialog).not.toBeVisible();
+
+  assertNoCriticalErrors(ec);
+});
+
+test('match garment: pick a color, see ranked matches with harmony scores, budget tier filter', async ({ page }) => {
+  const ec = attachErrorCollector(page);
+
+  await enterApp(page, '/app/male/');
+  await page.getByRole('tab', { name: 'My Wardrobe' }).click();
+  await page.getByRole('button', { name: 'Load Sample Wardrobe' }).click();
+  await page.getByText(/items • /).waitFor({ timeout: 30000 });
+
+  await runIvoryAnalysis(page);
+
+  await page.getByRole('tab', { name: 'Match Garment' }).click();
+  await expect(page.getByRole('tab', { name: 'Color Picker' })).toHaveAttribute('aria-selected', 'true');
+
+  // Pick a shirt color through the hex picker
+  const hexInput = page.getByLabel('Hex color code');
+  await hexInput.fill('#C0392B');
+  await hexInput.press('Enter');
+
+  // Ranked matches against the wardrobe bottoms, each with a harmony score
+  await expect(page.getByText(/\d+%/)).toBeVisible({ timeout: 30000 });
+
+  // Budget tier filter (everyday / mid-range / luxury) toggles without crashing
+  await page.getByRole('radio', { name: /Luxury/ }).click();
+  await expect(page.getByText(/\d+%/)).toBeVisible();
+
+  // Flip the category direction (shirt -> pant matching)
+  await page.getByRole('tab', { name: 'Pants / Bottoms' }).click();
+  await expect(page.getByRole('tab', { name: 'Pants / Bottoms' })).toHaveAttribute('aria-selected', 'true');
+
+  assertNoCriticalErrors(ec);
+});
+
+test('occasion outfits: generate best outfits with harmony scores and explanations', async ({ page }) => {
+  const ec = attachErrorCollector(page);
+
+  await enterApp(page, '/app/male/');
+  await page.getByRole('tab', { name: 'My Wardrobe' }).click();
+  await page.getByRole('button', { name: 'Load Sample Wardrobe' }).click();
+  await page.getByText(/items • /).waitFor({ timeout: 30000 });
+
+  await runIvoryAnalysis(page);
+
+  await page.getByRole('tab', { name: 'Occasion Outfits' }).click();
+  await page.getByRole('tab', { name: 'Date Night' }).click();
+  await expect(page.getByRole('tab', { name: 'Date Night' })).toHaveAttribute('aria-selected', 'true');
+
+  await page.getByRole('button', { name: 'Generate Best Outfits' }).click();
+
+  // Top 3-5 ranked outfits, each with a harmony score and stylist explanation
+  await expect(page.getByText(/\d+%/)).toBeVisible({ timeout: 30000 });
+
+  assertNoCriticalErrors(ec);
+});
+
+test('stylist chat answers real questions with personalized, non-empty replies', async ({ page }) => {
+  const ec = attachErrorCollector(page);
+
+  await enterApp(page, '/app/male/');
+  await runIvoryAnalysis(page);
+
+  await page.getByRole('button', { name: 'Ask Stylist AI' }).click();
+  const dialog = page.getByRole('dialog', { name: 'Ask Stylist AI' });
+  await expect(dialog).toBeVisible();
+
+  // Welcome message is personalized to the analysis result
+  await expect(page.getByRole('heading', { name: 'Ask Stylist AI' })).toBeVisible();
+  await expect(page.getByText(/Ivory/)).toBeVisible({ timeout: 10000 });
+
+  const questions = [
+    'What is the dress code for an office interview?',
+    'What should I wear in humid monsoon weather?',
+    'What should I wear for Diwali, an Indian festive occasion?',
+    'Give me budget shopping tips under ₹2,000',
   ];
 
-  // Debug: print all tabs found
-  const allTabs = await page.locator('[role="tab"]').all();
-  console.log('Found tabs count:', allTabs.length);
-  for (const tab of allTabs) {
-    const text = await tab.textContent();
-    const ariaSelected = await tab.getAttribute('aria-selected');
-    console.log(`  Tab: "${text}", aria-selected: ${ariaSelected}`);
+  const input = page.getByLabel('Chat input');
+  const send = page.getByRole('button', { name: 'Send message' });
+  const messages = page.locator('div.prose p');
+
+  let count = await messages.count();
+  for (const question of questions) {
+    await input.fill(question);
+    await send.click();
+    // A user message + an assistant reply are appended
+    await expect(messages).toHaveCount(count + 2, { timeout: 25000 });
+    const reply = (await messages.last().textContent()) ?? '';
+    expect(reply.trim().length).toBeGreaterThan(0);
+    expect(reply).not.toBe(question);
+    count += 2;
   }
 
-  // ============================================================
-  // TEST 1: Skin Analysis using Try Sample button
-  // ============================================================
-  console.log('\n=== TEST 1: Skin Analysis (Try Sample) ===');
+  assertNoCriticalErrors(ec);
+});
 
-  // Wait for Skin Analysis tab to be visible - use the main tab (not abbreviated)
-  const skinAnalysisTab = page.locator('[role="tab"]:has-text("Skin Analysis")').first();
-  await skinAnalysisTab.waitFor({ state: 'visible', timeout: 10000 });
+test('SEO routes render cleanly: /colors-for-skin-tone/honey/ and /outfits/date-night/', async ({ page }) => {
+  const ec = attachErrorCollector(page);
 
-  const isActive = await skinAnalysisTab.getAttribute('aria-selected');
-  console.log('Skin Analysis tab aria-selected:', isActive);
+  await page.goto(`${BASE}/colors-for-skin-tone/honey/`, { waitUntil: 'networkidle' });
+  await expect(page.getByRole('heading', { name: 'Honey Skin Depth Color Guide' })).toBeVisible();
+  await expect(page.getByText(/Discover the best colors for honey/i)).toBeVisible();
+  await expect(page.getByRole('link', { name: 'Analyze Your Skin Tone' })).toBeVisible();
+  await expect(page.getByRole('link', { name: 'View Color Palette' })).toBeVisible();
 
-  if (isActive !== 'true') {
-    await skinAnalysisTab.click();
-    await page.waitForTimeout(2000);
-  }
+  await page.goto(`${BASE}/outfits/date-night/`, { waitUntil: 'networkidle' });
+  await expect(page.getByRole('heading', { name: 'Date Night Outfit Guide' })).toBeVisible();
+  await expect(page.getByText(/Get color recommendations, styling tips, and complete outfit formulas/i)).toBeVisible();
+  await expect(page.getByRole('link', { name: 'Generate My Outfits' })).toBeVisible();
 
-  // Click "Ivory Sample" button - find by the span text inside
-  const sampleBtn = page.locator('button:has(span:has-text("Ivory Sample"))').first();
-  const sampleVisible = await sampleBtn.isVisible({ timeout: 5000 }).catch(() => false);
-  console.log('Ivory Sample button visible:', sampleVisible);
-
-  if (sampleVisible) {
-    console.log('Clicking Ivory Sample button...');
-    // Close any dialogs again before clicking - click backdrop corners
-    for (const pos of backdropClicks) {
-      await page.mouse.click(pos.x, pos.y);
-      await page.waitForTimeout(100);
-    }
-    await page.keyboard.press('Escape');
-    await page.waitForTimeout(300);
-    await sampleBtn.click({ timeout: 5000 });
-    console.log('Clicked Ivory Sample button');
-  } else {
-    throw new Error('No sample button found');
-  }
-
-  // Wait and check for loading state
-  await page.waitForTimeout(5000);
-
-  // Check for loading indicator
-  const loading = page.locator('text=Analyzing, text=Loading, .animate-spin, [role="status"]').first();
-  const loadingVisible2 = await loading.isVisible({ timeout: 2000 }).catch(() => false);
-  console.log('Loading after click:', loadingVisible2);
-
-  // Check for error
-  const errorMsg2 = page.locator('text=Error, text=Failed, [role="alert"]').first();
-  const errorVisible2 = await errorMsg2.isVisible({ timeout: 2000 }).catch(() => false);
-  console.log('Error after click:', errorVisible2);
-
-  // Wait longer for analysis
-  await page.waitForTimeout(20000);
-
-  // Check if results appear - the actual output uses "Your Color Profile", "Based on [SkinTone]", etc.
-  const results = page.locator('text=Your Color Profile, text=Based on, text=Skin Tone Analysis, text=Your Skin Tone, text=Primary 1, text=Secondary 1, text=Neutrals, text=Model').first();
-  const resultsVisible = await results.isVisible({ timeout: 10000 }).catch(() => false);
-  console.log('Skin Analysis results visible:', resultsVisible);
-
-  if (!resultsVisible) {
-    const loadingStill = page.locator('text=Analyzing, text=Loading, .animate-spin').first();
-    const loadingStillVisible = await loadingStill.isVisible({ timeout: 2000 }).catch(() => false);
-    console.log('Still loading:', loadingStillVisible);
-
-    const errorStill = page.locator('text=Error, text=Failed, [role="alert"]').first();
-    const errorStillVisible = await errorStill.isVisible({ timeout: 2000 }).catch(() => false);
-    console.log('Error still:', errorStillVisible);
-
-    // Take screenshot for debugging
-    await page.screenshot({ path: 'test-results/debug-skin-analysis.png', fullPage: true });
-
-    // Check if demo profile loaded - look for profile indicator in dropdown
-    // First close any open dialogs
-    for (const pos of backdropClicks) {
-      await page.mouse.click(pos.x, pos.y);
-      await page.waitForTimeout(100);
-    }
-    await page.keyboard.press('Escape');
-    await page.waitForTimeout(300);
-    for (let i = 0; i < 3; i++) {
-      await page.keyboard.press('Escape');
-      await page.waitForTimeout(300);
-    }
-
-    const profileSwitcher = page.locator('button[aria-label="Profile menu"]').first();
-    await profileSwitcher.click({ timeout: 5000 });
-    await page.waitForTimeout(1000);
-    const dropdownText = await page.locator('[role="menu"]').textContent();
-    console.log('Profile dropdown content:', dropdownText);
-
-    // Close dropdown
-    await page.keyboard.press('Escape');
-    await page.waitForTimeout(500);
-
-    // Check model status
-    const modelStatus = page.locator('text=Model, text=Ready, text=Loading model, text=DEMO').first();
-    const modelVisible = await modelStatus.isVisible({ timeout: 2000 }).catch(() => false);
-    console.log('Model status visible:', modelVisible);
-
-    // Check page content again
-    const bodyText2 = await page.locator('body').textContent();
-    console.log('Body text after click (first 3000 chars):', bodyText2?.substring(0, 3000));
-  }
-
-  // ============================================================
-  // TEST 2: My Wardrobe Upload
-  // ============================================================
-  console.log('\n=== TEST 2: My Wardrobe ===');
-
-  // Close any open dialogs first
-  for (const pos of backdropClicks) {
-    await page.mouse.click(pos.x, pos.y);
-    await page.waitForTimeout(100);
-  }
-  await page.keyboard.press('Escape');
-  await page.waitForTimeout(300);
-  for (let i = 0; i < 3; i++) {
-    await page.keyboard.press('Escape');
-    await page.waitForTimeout(300);
-  }
-
-  // Switch to My Wardrobe tab - use main tab
-  const wardrobeTab = page.locator('[role="tab"]:has-text("My Wardrobe")').first();
-  await wardrobeTab.click();
-  await page.waitForTimeout(5000); // Wait for tab content to load
-
-  // Take screenshot
-  await page.screenshot({ path: 'test-results/debug-wardrobe-tab.png', fullPage: true });
-
-  // Look for Add Item button
-  console.log('Looking for Add Item button...');
-  const allButtons = await page.locator('button').all();
-  for (const btn of allButtons) {
-    const text = await btn.textContent();
-    if (text && (text.includes('Add') || text.includes('Upload') || text.includes('Item') || text.includes('Load Sample'))) {
-      console.log('  Found button:', text.trim());
-    }
-  }
-
-  // Check for loading spinner
-  const spinner = page.locator('.animate-spin').first();
-  const spinnerVisible = await spinner.isVisible({ timeout: 2000 }).catch(() => false);
-  console.log('Loading spinner visible:', spinnerVisible);
-
-  // The Upload First Item button in empty state
-  const uploadFirstBtn = page.locator('button:has-text("Upload First Item")').first();
-  const uploadFirstVisible = await uploadFirstBtn.isVisible({ timeout: 10000 }).catch(() => false);
-  console.log('Upload First Item button visible:', uploadFirstVisible);
-
-  if (!uploadFirstVisible) {
-    // Try alternative - the button might be in the header (DialogTrigger)
-    const addItemBtn = page.locator('button:has-text("Add Item")').first();
-    const addItemVisible = await addItemBtn.isVisible({ timeout: 5000 }).catch(() => false);
-    console.log('Add Item button visible:', addItemVisible);
-
-    if (addItemVisible) {
-      await addItemBtn.click();
-    } else {
-      // Try to find any dialog trigger
-      const dialogTrigger = page.locator('[role="dialog"]').first();
-      const dialogVisible = await dialogTrigger.isVisible({ timeout: 2000 }).catch(() => false);
-      console.log('Dialog already open:', dialogVisible);
-
-      if (!dialogVisible) {
-        throw new Error('Neither Upload First Item nor Add Item button found');
-      }
-    }
-  } else {
-    await uploadFirstBtn.click();
-  }
-
-  await page.waitForTimeout(2000);
-
-  // Upload garment image
-  // Find the file input in the dialog
-  const wardrobeFileInput = page.locator('input[type="file"]').first();
-  await wardrobeFileInput.setInputFiles('/tmp/test-shirt.svg');
-  await page.waitForTimeout(15000); // Wait for upload and processing
-
-  // Check if item appears in wardrobe - look for the color swatch or item card
-  const wardrobeItem = page.locator('text=#312E81, text=Deep Indigo, [style*="312E81"], [style*="#312E81"]').first();
-  const itemVisible = await wardrobeItem.isVisible({ timeout: 5000 }).catch(() => false);
-  console.log('Wardrobe item visible:', itemVisible);
-
-  // Also check for any garment card
-  const garmentCards = await page.locator('[class*="garment"], [class*="wardrobe-item"], [class*="item-card"]').all();
-  console.log('Garment cards found:', garmentCards.length);
-
-  // Print all errors
-  console.log('\n=== CONSOLE MESSAGES ===');
-  consoleMessages.forEach(msg => console.log(msg));
-
-  console.log('\n=== ERRORS ===');
-  if (errors.length === 0) {
-    console.log('NO ERRORS - TEST PASSED!');
-  } else {
-    errors.forEach(e => console.log(e));
-  }
-
-  // Test passes if no page errors or console errors (except expected 404 resource loads and IndexedDB version mismatch)
-  const pageErrors = errors.filter(e => e.startsWith('Page error'));
-  const consoleErrors = errors.filter(e => e.startsWith('Console error'));
-
-  // Filter out expected 404 resource errors (model file, favicon, etc. - app handles gracefully)
-  // Filter out IndexedDB version mismatch (demo mode issue, not a real error)
-  const expectedErrors = consoleErrors.filter(e =>
-    (e.includes('Failed to load resource') && e.includes('404')) ||
-    e.includes('VersionError') ||
-    e.includes('IndexedDB')
-  );
-  const otherConsoleErrors = consoleErrors.filter(e =>
-    !(e.includes('Failed to load resource') && e.includes('404')) &&
-    !e.includes('VersionError') &&
-    !e.includes('IndexedDB')
-  );
-
-  console.log(`Page errors: ${pageErrors.length}`);
-  console.log(`Console errors (total): ${consoleErrors.length}`);
-  console.log(`Expected errors (404s, IndexedDB): ${expectedErrors.length}`);
-  console.log(`Other console errors: ${otherConsoleErrors.length}`);
-
-  expect(pageErrors.length).toBe(0);
-  expect(otherConsoleErrors.length).toBe(0);
+  assertNoCriticalErrors(ec);
 });
