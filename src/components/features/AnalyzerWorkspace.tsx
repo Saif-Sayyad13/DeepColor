@@ -17,6 +17,7 @@ import { Card } from '@/components/ui/card';
 import { Badge } from '@/components/ui/badge';
 import { Tabs, TabsList, TabsTrigger, TabsContent } from '@/components/ui/tabs';
 import Link from 'next/link';
+import { cn } from '@/lib/utils';
 import { useAnalyzer } from '@/hooks/use-analyzer';
 import { useHistory } from '@/hooks/use-history';
 import { useModel } from '@/hooks/use-model';
@@ -36,6 +37,8 @@ import {
   ChevronRight,
   Box,
   MessageSquare,
+  ALargeSmall,
+  Palette,
 } from 'lucide-react';
 import { ProfileSwitcher } from '@/components/features/ProfileSwitcher';
 import { useI18n } from '@/lib/i18n';
@@ -45,8 +48,21 @@ import type { GarmentItem } from '@/types';
 
 export function AnalyzerWorkspace() {
   const { t } = useI18n();
-  const { activeProfile } = useProfile();
+  const { activeProfile, editProfile } = useProfile();
   const profileId = activeProfile?.id;
+
+  const largeText = activeProfile?.preferences.largeText ?? false;
+  const colorBlindSafe = activeProfile?.preferences.colorBlindSafe ?? false;
+
+  const togglePref = React.useCallback((key: 'largeText' | 'colorBlindSafe') => {
+    if (!activeProfile || !editProfile) return;
+    void editProfile(activeProfile.id, {
+      preferences: {
+        ...activeProfile.preferences,
+        [key]: !activeProfile.preferences[key],
+      },
+    });
+  }, [activeProfile, editProfile]);
   const userGender: Gender = (activeProfile?.gender as Gender) || 'unisex';
   const userBudgetTier = activeProfile?.preferences.budgetTier;
 
@@ -247,6 +263,32 @@ export function AnalyzerWorkspace() {
 
             <div className="flex items-center gap-3">
               <ProfileSwitcher />
+              {/* Accessibility: Easy / Large Text */}
+              <Button
+                variant="ghost"
+                size="icon"
+                onClick={() => togglePref('largeText')}
+                aria-pressed={largeText}
+                title={largeText ? t('accessibility.largeTextOff') : t('accessibility.largeTextOn')}
+                className={cn(
+                  largeText ? 'bg-brand text-brand-fg' : 'text-fg-muted hover:bg-canvas-sunken hover:text-fg'
+                )}
+              >
+                <ALargeSmall className="h-5 w-5" />
+              </Button>
+              {/* Accessibility: Color-Blind Labels */}
+              <Button
+                variant="ghost"
+                size="icon"
+                onClick={() => togglePref('colorBlindSafe')}
+                aria-pressed={colorBlindSafe}
+                title={colorBlindSafe ? t('accessibility.colorBlindOff') : t('accessibility.colorBlindOn')}
+                className={cn(
+                  colorBlindSafe ? 'bg-brand text-brand-fg' : 'text-fg-muted hover:bg-canvas-sunken hover:text-fg'
+                )}
+              >
+                <Palette className="h-5 w-5" />
+              </Button>
               <Button variant="ghost" size="icon" onClick={() => setEasyMode(!easyMode)} aria-label={easyMode ? 'Disable Easy Mode' : 'Enable Easy Mode'} title={easyMode ? 'Easy Mode: ON (click to disable)' : 'Easy Mode: OFF (click to enable)'}>
                 <span className="relative flex items-center justify-center w-8 h-8 rounded-lg transition-colors" style={{ backgroundColor: easyMode ? 'var(--brand-muted)' : 'transparent' }}>
                   <svg className="h-5 w-5 transition-colors" style={{ color: easyMode ? 'var(--brand)' : 'var(--fg-muted)' }} fill="none" stroke="currentColor" viewBox="0 0 24 24">

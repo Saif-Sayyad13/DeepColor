@@ -273,6 +273,13 @@ export type TranslationKey =
   | 'easyMode.description'
   | 'easyMode.enabled'
   | 'easyMode.disabled'
+  // Accessibility
+  | 'accessibility.largeText'
+  | 'accessibility.colorBlindSafe'
+  | 'accessibility.largeTextOn'
+  | 'accessibility.largeTextOff'
+  | 'accessibility.colorBlindOn'
+  | 'accessibility.colorBlindOff'
   // Telemetry
   | 'telemetry.localOnly'
   | 'telemetry.privacy'
@@ -727,6 +734,13 @@ export const translationsEn: Translations = {
   'easyMode.description': 'Larger text, bigger buttons, higher contrast for all ages (5-90)',
   'easyMode.enabled': 'Easy Mode: ON',
   'easyMode.disabled': 'Easy Mode: OFF',
+  // Accessibility
+  'accessibility.largeText': 'Large Text',
+  'accessibility.colorBlindSafe': 'Color-Blind Labels',
+  'accessibility.largeTextOn': 'Large Text: ON',
+  'accessibility.largeTextOff': 'Large Text: OFF',
+  'accessibility.colorBlindOn': 'Color-Blind Labels: ON',
+  'accessibility.colorBlindOff': 'Color-Blind Labels: OFF',
   // Telemetry
   'telemetry.localOnly': '100% Local Processing',
   'telemetry.privacy': 'Your photos never leave your device',
@@ -1180,6 +1194,13 @@ export const translationsHi: Translations = {
   'easyMode.description': 'बड़ा टेक्स्ट, बड़े बटन, अधिक कंट्रास्ट - सभी उम्र के लिए (5-90)',
   'easyMode.enabled': 'ईज़ी मोड: चालू',
   'easyMode.disabled': 'ईज़ी मोड: बंद',
+  // Accessibility
+  'accessibility.largeText': 'बड़ा टेक्स्ट',
+  'accessibility.colorBlindSafe': 'रंग-अंधता सुरक्षित लेबल',
+  'accessibility.largeTextOn': 'बड़ा टेक्स्ट: चालू',
+  'accessibility.largeTextOff': 'बड़ा टेक्स्ट: बंद',
+  'accessibility.colorBlindOn': 'रंग-अंधता सुरक्षित लेबल: चालू',
+  'accessibility.colorBlindOff': 'रंग-अंधता सुरक्षित लेबल: बंद',
   // Telemetry
   'telemetry.localOnly': '100% स्थानीय प्रसंस्करण',
   'telemetry.privacy': 'आपकी तस्वीरें कभी आपके डिवाइस से बाहर नहीं जातीं',
@@ -1633,6 +1654,13 @@ export const translationsHinglish: Translations = {
   'easyMode.description': 'Larger text, bigger buttons, higher contrast for all ages (5-90)',
   'easyMode.enabled': 'Easy Mode: ON',
   'easyMode.disabled': 'Easy Mode: OFF',
+  // Accessibility
+  'accessibility.largeText': 'Large Text',
+  'accessibility.colorBlindSafe': 'Color-Blind Labels',
+  'accessibility.largeTextOn': 'Large Text: ON',
+  'accessibility.largeTextOff': 'Large Text: OFF',
+  'accessibility.colorBlindOn': 'Color-Blind Labels: ON',
+  'accessibility.colorBlindOff': 'Color-Blind Labels: OFF',
   // Telemetry
   'telemetry.localOnly': '100% Local Processing',
   'telemetry.privacy': 'Aapki photos kabhi device se bahar nahi jaati',
